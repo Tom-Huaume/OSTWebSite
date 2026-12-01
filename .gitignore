@@ -3,6 +3,7 @@
 /node_modules
 /build
 /tmp
+/coverage
 
 # Logs
 logs
@@ -22,3 +23,14 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+# Déploiement (généré par le workflow, propre au serveur)
+.deploy-version
+deploy.lftp
+
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

@@ -1,0 +1,80 @@
+name: Déploiement Infomaniak
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Un seul déploiement à la fois ; un push pendant un déploiement attend son tour.
+concurrency:
+  group: deploy-infomaniak
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REMOTE_PATH: ${{ vars.INFOMANIAK_REMOTE_PATH || '/srv/customer/sites/poc.ouest-structures.com' }}
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Compiler
+        run: npm run build
+
+      - name: Vérifier les secrets
+        env:
+          SSH_HOST: ${{ secrets.INFOMANIAK_SSH_HOST }}
+          SSH_USER: ${{ secrets.INFOMANIAK_SSH_USER }}
+          SSH_PASSWORD: ${{ secrets.INFOMANIAK_SSH_PASSWORD }}
+        run: |
+          for v in SSH_HOST SSH_USER SSH_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Secret manquant : INFOMANIAK_${v}"; exit 1; fi
+          done
+
+      - name: Installer lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Envoyer les fichiers sur Infomaniak (SFTP)
+        env:
+          SSH_HOST: ${{ secrets.INFOMANIAK_SSH_HOST }}
+          SSH_USER: ${{ secrets.INFOMANIAK_SSH_USER }}
+          LFTP_PASSWORD: ${{ secrets.INFOMANIAK_SSH_PASSWORD }}
+        run: |
+          echo "${GITHUB_SHA}" > .deploy-version
+          {
+            echo "set sftp:auto-confirm yes"
+            echo "set net:max-retries 5"
+            echo "set net:reconnect-interval-base 5"
+            echo "set net:timeout 30"
+            echo "set cmd:fail-exit yes"
+            echo "open --env-password -u \"${SSH_USER}\" \"sftp://${SSH_HOST}\""
+            # Code compilé et vues : le serveur reflète exactement le dépôt
+            echo "mirror --reverse --delete --verbose=1 --parallel=2 dist \"${REMOTE_PATH}/dist\""
+            [ -d views ] && echo "mirror --reverse --delete --verbose=1 --parallel=2 views \"${REMOTE_PATH}/views\""
+            # Fichiers statiques : pas de --delete, au cas où l'appli y écrirait des fichiers
+            [ -d public ] && echo "mirror --reverse --verbose=1 --parallel=2 public \"${REMOTE_PATH}/public\""
+            echo "put package.json -o \"${REMOTE_PATH}/package.json\""
+            echo "put package-lock.json -o \"${REMOTE_PATH}/package-lock.json\""
+            echo "put deploy/launcher.cjs -o \"${REMOTE_PATH}/launcher.cjs\""
+            # En dernier : déclenche le redémarrage par launcher.cjs
+            echo "put .deploy-version -o \"${REMOTE_PATH}/.deploy-version\""
+            echo "bye"
+          } > deploy.lftp
+          lftp -f deploy.lftp
+
+      - name: Résumé
+        run: |
+          echo "### Déployé ${GITHUB_SHA::7} sur Infomaniak" >> "$GITHUB_STEP_SUMMARY"
+          echo "L'application redémarre d'elle-même sous ~10 s (launcher.cjs)." >> "$GITHUB_STEP_SUMMARY"
