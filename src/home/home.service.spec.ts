@@ -3,9 +3,14 @@ import { APP_CONFIG, loadAppConfig } from '../config/app.config';
 import { HOME_CONTENT } from './home.content';
 import { HomeService } from './home.service';
 
-async function createService(env: Record<string, string> = {}): Promise<HomeService> {
+async function createService(
+  env: Record<string, string> = {},
+): Promise<HomeService> {
   const moduleRef = await Test.createTestingModule({
-    providers: [HomeService, { provide: APP_CONFIG, useValue: loadAppConfig(env) }],
+    providers: [
+      HomeService,
+      { provide: APP_CONFIG, useValue: loadAppConfig(env) },
+    ],
   }).compile();
   return moduleRef.get(HomeService);
 }
@@ -32,9 +37,13 @@ describe('HomeService', () => {
   });
 
   it('suit LEGACY_SITE_URL', async () => {
-    const page = (await createService({ LEGACY_SITE_URL: 'https://ancien.example.com/' })).getPage();
+    const page = (
+      await createService({ LEGACY_SITE_URL: 'https://ancien.example.com/' })
+    ).getPage();
 
-    expect(page.footer.links[0].href).toBe('https://ancien.example.com/contact/');
+    expect(page.footer.links[0].href).toBe(
+      'https://ancien.example.com/contact/',
+    );
     expect(page.news.allPressLink.href).toBe(
       'https://ancien.example.com/projets/?fwp_projet_type=748b6432189f15c97112f15ceadbd5f2',
     );
@@ -44,7 +53,9 @@ describe('HomeService', () => {
     const page = (await createService()).getPage();
 
     expect(page.slides).toHaveLength(HOME_CONTENT.slides.length);
-    expect(page.projects.items).toHaveLength(HOME_CONTENT.projects.items.length);
+    expect(page.projects.items).toHaveLength(
+      HOME_CONTENT.projects.items.length,
+    );
     expect(page.news.press.flatMap((group) => group.articles)).toHaveLength(7);
     expect(page.footer.offices).toHaveLength(4);
     expect(page.page.typekitKitId).toBe('rpo1yyp');
@@ -55,7 +66,9 @@ describe('HomeService', () => {
   });
 
   it('active la carte avec une clé Google Maps', async () => {
-    const page = (await createService({ GOOGLE_MAPS_API_KEY: 'test-key' })).getPage();
+    const page = (
+      await createService({ GOOGLE_MAPS_API_KEY: 'test-key' })
+    ).getPage();
 
     expect(page.map).toEqual({
       apiKey: 'test-key',

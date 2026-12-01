@@ -39,7 +39,10 @@ function parsePort(raw: string | null): number {
   if (raw === null) return DEFAULTS.port;
   const port = Number(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new InvalidConfigError('PORT', `doit être un entier entre 1 et 65535 (reçu « ${raw} »)`);
+    throw new InvalidConfigError(
+      'PORT',
+      `doit être un entier entre 1 et 65535 (reçu « ${raw} »)`,
+    );
   }
   return port;
 }
@@ -49,7 +52,10 @@ function parseHttpUrl(name: string, raw: string): URL {
   try {
     url = new URL(raw);
   } catch {
-    throw new InvalidConfigError(name, `doit être une URL absolue (reçu « ${raw} »)`);
+    throw new InvalidConfigError(
+      name,
+      `doit être une URL absolue (reçu « ${raw} »)`,
+    );
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') {
     throw new InvalidConfigError(name, 'doit utiliser http ou https');
@@ -59,7 +65,10 @@ function parseHttpUrl(name: string, raw: string): URL {
 
 function parseIdentifier(name: string, raw: string): string {
   if (!/^[A-Za-z0-9_-]+$/.test(raw)) {
-    throw new InvalidConfigError(name, 'ne doit contenir que des lettres, chiffres, « - » ou « _ »');
+    throw new InvalidConfigError(
+      name,
+      'ne doit contenir que des lettres, chiffres, « - » ou « _ »',
+    );
   }
   return raw;
 }

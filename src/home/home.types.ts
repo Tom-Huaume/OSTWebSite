@@ -60,12 +60,22 @@ export interface HomeContent {
   readonly keywords: {
     readonly title: string;
     readonly text: string;
-    readonly sections: readonly { readonly title: string; readonly text: string }[];
+    readonly sections: readonly {
+      readonly title: string;
+      readonly text: string;
+    }[];
     readonly associations: {
       readonly title: string;
       readonly intro: string;
-      readonly links: readonly { readonly label: string; readonly url: string }[];
-      readonly badge: { readonly label: string; readonly url: string; readonly image: Image };
+      readonly links: readonly {
+        readonly label: string;
+        readonly url: string;
+      }[];
+      readonly badge: {
+        readonly label: string;
+        readonly url: string;
+        readonly image: Image;
+      };
     };
   };
   readonly footer: {

@@ -16,13 +16,12 @@ const MAP_ASSETS = {
 
 @Injectable()
 export class HomeService {
-  constructor(
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
-  ) {}
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   getPage(content: HomeContent = HOME_CONTENT): HomePageViewModel {
-    const withHref = <T extends { readonly path: string }>(item: T): WithHref<T> =>
-      this.resolveLink(item);
+    const withHref = <T extends { readonly path: string }>(
+      item: T,
+    ): WithHref<T> => this.resolveLink(item);
 
     return {
       page: {
@@ -58,7 +57,9 @@ export class HomeService {
   }
 
   /** Les pages non migrées restent servies par le site historique. */
-  private resolveLink<T extends { readonly path: string }>(item: T): WithHref<T> {
+  private resolveLink<T extends { readonly path: string }>(
+    item: T,
+  ): WithHref<T> {
     const href = new URL(item.path, this.config.legacySiteUrl).href;
     const rest = Object.fromEntries(
       Object.entries(item).filter(([key]) => key !== 'path'),

@@ -23,9 +23,12 @@ describe('HOME_CONTENT', () => {
     '/public/images/favicon/favicon-144.png',
   ];
 
-  it.each(imageUrls)('%s est présent dans public/ (npm run assets:fetch)', (url) => {
-    expect(existsSync(toFilePath(url))).toBe(true);
-  });
+  it.each(imageUrls)(
+    '%s est présent dans public/ (npm run assets:fetch)',
+    (url) => {
+      expect(existsSync(toFilePath(url))).toBe(true);
+    },
+  );
 
   it('utilise des chemins internes au site pour les liens', () => {
     const paths = [
@@ -40,7 +43,9 @@ describe('HOME_CONTENT', () => {
 
   it('fournit des positions de projets valides pour la carte', () => {
     const file = toFilePath('/public/data/project-locations.json');
-    const data = JSON.parse(readFileSync(file, 'utf8')) as { locations: unknown };
+    const data = JSON.parse(readFileSync(file, 'utf8')) as {
+      locations: unknown;
+    };
 
     expect(Array.isArray(data.locations)).toBe(true);
     const locations = data.locations as unknown[];

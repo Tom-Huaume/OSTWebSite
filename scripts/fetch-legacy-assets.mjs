@@ -60,7 +60,10 @@ async function exists(path) {
 }
 
 async function download(url, destination) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'OSTWebSite-assets-import' },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} pour ${url}`);
   }

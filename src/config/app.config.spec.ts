@@ -25,7 +25,9 @@ describe('loadAppConfig', () => {
   });
 
   it('considère une clé vide comme absente', () => {
-    expect(loadAppConfig({ GOOGLE_MAPS_API_KEY: '   ' }).googleMapsApiKey).toBeNull();
+    expect(
+      loadAppConfig({ GOOGLE_MAPS_API_KEY: '   ' }).googleMapsApiKey,
+    ).toBeNull();
   });
 
   it.each(['0', '70000', 'abc', '30.5'])('refuse le port « %s »', (port) => {
@@ -35,14 +37,16 @@ describe('loadAppConfig', () => {
   it.each(['pas-une-url', 'ftp://exemple.com'])(
     'refuse LEGACY_SITE_URL « %s »',
     (url) => {
-      expect(() => loadAppConfig({ LEGACY_SITE_URL: url })).toThrow(InvalidConfigError);
+      expect(() => loadAppConfig({ LEGACY_SITE_URL: url })).toThrow(
+        InvalidConfigError,
+      );
     },
   );
 
   it('refuse une clé Google Maps contenant des caractères inattendus', () => {
-    expect(() => loadAppConfig({ GOOGLE_MAPS_API_KEY: 'cle"><script>' })).toThrow(
-      InvalidConfigError,
-    );
+    expect(() =>
+      loadAppConfig({ GOOGLE_MAPS_API_KEY: 'cle"><script>' }),
+    ).toThrow(InvalidConfigError);
   });
 
   it('renvoie une configuration non modifiable', () => {

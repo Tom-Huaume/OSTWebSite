@@ -6,7 +6,9 @@ import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
 import { APP_CONFIG, loadAppConfig } from '../src/config/app.config';
 
-async function createApp(env: Record<string, string> = {}): Promise<NestExpressApplication> {
+async function createApp(
+  env: Record<string, string> = {},
+): Promise<NestExpressApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(APP_CONFIG)
     .useValue(loadAppConfig(env))
@@ -42,7 +44,7 @@ describe('Site (e2e)', () => {
 
       expect(html).toContain('<html lang="fr">');
       expect(html).toContain(
-        "<title>Ouest Structures,Bureau d&#x27;études structure (béton armé, bois et métal)</title>",
+        '<title>Ouest Structures,Bureau d&#x27;études structure (béton armé, bois et métal)</title>',
       );
       expect(html).toContain('https://use.typekit.net/rpo1yyp.css');
       expect(count(html, 'data-carousel-slide')).toBe(8);
@@ -52,7 +54,9 @@ describe('Site (e2e)', () => {
       expect(html).toContain('Actualités');
       expect(html).toContain('En quelques mots');
       expect(html).toContain('Agence de Quimper');
-      expect(html).toContain('<h1>Bureau d&#x27;études Structures Rennes Nantes Paris Quimper</h1>');
+      expect(html).toContain(
+        '<h1>Bureau d&#x27;études Structures Rennes Nantes Paris Quimper</h1>',
+      );
     });
 
     it('GET / affiche un message à la place de la carte', async () => {
@@ -68,13 +72,22 @@ describe('Site (e2e)', () => {
         .get('/public/data/project-locations.json')
         .expect(200);
 
-      expect((response.body as { locations: unknown[] }).locations.length).toBeGreaterThan(0);
-      await request(app.getHttpServer()).get('/public/stylesheets/main.css').expect(200);
-      await request(app.getHttpServer()).get('/public/scripts/site.js').expect(200);
+      expect(
+        (response.body as { locations: unknown[] }).locations.length,
+      ).toBeGreaterThan(0);
+      await request(app.getHttpServer())
+        .get('/public/stylesheets/main.css')
+        .expect(200);
+      await request(app.getHttpServer())
+        .get('/public/scripts/site.js')
+        .expect(200);
     });
 
     it('/hello (GET)', () => {
-      return request(app.getHttpServer()).get('/hello').expect(200).expect('Hello World!');
+      return request(app.getHttpServer())
+        .get('/hello')
+        .expect(200)
+        .expect('Hello World!');
     });
 
     it("n'annonce pas Express", async () => {

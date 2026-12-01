@@ -13,7 +13,9 @@ const STATIC_MAX_AGE = '7d';
 function loadPartials(): Promise<void> {
   return new Promise((resolve, reject) => {
     // Appel en méthode : hbs s'appuie sur `this` en interne.
-    hbs.registerPartials(PARTIALS_DIR, (error) => (error ? reject(error) : resolve()));
+    hbs.registerPartials(PARTIALS_DIR, (error) =>
+      error ? reject(error) : resolve(),
+    );
   });
 }
 
@@ -23,7 +25,10 @@ function loadPartials(): Promise<void> {
  */
 export async function configureApp(app: NestExpressApplication): Promise<void> {
   app.disable('x-powered-by');
-  app.useStaticAssets(PUBLIC_DIR, { prefix: '/public/', maxAge: STATIC_MAX_AGE });
+  app.useStaticAssets(PUBLIC_DIR, {
+    prefix: '/public/',
+    maxAge: STATIC_MAX_AGE,
+  });
   app.setBaseViewsDir(VIEWS_DIR);
   app.setViewEngine('hbs');
   await loadPartials();
