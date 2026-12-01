@@ -1,0 +1,33 @@
+<section class="hero" aria-roledescription="carrousel" aria-label="Projets à la une" data-carousel>
+  <div class="hero__viewport">
+    <ul class="hero__track" data-carousel-track>
+      {{#each slides}}
+        <li class="hero__slide" aria-roledescription="diapositive" data-carousel-slide>
+          <img
+            class="hero__image"
+            src="{{imageSrc}}"
+            alt=""
+            decoding="async"
+            {{#if @first}}fetchpriority="high"{{else}}loading="lazy"{{/if}}
+          />
+          <div class="container">
+            <div class="hero__column">
+              <a class="hero__content" href="{{href}}">
+                <div class="hero__text">
+                  <h2 class="hero__title">{{title}}</h2>
+                  <span class="btn btn--white">En savoir plus</span>
+                </div>
+              </a>
+            </div>
+          </div>
+        </li>
+      {{/each}}
+    </ul>
+  </div>
+  <button class="hero__arrow hero__arrow--prev" type="button" data-carousel-prev aria-label="Projet précédent">
+    <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#chevron-left"></use></svg>
+  </button>
+  <button class="hero__arrow hero__arrow--next" type="button" data-carousel-next aria-label="Projet suivant">
+    <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#chevron-right"></use></svg>
+  </button>
+</section>

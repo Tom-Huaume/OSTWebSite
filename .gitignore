@@ -34,3 +34,9 @@ deploy.lftp
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Téléchargements interrompus (scripts/fetch-legacy-assets.mjs)
+*.part
+
+# Journaux de vérification locale
+verify*.log

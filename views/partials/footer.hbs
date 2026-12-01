@@ -1,0 +1,34 @@
+<footer class="site-footer">
+  <div class="site-footer__main">
+    <div class="container">
+      <div class="site-footer__brand">
+        <p class="site-footer__title">{{footer.companyName}}</p>
+        <ul class="site-footer__offices">
+          {{#each footer.offices}}
+            <li class="site-footer__office">
+              <strong>{{name}}</strong><br />
+              {{#each addressLines}}{{this}}{{#unless @last}}<br />{{/unless}}{{/each}}
+            </li>
+          {{/each}}
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="site-footer__bottom">
+    <div class="container">
+      <nav aria-label="Liens utiles">
+        <ul class="site-footer__links">
+          {{#each footer.links}}
+            <li><a href="{{href}}">{{label}}</a></li>
+          {{/each}}
+          <li><a href="{{footer.credit.url}}" target="_blank" rel="noopener">{{footer.credit.label}}</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+  <div class="site-footer__seo">
+    <div class="container">
+      <h1>{{seoHeading}}</h1>
+    </div>
+  </div>
+</footer>

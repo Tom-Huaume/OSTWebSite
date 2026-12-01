@@ -1,0 +1,14 @@
+<section class="projects-map" aria-label="Carte des projets réalisés">
+  {{#if map}}
+    <div
+      class="projects-map__canvas"
+      data-projects-map
+      data-api-key="{{map.apiKey}}"
+      data-locations-url="{{map.locationsUrl}}"
+      data-marker-icon="{{map.markerIcon}}"
+      data-cluster-icon="{{map.clusterIcon}}"
+    ></div>
+  {{else}}
+    <p class="projects-map__fallback">La carte des projets n'est pas disponible pour le moment.</p>
+  {{/if}}
+</section>

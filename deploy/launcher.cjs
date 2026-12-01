@@ -9,7 +9,9 @@
  *  - il la redémarre quand le fichier .deploy-version change (écrit en
  *    dernier par le workflow GitHub Actions) ;
  *  - avant de (re)démarrer, il lance `npm ci --omit=dev` si
- *    package-lock.json a changé depuis la dernière installation.
+ *    package-lock.json a changé depuis la dernière installation ;
+ *  - il charge le fichier .env du dossier s'il existe (variables propres au
+ *    serveur, jamais versionnées ni envoyées par le déploiement).
  */
 const { spawn, spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -21,6 +23,7 @@ const ENTRY = process.env.APP_ENTRY || 'dist/main.js';
 const MARKER = path.join(ROOT, '.deploy-version');
 const LOCKFILE = path.join(ROOT, 'package-lock.json');
 const LOCK_HASH = path.join(ROOT, 'node_modules', '.launcher-lock-hash');
+const ENV_FILE = path.join(ROOT, '.env');
 const POLL_MS = 5000;
 const KILL_TIMEOUT_MS = 10000;
 
@@ -49,6 +52,13 @@ function sha256(file) {
   } catch {
     return '';
   }
+}
+
+function loadEnvFile() {
+  if (!fs.existsSync(ENV_FILE)) return;
+  // Les variables déjà définies (Manager Infomaniak) restent prioritaires.
+  process.loadEnvFile(ENV_FILE);
+  log('variables chargées depuis .env');
 }
 
 function ensureDependencies() {
@@ -139,4 +149,5 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   });
 }
 
+loadEnvFile();
 start();

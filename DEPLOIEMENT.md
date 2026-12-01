@@ -2,16 +2,23 @@
 
 Chaque push sur `main` lance `.github/workflows/deploy.yml` :
 
-1. `npm ci` puis `npm run build` sur GitHub ;
-2. envoi en SFTP vers `/srv/customer/sites/poc.ouest-structures.com` de `dist/`, `views/`, `public/`,
+1. `npm ci`, puis **vérifications** : typage, lint, tests unitaires, tests e2e, build.
+   Une vérification en échec bloque le déploiement. Les pull requests vers `main` passent les
+   mêmes vérifications, sans déployer.
+2. Envoi SFTP vers `/srv/customer/sites/poc.ouest-structures.com` de `dist/`, `views/`, `public/`,
    `package.json`, `package-lock.json` et `launcher.cjs` ;
 3. écriture de `.deploy-version` (le SHA du commit) en dernier.
 
-Sur le serveur, la commande de démarrage est `node launcher.cjs`. Le lanceur voit `.deploy-version`
-changer, lance `npm ci --omit=dev` si `package-lock.json` a changé, puis redémarre `dist/main.js`.
-Il relance aussi l'appli si elle plante. (Infomaniak n'a pas d'API pour redémarrer un site Node.js.)
+Le code source (`src/`, `test/`, Markdown) n'est pas envoyé : le serveur n'en a pas besoin.
+`public/` est envoyé sans suppression : un fichier retiré du dépôt reste sur le serveur.
 
-Le déploiement peut aussi être relancé à la main : onglet **Actions** → *Déploiement Infomaniak* → **Run workflow**.
+Sur le serveur, la commande d'exécution est `node launcher.cjs`. Le lanceur charge `.env` s'il
+existe, voit `.deploy-version` changer, lance `npm ci --omit=dev` si `package-lock.json` a changé,
+puis redémarre `dist/main.js`. Il relance aussi l'appli si elle plante. (Infomaniak n'a pas d'API
+pour redémarrer un site Node.js.)
+
+Le déploiement peut être relancé à la main : onglet **Actions** → *Vérification et déploiement
+Infomaniak* → **Run workflow**.
 
 ## Secrets GitHub (Settings → Secrets and variables → Actions)
 
@@ -25,6 +32,26 @@ Variable facultative : `INFOMANIAK_REMOTE_PATH` (si le dossier du site change).
 
 ## Réglages Infomaniak (Gérer les paramètres avancés → Node.js)
 
-- Commande de démarrage : `node launcher.cjs`
-- Point d'entrée de l'appli : `dist/main.js` (sinon, variable d'environnement `APP_ENTRY`)
-- Commande de construction : facultative, la compilation est faite par GitHub
+- Commande d'exécution : `node launcher.cjs`
+  (ne jamais remettre `npm start` : `nest start` recompilerait un `src/` obsolète présent sur le
+  serveur et écraserait le `dist/` déployé)
+- Port d'écoute : `3000`
+- Commande de build : décochée (la compilation est faite par GitHub)
+
+## Variables de l'application sur le serveur
+
+Déposer (SFTP) un fichier `.env` dans le dossier du site, jamais versionné :
+
+```
+GOOGLE_MAPS_API_KEY=AIza...
+```
+
+Puis **Redémarrer** depuis le tableau de bord. Les variables possibles sont décrites dans
+`README.md` (section Configuration).
+
+Prérequis externes :
+
+- **Google Maps** : la clé doit autoriser le référent `https://poc.ouest-structures.com/*`
+  (console Google Cloud → Identifiants → restrictions d'application).
+- **Adobe Fonts** : le kit `rpo1yyp` doit autoriser le domaine `poc.ouest-structures.com`
+  (fonts.adobe.com → Mes projets web), sinon la police de repli s'affiche.

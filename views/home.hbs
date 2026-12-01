@@ -1,0 +1,84 @@
+{{> heroSlider}}
+
+<main id="contenu" class="page-content">
+  {{#> titleText title=intro.title}}
+    <p>{{intro.text}}</p>
+  {{/titleText}}
+
+  <p class="social-callout">
+    Retrouvez nous sur
+    <a class="social-callout__link" href="{{linkedinUrl}}" target="_blank" rel="noopener" aria-label="LinkedIn (nouvel onglet)">
+      <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#linkedin"></use></svg>
+    </a>
+  </p>
+  <hr class="separator" />
+
+  {{#> titleText title=news.title}}
+    {{#each news.paragraphs}}
+      <p>{{this}}</p>
+    {{/each}}
+    <p>{{news.pressIntro}}</p>
+    {{#each news.press}}
+      <p>
+        {{publication}}
+        {{#each articles}}<br /><a href="{{href}}">{{label}}</a>{{/each}}
+      </p>
+    {{/each}}
+    <p><a href="{{news.allPressLink.href}}">{{news.allPressLink.label}}</a></p>
+  {{/titleText}}
+
+  <section class="projects" aria-labelledby="projets-titre">
+    <div class="container">
+      <div class="projects__top">
+        <h2 id="projets-titre" class="projects__title">{{projects.title}}</h2>
+        {{> searchButton projects.searchLink modifier="projects__search--top"}}
+      </div>
+      <ul class="project-grid">
+        {{#each projects.items}}
+          {{> projectCard}}
+        {{/each}}
+      </ul>
+      <div class="projects__bottom">
+        {{> searchButton projects.searchLink}}
+      </div>
+    </div>
+  </section>
+
+  {{> projectsMap}}
+
+  <section class="keywords" aria-labelledby="mots-titre">
+    <div class="row">
+      <div class="keywords__left">
+        <h2 id="mots-titre">{{keywords.title}}</h2>
+        <p>{{keywords.text}}</p>
+      </div>
+      <div class="keywords__right">
+        <div class="keywords__expertise">
+          {{#each keywords.sections}}
+            <h3>{{title}}</h3>
+            <p>{{text}}</p>
+          {{/each}}
+        </div>
+        <div class="keywords__associations">
+          <h3>{{keywords.associations.title}}</h3>
+          <p>
+            {{keywords.associations.intro}}
+            {{#each keywords.associations.links}}<br /><a href="{{url}}">{{label}}</a>{{/each}}
+          </p>
+          <p>
+            <a class="keywords__badge" href="{{keywords.associations.badge.url}}">
+              <img
+                src="{{keywords.associations.badge.image.src}}"
+                width="{{keywords.associations.badge.image.width}}"
+                height="{{keywords.associations.badge.image.height}}"
+                alt=""
+                loading="lazy"
+              />
+              <span>{{keywords.associations.badge.label}}</span>
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
