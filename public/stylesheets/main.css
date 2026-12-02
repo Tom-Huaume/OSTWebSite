@@ -656,19 +656,20 @@ a:focus-visible .btn--white {
   }
 }
 
+/* Marges verticales seulement : le centrage horizontal vient de `.page-content > *`. */
 .page-content p {
-  margin: 0 0 2rem;
+  margin-block: 0 2rem;
 }
 
 .page-content h2 {
-  margin: 0 0 0.3em;
+  margin-block: 0 0.3em;
   color: var(--color-dark-grey);
   font-size: 2.8rem;
   line-height: normal;
 }
 
 .page-content h3 {
-  margin: 1.2em 0 0;
+  margin-block: 1.2em 0;
   color: var(--color-dark-grey);
   font-size: 2.4rem;
   line-height: normal;
@@ -1605,7 +1606,7 @@ a:focus-visible .btn--white {
 }
 
 .page-content .form-confirmation {
-  margin: 1.6rem 0 6rem;
+  margin-block: 1.6rem 6rem;
   font-size: 1.8rem;
 }
 
