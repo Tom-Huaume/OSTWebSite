@@ -1,0 +1,27 @@
+{{> headingImage}}
+
+<main id="contenu" class="page-content page-content--narrow">
+  {{#each groups}}
+    <section class="team-group" aria-labelledby="equipe-groupe-{{@index}}">
+      <h2 id="equipe-groupe-{{@index}}" class="team-group__title">{{title}}</h2>
+      <ul class="team-grid">
+        {{#each members}}
+          <li class="team-grid__item">
+            <article class="team-card" tabindex="0" aria-labelledby="membre-{{@../index}}-{{@index}}">
+              <div class="team-card__photo">
+                <img src="{{photo.src}}" width="{{photo.width}}" height="{{photo.height}}" alt="" loading="lazy" decoding="async" />
+              </div>
+              <div class="team-card__body">
+                <h3 id="membre-{{@../index}}-{{@index}}" class="team-card__name">{{name}}</h3>
+                <p class="team-card__roles">
+                  {{#each roles}}{{this}}{{#unless @last}}<br />{{/unless}}{{/each}}
+                </p>
+                <p class="team-card__biography">{{biography}}</p>
+              </div>
+            </article>
+          </li>
+        {{/each}}
+      </ul>
+    </section>
+  {{/each}}
+</main>

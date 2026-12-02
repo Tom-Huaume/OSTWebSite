@@ -6,6 +6,9 @@ en cours de migration depuis le WordPress historique vers **NestJS 11 + Handleba
 - Production de test : <https://poc.ouest-structures.com>
 - Site historique : <https://www.ouest-structures.com>
 
+Pages migrées : Accueil, Equipe, Compétences, Recrutement, Contact (liste dans
+`src/site/site-routes.ts`). Les autres liens pointent encore vers le site historique.
+
 ## Démarrage rapide
 
 Prérequis : Node.js 24 (comme le serveur), npm.
@@ -39,6 +42,9 @@ Toutes les variables sont lues et validées dans `src/config/app.config.ts`.
 | `LEGACY_SITE_URL` | `https://www.ouest-structures.com/` | Cible des liens vers les pages non migrées |
 | `TYPEKIT_KIT_ID` | `rpo1yyp` | Kit Adobe Fonts (police Quasimoda) |
 | `GOOGLE_MAPS_API_KEY` | — | Clé navigateur Google Maps ; sans clé, la carte est remplacée par un message |
+| `SMTP_USER` / `SMTP_PASSWORD` | — | Boîte mail qui envoie les messages du formulaire de contact ; sans elles, l'envoi répond « indisponible » |
+| `SMTP_HOST` / `SMTP_PORT` | `mail.infomaniak.com` / `465` | Serveur SMTP (465 = TLS direct, autre port = STARTTLS) |
+| `CONTACT_RECIPIENT` | `contact@ouest-structures.com` | Destinataire des messages du formulaire |
 
 En local, `npm run start:dev` ne lit pas `.env` automatiquement : exportez les variables ou
 lancez `node --env-file=.env dist/main.js` après un build. Sur le serveur, `launcher.cjs` charge

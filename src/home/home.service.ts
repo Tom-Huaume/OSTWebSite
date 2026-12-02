@@ -1,12 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
+import { LayoutService } from '../site/layout.service';
+import { LinkResolver } from '../site/link-resolver.service';
 import { HOME_CONTENT } from './home.content';
-import {
-  HomeContent,
-  HomePageViewModel,
-  MapViewModel,
-  WithHref,
-} from './home.types';
+import { HomeContent, HomePageViewModel, MapViewModel } from './home.types';
 
 const MAP_ASSETS = {
   locationsUrl: '/public/data/project-locations.json',
@@ -16,23 +13,18 @@ const MAP_ASSETS = {
 
 @Injectable()
 export class HomeService {
-  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+  constructor(
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly layout: LayoutService,
+    private readonly links: LinkResolver,
+  ) {}
 
   getPage(content: HomeContent = HOME_CONTENT): HomePageViewModel {
-    const withHref = <T extends { readonly path: string }>(
-      item: T,
-    ): WithHref<T> => this.resolveLink(item);
+    const links = this.links;
 
     return {
-      page: {
-        title: content.title,
-        typekitKitId: this.config.typekitKitId,
-        homeUrl: '/',
-      },
-      seoHeading: content.seoHeading,
-      linkedinUrl: content.linkedinUrl,
-      navigation: content.navigation.map(withHref),
-      slides: content.slides.map(withHref),
+      site: this.layout.forHome(content.title, content.seoHeading),
+      slides: content.slides.map((slide) => links.withHref(slide)),
       intro: content.intro,
       news: {
         title: content.news.title,
@@ -40,31 +32,18 @@ export class HomeService {
         pressIntro: content.news.pressIntro,
         press: content.news.press.map((group) => ({
           publication: group.publication,
-          articles: group.articles.map(withHref),
+          articles: group.articles.map((article) => links.withHref(article)),
         })),
-        allPressLink: withHref(content.news.allPressLink),
+        allPressLink: links.withHref(content.news.allPressLink),
       },
       projects: {
         title: content.projects.title,
-        searchLink: withHref(content.projects.searchLink),
-        items: content.projects.items.map(withHref),
+        searchLink: links.withHref(content.projects.searchLink),
+        items: content.projects.items.map((project) => links.withHref(project)),
       },
       keywords: content.keywords,
-      footer: { ...content.footer, links: content.footer.links.map(withHref) },
-      cookieNotice: content.cookieNotice,
       map: this.buildMap(),
     };
-  }
-
-  /** Les pages non migrées restent servies par le site historique. */
-  private resolveLink<T extends { readonly path: string }>(
-    item: T,
-  ): WithHref<T> {
-    const href = new URL(item.path, this.config.legacySiteUrl).href;
-    const rest = Object.fromEntries(
-      Object.entries(item).filter(([key]) => key !== 'path'),
-    ) as Omit<T, 'path'>;
-    return { ...rest, href };
   }
 
   private buildMap(): MapViewModel | null {

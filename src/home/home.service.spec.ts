@@ -1,31 +1,11 @@
-import { Test } from '@nestjs/testing';
-import { APP_CONFIG, loadAppConfig } from '../config/app.config';
+import { createPageService } from '../../test/helpers/site-testing';
 import { HOME_CONTENT } from './home.content';
 import { HomeService } from './home.service';
 
-async function createService(
-  env: Record<string, string> = {},
-): Promise<HomeService> {
-  const moduleRef = await Test.createTestingModule({
-    providers: [
-      HomeService,
-      { provide: APP_CONFIG, useValue: loadAppConfig(env) },
-    ],
-  }).compile();
-  return moduleRef.get(HomeService);
-}
-
 describe('HomeService', () => {
-  it('résout les liens vers le site historique', async () => {
-    const page = (await createService()).getPage();
+  it('résout les liens : pages migrées en local, autres vers le site historique', async () => {
+    const page = (await createPageService(HomeService)).getPage();
 
-    expect(page.navigation.map((link) => link.href)).toEqual([
-      'https://www.ouest-structures.com/projets/',
-      'https://www.ouest-structures.com/equipe/',
-      'https://www.ouest-structures.com/competences/',
-      'https://www.ouest-structures.com/recrutement/',
-      'https://www.ouest-structures.com/contact/',
-    ]);
     expect(page.projects.items[0]).toEqual(
       expect.objectContaining({
         title: 'Féval RENNES (35)',
@@ -34,40 +14,48 @@ describe('HomeService', () => {
       }),
     );
     expect(page.projects.items[0]).not.toHaveProperty('path');
+    expect(page.projects.searchLink.href).toBe(
+      'https://www.ouest-structures.com/projets/',
+    );
   });
 
   it('suit LEGACY_SITE_URL', async () => {
     const page = (
-      await createService({ LEGACY_SITE_URL: 'https://ancien.example.com/' })
+      await createPageService(HomeService, {
+        LEGACY_SITE_URL: 'https://ancien.example.com/',
+      })
     ).getPage();
 
-    expect(page.footer.links[0].href).toBe(
-      'https://ancien.example.com/contact/',
-    );
     expect(page.news.allPressLink.href).toBe(
       'https://ancien.example.com/projets/?fwp_projet_type=748b6432189f15c97112f15ceadbd5f2',
     );
   });
 
   it('reprend tout le contenu éditorial', async () => {
-    const page = (await createService()).getPage();
+    const page = (await createPageService(HomeService)).getPage();
 
     expect(page.slides).toHaveLength(HOME_CONTENT.slides.length);
     expect(page.projects.items).toHaveLength(
       HOME_CONTENT.projects.items.length,
     );
     expect(page.news.press.flatMap((group) => group.articles)).toHaveLength(7);
-    expect(page.footer.offices).toHaveLength(4);
-    expect(page.page.typekitKitId).toBe('rpo1yyp');
+  });
+
+  it("utilise l'habillage de l'accueil (titre propre, bandeau SEO)", async () => {
+    const { site } = (await createPageService(HomeService)).getPage();
+
+    expect(site.title).toBe(HOME_CONTENT.title);
+    expect(site.seoHeading).toBe(HOME_CONTENT.seoHeading);
+    expect(site.breadcrumb).toEqual([]);
   });
 
   it("n'active pas la carte sans clé Google Maps", async () => {
-    expect((await createService()).getPage().map).toBeNull();
+    expect((await createPageService(HomeService)).getPage().map).toBeNull();
   });
 
   it('active la carte avec une clé Google Maps', async () => {
     const page = (
-      await createService({ GOOGLE_MAPS_API_KEY: 'test-key' })
+      await createPageService(HomeService, { GOOGLE_MAPS_API_KEY: 'test-key' })
     ).getPage();
 
     expect(page.map).toEqual({

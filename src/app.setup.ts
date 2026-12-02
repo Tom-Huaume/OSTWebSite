@@ -25,6 +25,9 @@ function loadPartials(): Promise<void> {
  */
 export async function configureApp(app: NestExpressApplication): Promise<void> {
   app.disable('x-powered-by');
+  // Infomaniak place un proxy devant l'application : l'IP du visiteur est
+  // celle ajoutée par ce proxy (utilisée par la limite d'envois du contact).
+  app.set('trust proxy', 1);
   app.useStaticAssets(PUBLIC_DIR, {
     prefix: '/public/',
     maxAge: STATIC_MAX_AGE,

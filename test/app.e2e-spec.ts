@@ -1,34 +1,14 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/app.setup';
-import { APP_CONFIG, loadAppConfig } from '../src/config/app.config';
-
-async function createApp(
-  env: Record<string, string> = {},
-): Promise<NestExpressApplication> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-    .overrideProvider(APP_CONFIG)
-    .useValue(loadAppConfig(env))
-    .compile();
-  const app = moduleRef.createNestApplication<NestExpressApplication>();
-  await configureApp(app);
-  await app.init();
-  return app;
-}
-
-function count(html: string, fragment: string): number {
-  return html.split(fragment).length - 1;
-}
+import { countOccurrences as count, createTestApp } from './helpers/app';
 
 describe('Site (e2e)', () => {
   describe('sans clé Google Maps', () => {
     let app: NestExpressApplication;
 
     beforeAll(async () => {
-      app = await createApp();
+      app = await createTestApp();
     });
 
     afterAll(async () => {
@@ -49,7 +29,10 @@ describe('Site (e2e)', () => {
       expect(html).toContain('https://use.typekit.net/rpo1yyp.css');
       expect(count(html, 'data-carousel-slide')).toBe(8);
       expect(count(html, 'class="project-card"')).toBe(12);
-      expect(html).toContain('href="https://www.ouest-structures.com/equipe/"');
+      expect(html).toContain('href="/equipe/"');
+      expect(html).toContain(
+        'href="https://www.ouest-structures.com/projets/"',
+      );
       expect(html).toContain('Bureau d’études structure');
       expect(html).toContain('Actualités');
       expect(html).toContain('En quelques mots');
@@ -100,7 +83,7 @@ describe('Site (e2e)', () => {
     let app: NestExpressApplication;
 
     beforeAll(async () => {
-      app = await createApp({ GOOGLE_MAPS_API_KEY: 'test-key' });
+      app = await createTestApp({ env: { GOOGLE_MAPS_API_KEY: 'test-key' } });
     });
 
     afterAll(async () => {

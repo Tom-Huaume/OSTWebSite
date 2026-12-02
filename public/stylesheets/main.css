@@ -13,6 +13,10 @@
   --color-medium-grey: #edf0f4;
   --color-light-grey: #f5f5f5;
   --color-white: #fff;
+  --color-team-title: #173e5c;  /* titres de la page Equipe */
+  --color-text-dark: #444;
+  --color-text-muted: #666;
+  --color-error: #f02c2c;
 
   --font-family: quasimoda, sans-serif;
   --transition: 0.4s;
@@ -284,6 +288,15 @@ a:focus-visible .btn--white {
   transform: scaleX(1);
 }
 
+.main-nav__link.is-current {
+  color: var(--color-secondary);
+}
+
+.main-nav__link.is-current::after {
+  background: var(--color-secondary);
+  transform: scaleX(1);
+}
+
 .main-nav__social {
   font-size: 2.4rem;
 }
@@ -368,7 +381,8 @@ a:focus-visible .btn--white {
   font-size: 2.4rem;
 }
 
-.mobile-menu__list a:hover {
+.mobile-menu__list a:hover,
+.mobile-menu__list a.is-current {
   color: var(--color-secondary);
 }
 
@@ -1080,6 +1094,524 @@ a:focus-visible .btn--white {
     width: 100%;
     height: 1px;
     background: var(--color-medium-grey);
+  }
+}
+
+/* ---------- Pages intérieures : fil d'Ariane et bandeaux de titre ---------- */
+.breadcrumb {
+  padding: 1.5rem 0;
+  font-size: 1.4rem;
+}
+
+.breadcrumb__list {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumb__item + .breadcrumb__item::before {
+  content: '\00a0>\00a0';
+}
+
+.breadcrumb a {
+  color: var(--color-primary);
+}
+
+.breadcrumb a:hover {
+  color: var(--color-tertiary);
+}
+
+.page-heading {
+  padding-bottom: 6rem;
+  background: var(--color-medium-grey);
+}
+
+.page-heading__title {
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 1rem auto 0;
+  color: var(--color-secondary);
+  font-size: 5.6rem;
+  line-height: 1.5;
+}
+
+.image-heading {
+  position: relative;
+  min-height: 710px;
+  background: var(--color-medium-grey);
+}
+
+.image-heading__image {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-heading__content {
+  width: 50%;
+  padding: 1rem 6rem 6rem 0;
+}
+
+.image-heading__title {
+  margin: 3.75rem 0 2rem;
+  color: var(--color-dark-grey);
+  font-size: 5.6rem;
+  line-height: 65px;
+}
+
+.image-heading__intro {
+  margin: 0;
+  font-size: 1.4rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 1920px) {
+  .image-heading {
+    min-height: 610px;
+  }
+}
+
+@media (max-width: 1580px) {
+  .image-heading {
+    min-height: 510px;
+  }
+}
+
+@media (max-width: 1350px) {
+  .image-heading {
+    min-height: 410px;
+  }
+
+  .image-heading__title {
+    font-size: 4.8rem;
+    line-height: 58px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .image-heading__title {
+    font-size: 4.2rem;
+    line-height: 52px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .image-heading {
+    min-height: 380px;
+  }
+}
+
+@media (max-width: 991px) {
+  .image-heading__title {
+    font-size: 3.4rem;
+    line-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .image-heading {
+    min-height: 0;
+  }
+
+  .image-heading__image {
+    width: 100%;
+    height: 380px;
+  }
+
+  .image-heading__content {
+    width: 100%;
+    margin-top: 380px;
+    padding: 2rem;
+  }
+
+  .image-heading__title {
+    margin-top: 0.5rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .image-heading__image {
+    height: 300px;
+  }
+
+  .image-heading__content {
+    margin-top: 300px;
+  }
+
+  .image-heading__title {
+    font-size: 3rem;
+    line-height: 40px;
+  }
+}
+
+@media (max-width: 450px) {
+  .image-heading__image {
+    height: 230px;
+  }
+
+  .image-heading__content {
+    margin-top: 230px;
+  }
+}
+
+@media (max-width: 360px) {
+  .image-heading__image {
+    height: 190px;
+  }
+
+  .image-heading__content {
+    margin-top: 190px;
+  }
+}
+
+/* ---------- Pages de texte (Compétences, Recrutement) ---------- */
+.page-content--narrow {
+  padding-bottom: 6rem;
+}
+
+.prose > :first-child {
+  margin-top: 1.6rem;
+}
+
+.page-content .prose__h3 {
+  margin: 1.2em auto 0;
+  font-size: 2.4rem;
+}
+
+.page-content .prose__h4 {
+  margin: 1.2em auto 0.3em;
+  color: var(--color-primary);
+  font-size: 2.1rem;
+}
+
+.page-content .prose__paragraph-title {
+  margin: 0 auto 2rem;
+  color: var(--color-primary);
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.prose ul {
+  margin-block: 1.6rem;
+  padding: 0 0 0 4rem;
+  list-style: none;
+}
+
+.prose li {
+  position: relative;
+  padding: 0 0 5px 15px;
+}
+
+/* Puce « › » bleue, comme sur le site d'origine. */
+.prose li::before {
+  content: '';
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 0.45em;
+  height: 0.45em;
+  border-top: 2px solid var(--color-secondary);
+  border-right: 2px solid var(--color-secondary);
+  transform: rotate(45deg);
+}
+
+.prose strong {
+  font-weight: 700;
+}
+
+/* ---------- Equipe ---------- */
+.page-content > .team-group {
+  max-width: none;
+}
+
+.page-content .team-group__title {
+  width: 75%;
+  max-width: 1010px;
+  margin: 0 auto 2.8rem;
+  padding-bottom: 1.2rem;
+  color: var(--color-team-title);
+  font-size: 2.8rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.team-group__title::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin-top: 1.2rem;
+  background: var(--color-secondary);
+}
+
+.team-grid {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: var(--content-wide-width);
+  margin: 4rem auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-grid__item {
+  width: 100%;
+  padding: 0 var(--gutter) 35px;
+}
+
+.team-card {
+  position: relative;
+  max-width: 380px;
+  padding: 0.7rem 0;
+  outline-offset: 4px;
+}
+
+.team-card__photo {
+  position: relative;
+  height: 22.5rem;
+  overflow: hidden;
+}
+
+.team-card__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.team-card__body {
+  padding: 10px 10px 0;
+}
+
+.page-content .team-card__name {
+  margin: 0 0 4px;
+  color: var(--color-text-dark);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.page-content .team-card__roles {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Parcours : panneau bleu par-dessus la photo au survol ou au focus clavier. */
+.page-content .team-card__biography {
+  position: absolute;
+  top: 0.7rem;
+  left: 0;
+  z-index: 30;
+  width: 100%;
+  height: 350px;
+  margin: 0;
+  padding: 18px;
+  overflow: hidden;
+  background: rgb(0 134 203 / 96%);
+  color: var(--color-white);
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.team-card:hover .team-card__biography,
+.team-card:focus-visible .team-card__biography {
+  opacity: 1;
+}
+
+@media (min-width: 576px) {
+  .team-grid__item {
+    width: 50%;
+  }
+}
+
+@media (min-width: 1200px) {
+  .team-grid__item {
+    width: 33.3333%;
+  }
+}
+
+@media (max-width: 767px) {
+  .page-content .team-card__biography {
+    height: auto;
+    min-height: 350px;
+    overflow: visible;
+  }
+
+  .team-grid__item {
+    margin-bottom: 30px;
+  }
+}
+
+/* ---------- Formulaire de contact ---------- */
+.contact-form {
+  width: 100%;
+  max-width: var(--content-width);
+}
+
+.form-field {
+  min-width: 0;
+  margin: 1.6rem 0 0;
+  padding: 0 15px;
+  border: 0;
+}
+
+.form-field__label {
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  color: var(--color-primary);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.form-field__required {
+  margin-left: 4px;
+  color: var(--color-error);
+}
+
+.contact-form input[type='text'],
+.contact-form input[type='email'],
+.contact-form textarea {
+  display: block;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--color-primary);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1.2em;
+  transition:
+    border-left-width 0.5s,
+    box-shadow 0.5s;
+}
+
+.contact-form input[type='text']:focus,
+.contact-form input[type='email']:focus,
+.contact-form textarea:focus {
+  border-left: 5px solid var(--color-secondary);
+  outline: 0;
+  box-shadow:
+    rgb(87 92 99 / 10%) 0 2px 2px 0,
+    rgb(87 92 99 / 8%) 0 3px 1px -2px;
+}
+
+.contact-form textarea {
+  height: 160px;
+  resize: vertical;
+}
+
+.contact-form [aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.form-field__name {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline: -15px;
+}
+
+.form-field__name-part {
+  width: 50%;
+  padding: 2px 15px 0;
+}
+
+.form-field__sublabel {
+  display: block;
+  margin: 1px 0 9px 1px;
+  color: rgb(155 155 155 / 80%);
+  font-size: 0.8em;
+}
+
+.page-content .form-field__error {
+  display: block;
+  margin: 0.5rem 0 0;
+  color: var(--color-error);
+  font-size: 1.4rem;
+}
+
+/* Case à cocher dessinée comme sur le site d'origine, clavier conservé. */
+.form-checkbox {
+  position: absolute;
+  opacity: 0;
+}
+
+.form-checkbox__label {
+  display: inline-block;
+  margin: 0.7rem 0;
+  color: var(--color-primary);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.form-checkbox__label::before {
+  content: '';
+  display: inline-block;
+  position: relative;
+  top: -0.1em;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-right: 0.6em;
+  border: 1px solid var(--color-primary);
+  background: var(--color-white) center / 70% no-repeat;
+  vertical-align: middle;
+  transition:
+    background-color 0.5s,
+    border-color 0.5s;
+}
+
+.form-checkbox:checked + .form-checkbox__label::before {
+  border-color: var(--color-secondary);
+  background-color: var(--color-secondary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.form-checkbox:focus-visible + .form-checkbox__label::before {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+.form-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.form-actions {
+  margin-top: 1.6rem;
+  padding: 1.6rem 0 1rem;
+  text-align: center;
+}
+
+.page-content .form-alert {
+  margin: 1.6rem 15px 0;
+  padding: 1.2rem 1.5rem;
+  border-left: 5px solid var(--color-error);
+  background: var(--color-light-grey);
+  color: var(--color-error);
+}
+
+.page-content .form-confirmation {
+  margin: 1.6rem 0 6rem;
+  font-size: 1.8rem;
+}
+
+@media (max-width: 575.98px) {
+  .form-field__name-part {
+    width: 100%;
   }
 }
 

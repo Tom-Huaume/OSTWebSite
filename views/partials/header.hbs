@@ -1,15 +1,17 @@
 <header class="site-header">
   <div class="site-header__inner">
-    <a href="{{page.homeUrl}}" class="site-header__logo">
+    <a href="{{site.homeUrl}}" class="site-header__logo">
       <img src="/public/images/logo.png" alt="Ouest Structures" width="177" height="62" />
     </a>
     <nav class="main-nav" aria-label="Navigation principale">
       <ul class="main-nav__list">
-        {{#each navigation}}
-          <li><a class="main-nav__link" href="{{href}}">{{label}}</a></li>
+        {{#each site.navigation}}
+          <li>
+            <a class="main-nav__link{{#if isCurrent}} is-current{{/if}}" href="{{href}}"{{#if isCurrent}} aria-current="page"{{/if}}>{{label}}</a>
+          </li>
         {{/each}}
       </ul>
-      <a class="main-nav__social" href="{{linkedinUrl}}" target="_blank" rel="noopener" aria-label="Ouest Structures sur LinkedIn (nouvel onglet)">
+      <a class="main-nav__social" href="{{site.linkedinUrl}}" target="_blank" rel="noopener" aria-label="Ouest Structures sur LinkedIn (nouvel onglet)">
         <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#linkedin"></use></svg>
       </a>
     </nav>
@@ -19,7 +21,7 @@
   </div>
   <dialog id="mobile-menu" class="mobile-menu" aria-label="Menu">
     <div class="mobile-menu__heading">
-      <a href="{{page.homeUrl}}">
+      <a href="{{site.homeUrl}}">
         <img src="/public/images/logo.png" alt="Ouest Structures" width="177" height="62" />
       </a>
       <button class="mobile-menu__close" type="button" data-menu-close aria-label="Fermer le menu">
@@ -28,11 +30,13 @@
     </div>
     <nav aria-label="Navigation mobile">
       <ul class="mobile-menu__list">
-        {{#each navigation}}
-          <li><a href="{{href}}">{{label}}</a></li>
+        {{#each site.navigation}}
+          <li>
+            <a class="{{#if isCurrent}}is-current{{/if}}" href="{{href}}"{{#if isCurrent}} aria-current="page"{{/if}}>{{label}}</a>
+          </li>
         {{/each}}
       </ul>
-      <a class="mobile-menu__social" href="{{linkedinUrl}}" target="_blank" rel="noopener" aria-label="Ouest Structures sur LinkedIn (nouvel onglet)">
+      <a class="mobile-menu__social" href="{{site.linkedinUrl}}" target="_blank" rel="noopener" aria-label="Ouest Structures sur LinkedIn (nouvel onglet)">
         <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#linkedin"></use></svg>
       </a>
     </nav>

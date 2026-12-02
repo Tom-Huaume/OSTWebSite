@@ -1,0 +1,101 @@
+{{> headingBase}}
+
+<main id="contenu" class="page-content page-content--narrow">
+  {{#if sent}}
+    <p class="form-confirmation" role="status">{{confirmation}}</p>
+  {{else}}
+    <form class="contact-form" method="post" action="/contact/">
+      {{#if alert}}
+        <p class="form-alert" role="alert">{{alert}}</p>
+      {{/if}}
+
+      <fieldset class="form-field">
+        <legend class="form-field__label">Nom</legend>
+        <div class="form-field__name">
+          <span class="form-field__name-part">
+            <input
+              id="contact-first-name"
+              name="firstName"
+              type="text"
+              autocomplete="given-name"
+              maxlength="{{limits.name}}"
+              value="{{values.firstName}}"
+              {{#if errors.firstName}}aria-invalid="true" aria-describedby="contact-first-name-error"{{/if}}
+            />
+            <label class="form-field__sublabel" for="contact-first-name">Prénom</label>
+            {{#if errors.firstName}}
+              <span id="contact-first-name-error" class="form-field__error">{{errors.firstName}}</span>
+            {{/if}}
+          </span>
+          <span class="form-field__name-part">
+            <input
+              id="contact-last-name"
+              name="lastName"
+              type="text"
+              autocomplete="family-name"
+              maxlength="{{limits.name}}"
+              value="{{values.lastName}}"
+              {{#if errors.lastName}}aria-invalid="true" aria-describedby="contact-last-name-error"{{/if}}
+            />
+            <label class="form-field__sublabel" for="contact-last-name">Nom</label>
+            {{#if errors.lastName}}
+              <span id="contact-last-name-error" class="form-field__error">{{errors.lastName}}</span>
+            {{/if}}
+          </span>
+        </div>
+      </fieldset>
+
+      <div class="form-field">
+        <label class="form-field__label" for="contact-email">
+          Adresse mail<span class="form-field__required" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="contact-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          maxlength="{{limits.email}}"
+          value="{{values.email}}"
+          {{#if errors.email}}aria-invalid="true" aria-describedby="contact-email-error"{{/if}}
+        />
+        {{#if errors.email}}
+          <p id="contact-email-error" class="form-field__error">{{errors.email}}</p>
+        {{/if}}
+      </div>
+
+      <div class="form-field">
+        <label class="form-field__label" for="contact-message">
+          Message<span class="form-field__required" aria-hidden="true">*</span>
+        </label>
+        <textarea
+          id="contact-message"
+          name="message"
+          rows="10"
+          required
+          maxlength="{{limits.message}}"
+          {{#if errors.message}}aria-invalid="true" aria-describedby="contact-message-error"{{/if}}
+        >{{values.message}}</textarea>
+        {{#if errors.message}}
+          <p id="contact-message-error" class="form-field__error">{{errors.message}}</p>
+        {{/if}}
+      </div>
+
+      <fieldset class="form-field">
+        <legend class="form-field__label">RGPD</legend>
+        <input class="form-checkbox" id="contact-consent" name="consent" type="checkbox" value="1" {{#if values.consent}}checked{{/if}} />
+        <label class="form-checkbox__label" for="contact-consent">J’accepte la politique de confidentialité.</label>
+      </fieldset>
+
+      {{! Champ piège anti-robots : invisible et ignoré par les humains. }}
+      <div class="form-honeypot" aria-hidden="true">
+        <label for="contact-website">Ne pas remplir ce champ</label>
+        <input id="contact-website" name="{{honeypotField}}" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="form-actions">
+        <button class="btn" type="submit">Envoyer</button>
+      </div>
+    </form>
+  {{/if}}
+</main>

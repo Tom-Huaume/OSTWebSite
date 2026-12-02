@@ -47,6 +47,14 @@ const ASSETS = {
   'projects/climax-angers.jpg': `${UPLOADS}/2024/01/23-781_LfnAmK1VTUSD0bC1dvN6wQ-327x271.jpg`,
   'projects/velodrome-loudeac.jpg': `${UPLOADS}/2022/04/22-537_8XxVXGVAEkiEoHDSJlAuxQ-327x271.jpg`,
   'projects/tribune-stade-vannes.jpg': `${UPLOADS}/2023/02/22-589_6119fehX0ayVWP3n57GA-327x271.jpg`,
+  'team/equipe.jpg': `${UPLOADS}/2026/10/Petit-groupe-2-HtDef-1183x750.jpg`,
+  'team/jean-francois-leblanc.jpg': `${UPLOADS}/2023/10/photo_7-e1697529987165-327x271.jpg`,
+  'team/hubert-duret.jpg': `${UPLOADS}/2023/10/photo_21-327x271.jpg`,
+  'team/stephane-brebion.jpg': `${UPLOADS}/2023/10/photo_9-327x271.jpg`,
+  'team/alexis-autret.jpg': `${UPLOADS}/2025/07/Alexis-HtDef-max-3-327x271.jpg`,
+  'team/florian-coriou.jpg': `${UPLOADS}/2025/07/FLORIAN-HtDef-max-1-327x271.jpg`,
+  'team/leo-birien.jpg': `${UPLOADS}/2025/07/Leo-HtDef-max-1-327x271.jpg`,
+
   'projects/tresor-banque-de-france-lorient.jpg': `${UPLOADS}/2024/01/22-586_82F0JjLOi0KkDcqHDpGwhQ-327x271.jpg`,
 };
 

@@ -1,4 +1,5 @@
-import { HomeContent, Image } from './home.types';
+import { Image } from '../site/site.types';
+import { HomeContent } from './home.types';
 
 const IMAGES = '/public/images';
 
@@ -16,14 +17,6 @@ export const HOME_CONTENT: HomeContent = {
   title:
     "Ouest Structures,Bureau d'études structure (béton armé, bois et métal)",
   seoHeading: "Bureau d'études Structures Rennes Nantes Paris Quimper",
-  navigation: [
-    { label: 'Projets', path: '/projets/' },
-    { label: 'Equipe', path: '/equipe/' },
-    { label: 'Compétences', path: '/competences/' },
-    { label: 'Recrutement', path: '/recrutement/' },
-    { label: 'Contact', path: '/contact/' },
-  ],
-  linkedinUrl: 'https://www.linkedin.com/company/oueststructures/',
   slides: [
     {
       title: 'EMERGENCE – Triangle Alma RENNES (35)',
@@ -244,37 +237,4 @@ export const HOME_CONTENT: HomeContent = {
       },
     },
   },
-  footer: {
-    companyName: 'Ouest Structures',
-    offices: [
-      {
-        name: 'Siège de Rennes',
-        addressLines: ['14 D Rue du Patis Tatelin,', '35700 Rennes'],
-      },
-      {
-        name: 'Agence de Nantes',
-        addressLines: ['22-24 mail Pablo Picasso,', '44000 Nantes'],
-      },
-      {
-        name: 'Agence de Paris',
-        addressLines: ['73 rue de Vaugirard', '75006 Paris'],
-      },
-      {
-        name: 'Agence de Quimper',
-        addressLines: ['64 av. de Kéradennec', '29000 Quimper'],
-      },
-    ],
-    links: [
-      { label: 'Contact', path: '/contact/' },
-      { label: 'Plan du site', path: '/plan-du-site/' },
-      { label: 'Mentions légales', path: '/mentions-legales/' },
-      {
-        label: 'Politique de confidentialité',
-        path: '/politique-de-confidentialite/',
-      },
-    ],
-    credit: { label: 'Réalisation : Voyelle', url: 'https://www.voyelle.fr' },
-  },
-  cookieNotice:
-    'Nous utilisons des cookies pour vous garantir la meilleure expérience sur notre site web. Si vous continuez à utiliser ce site, nous supposerons que vous en êtes satisfait.',
 };

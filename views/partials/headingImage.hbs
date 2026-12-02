@@ -1,0 +1,11 @@
+{{!-- Bandeau de titre avec photo à droite. Paramètre : heading { title, intro, imageSrc }. --}}
+<section class="image-heading">
+  <img class="image-heading__image" src="{{heading.imageSrc}}" alt="" fetchpriority="high" decoding="async" />
+  <div class="container">
+    <div class="image-heading__content">
+      {{> breadcrumb}}
+      <h1 class="image-heading__title">{{heading.title}}</h1>
+      <p class="image-heading__intro">{{heading.intro}}</p>
+    </div>
+  </div>
+</section>

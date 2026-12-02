@@ -1,19 +1,6 @@
-/**
- * Contenu éditorial de la page d'accueil. Les liens `path` sont relatifs au
- * site historique (LEGACY_SITE_URL) tant que les pages ne sont pas migrées.
- */
-export interface Link {
-  readonly label: string;
-  readonly path: string;
-}
+import { Image, LayoutViewModel, Link, WithHref } from '../site/site.types';
 
-export interface Image {
-  /** Chemin public, ex. /public/images/projects/climax-angers.jpg */
-  readonly src: string;
-  readonly width: number;
-  readonly height: number;
-}
-
+/** Contenu éditorial de la page d'accueil (chemins relatifs au site). */
 export interface Slide {
   readonly title: string;
   readonly path: string;
@@ -33,16 +20,9 @@ export interface PressGroup {
   readonly articles: readonly Link[];
 }
 
-export interface Office {
-  readonly name: string;
-  readonly addressLines: readonly string[];
-}
-
 export interface HomeContent {
   readonly title: string;
   readonly seoHeading: string;
-  readonly navigation: readonly Link[];
-  readonly linkedinUrl: string;
   readonly slides: readonly Slide[];
   readonly intro: { readonly title: string; readonly text: string };
   readonly news: {
@@ -78,19 +58,7 @@ export interface HomeContent {
       };
     };
   };
-  readonly footer: {
-    readonly companyName: string;
-    readonly offices: readonly Office[];
-    readonly links: readonly Link[];
-    readonly credit: { readonly label: string; readonly url: string };
-  };
-  readonly cookieNotice: string;
 }
-
-/** Élément dont le chemin relatif est résolu en URL absolue pour la vue. */
-export type WithHref<T extends { readonly path: string }> = Omit<T, 'path'> & {
-  readonly href: string;
-};
 
 export interface MapViewModel {
   readonly apiKey: string;
@@ -100,14 +68,8 @@ export interface MapViewModel {
 }
 
 export interface HomePageViewModel {
-  readonly page: {
-    readonly title: string;
-    readonly typekitKitId: string;
-    readonly homeUrl: string;
-  };
-  readonly seoHeading: string;
-  readonly linkedinUrl: string;
-  readonly navigation: readonly WithHref<Link>[];
+  /** Habillage commun (clé « layout » réservée par hbs). */
+  readonly site: LayoutViewModel;
   readonly slides: readonly WithHref<Slide>[];
   readonly intro: HomeContent['intro'];
   readonly news: {
@@ -126,10 +88,6 @@ export interface HomePageViewModel {
     readonly items: readonly WithHref<ProjectCard>[];
   };
   readonly keywords: HomeContent['keywords'];
-  readonly footer: Omit<HomeContent['footer'], 'links'> & {
-    readonly links: readonly WithHref<Link>[];
-  };
-  readonly cookieNotice: string;
   /** Absent quand aucune clé Google Maps n'est configurée. */
   readonly map: MapViewModel | null;
 }

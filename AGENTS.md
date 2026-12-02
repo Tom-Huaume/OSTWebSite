@@ -25,12 +25,16 @@ fiabilité, la sécurité et la maintenabilité passent avant la vitesse d'exéc
 | `src/main.ts` | Démarrage de l'application |
 | `src/app.setup.ts` | Configuration HTTP partagée (statique, vues, partials) — utilisée aussi par les tests e2e |
 | `src/config/` | Configuration centralisée, lue depuis l'environnement et validée au démarrage |
-| `src/home/` | Page d'accueil : contenu typé (`home.content.ts`), service (modèle de vue), contrôleur |
+| `src/site/` | Habillage commun (en-tête, pied de page, fil d'Ariane), pages migrées (`site-routes.ts`), résolution des liens |
+| `src/home/`, `src/team/` | Pages Accueil et Equipe : contenu typé (`*.content.ts`), service (modèle de vue), contrôleur |
+| `src/pages/` | Pages de texte (Compétences, Recrutement) : le texte est dans la vue |
+| `src/contact/` | Page Contact : validation, anti-spam, limite d'envois, envoi SMTP (port `Mailer`) |
+| `src/shared/` | Utilitaires sans dépendance (validation d'e-mail…) |
 | `views/` | Gabarits Handlebars : `layout.hbs`, pages, `partials/` (un fichier par bloc) |
 | `public/` | Fichiers statiques : CSS (`stylesheets/main.css`), JS navigateur (`scripts/`), images, données |
 | `scripts/` | Outils ponctuels (ex. récupération des images du site historique) |
 | `deploy/` | Lanceur utilisé sur le serveur Infomaniak |
-| `test/` | Tests e2e (supertest) |
+| `test/` | Tests e2e (supertest) et aides de test (`test/helpers/`) |
 | `.github/skills/` | Compétences (skills) des agents pour ce dépôt |
 
 ## Commandes
@@ -43,8 +47,8 @@ npm run verify         # typage + lint + tests unitaires + e2e + build (obligato
 npm run lint           # lint avec correction automatique (formatage Prettier)
 ```
 
-Variables d'environnement : voir `src/config/app.config.ts` (`PORT`, `LEGACY_SITE_URL`,
-`TYPEKIT_KIT_ID`, `GOOGLE_MAPS_API_KEY`). Aucun secret dans le dépôt : en local `.env` (ignoré par
+Variables d'environnement : voir `src/config/app.config.ts` et `README.md` (`PORT`,
+`LEGACY_SITE_URL`, `TYPEKIT_KIT_ID`, `GOOGLE_MAPS_API_KEY`, `SMTP_*`, `CONTACT_RECIPIENT`). Aucun secret dans le dépôt : en local `.env` (ignoré par
 Git), sur le serveur `.env` déposé à la main ou variables du Manager Infomaniak.
 
 ## Principes fondamentaux
@@ -65,16 +69,22 @@ interfaces explicites, une configuration centralisée et une gestion cohérente 
 
 Règles propres à ce dépôt :
 
-- **Contenu ≠ rendu ≠ logique.** Le contenu éditorial vit dans des constantes typées
-  (`*.content.ts`), la transformation dans un service (modèle de vue), l'affichage dans les vues.
-  Les vues ne contiennent aucune logique métier ; pas de helpers Handlebars si le service peut
-  préparer la donnée.
+- **Contenu ≠ rendu ≠ logique.** Les données structurées (cartes, listes, liens) vivent dans des
+  constantes typées (`*.content.ts`), la transformation dans un service (modèle de vue), l'affichage
+  dans les vues. Exception : une page de pur texte (Compétences, Recrutement) garde son texte dans
+  sa vue, plus lisible qu'une structure de blocs. Les vues ne contiennent aucune logique métier ;
+  pas de helpers Handlebars si le service peut préparer la donnée.
+- **Habillage commun** : chaque modèle de vue contient `site` (la clé `layout` est réservée par
+  hbs), fourni par `LayoutService`
+  (`forHome` ou `forPage`). Une nouvelle page migrée s'ajoute à `SITE_ROUTES`.
 - **Un bloc visuel = un partial** dans `views/partials/` (noms en camelCase : hbs remplace les
   tirets par des `_`).
 - **Configuration** : uniquement via `src/config/app.config.ts` (lecture + validation au
   démarrage). Ne jamais lire `process.env` ailleurs.
-- **Pages non migrées** : les liens restent des chemins relatifs résolus vers `LEGACY_SITE_URL`
-  par le service.
+- **Liens** : toujours des chemins relatifs dans le contenu, résolus par `LinkResolver` (local si la
+  page est migrée, sinon `LEGACY_SITE_URL`).
+- **Services externes derrière une interface** (ex. `Mailer`) : implémentation réelle injectée par
+  le module, fausse implémentation dans les tests. Aucun test ne doit envoyer de vrai e-mail.
 - **Pas de nouvelle dépendance npm** sans justification écrite (taille, maintenance, sécurité,
   alternative native). Le JavaScript navigateur est natif, sans framework.
 

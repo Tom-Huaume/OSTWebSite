@@ -1,0 +1,13 @@
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+  <ol class="breadcrumb__list">
+    {{#each site.breadcrumb}}
+      <li class="breadcrumb__item">
+        {{#if href}}
+          <a href="{{href}}">{{label}}</a>
+        {{else}}
+          <span aria-current="page">{{label}}</span>
+        {{/if}}
+      </li>
+    {{/each}}
+  </ol>
+</nav>

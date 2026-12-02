@@ -44,7 +44,13 @@ Déposer (SFTP) un fichier `.env` dans le dossier du site, jamais versionné :
 
 ```
 GOOGLE_MAPS_API_KEY=AIza...
+SMTP_USER=adresse-de-la-boite@ouest-structures.com
+SMTP_PASSWORD=mot-de-passe-de-la-boite
 ```
+
+Sans `SMTP_USER` / `SMTP_PASSWORD`, la page Contact s'affiche mais l'envoi répond qu'il est
+indisponible et invite à écrire à contact@ouest-structures.com. Un `SMTP_USER` sans mot de passe
+(ou l'inverse) empêche l'application de démarrer : l'erreur est visible dans la console du site.
 
 Puis **Redémarrer** depuis le tableau de bord. Les variables possibles sont décrites dans
 `README.md` (section Configuration).
