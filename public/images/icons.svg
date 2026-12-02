@@ -22,4 +22,9 @@
   <symbol id="close" viewBox="0 0 24 24">
     <path d="m5 5 14 14M19 5 5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
   </symbol>
+  <symbol id="locate" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+    <circle cx="12" cy="12" r="3" fill="currentColor"/>
+    <path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
 </svg>

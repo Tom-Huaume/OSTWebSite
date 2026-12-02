@@ -1,0 +1,58 @@
+/** Projet de référence, tel qu'importé du site historique (data/projects.json). */
+export interface Project {
+  /** Identifiant WordPress d'origine. */
+  readonly id: number;
+  readonly slug: string;
+  readonly title: string;
+  readonly inProgress: boolean;
+  readonly year: number;
+  readonly mission: string | null;
+  readonly description: string;
+  /** Slugs des types de projet (voir ProjectCatalog.types). */
+  readonly types: readonly string[];
+  /** Slugs des matériaux et techniques (voir ProjectCatalog.materials). */
+  readonly materials: readonly string[];
+  readonly architects: readonly string[];
+  /** Maîtres d'ouvrage. */
+  readonly owners: readonly string[];
+  /** Entreprises. */
+  readonly contractors: readonly string[];
+  readonly location: GeoPoint | null;
+}
+
+export interface GeoPoint {
+  readonly lat: number;
+  readonly lng: number;
+}
+
+/** Valeur d'un filtre à cases : identifiant stable et libellé affiché. */
+export interface Choice {
+  readonly slug: string;
+  readonly label: string;
+}
+
+/** Projets dans l'ordre d'affichage (du plus récent au plus ancien). */
+export interface ProjectCatalog {
+  readonly types: readonly Choice[];
+  readonly materials: readonly Choice[];
+  readonly projects: readonly Project[];
+}
+
+/** Critères de recherche, normalisés et validés. */
+export interface ProjectFilters {
+  readonly types: readonly string[];
+  readonly materials: readonly string[];
+  readonly architect: string | null;
+  readonly owner: string | null;
+  readonly contractor: string | null;
+  readonly proximity: Proximity | null;
+  readonly yearMin: number | null;
+  readonly yearMax: number | null;
+  readonly query: string | null;
+}
+
+export interface Proximity extends GeoPoint {
+  readonly radiusKm: number;
+  /** Libellé saisi (« Rennes »), pour le réafficher. */
+  readonly place: string;
+}

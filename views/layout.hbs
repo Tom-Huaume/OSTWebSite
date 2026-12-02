@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{{site.title}}</title>
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
     <meta name="theme-color" content="#163d76" />
     <link rel="preconnect" href="https://use.typekit.net" crossorigin />
     <link rel="stylesheet" href="https://use.typekit.net/{{site.typekitKitId}}.css" />
@@ -11,6 +14,18 @@
     <link rel="icon" type="image/png" href="/public/images/favicon/favicon.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/public/images/favicon/favicon-48.png" />
     <link rel="apple-touch-icon" sizes="144x144" href="/public/images/favicon/favicon-144.png" />
+    {{!-- Scripts différés : exécutés dans l'ordre, après l'analyse de la page.
+          Les scripts propres à une page sont placés à la fin de sa vue. --}}
+    <script src="/public/scripts/site.js" defer></script>
+    {{#if map}}
+      <script
+        src="https://cdn.jsdelivr.net/npm/@googlemaps/markerclusterer@2.6.2/dist/index.min.js"
+        integrity="sha384-EVwzhfwoZgEjEQ2ffmvGXq5cOevVMtRZTog22siWEV3jCmD0BahdPQHx8y/VIhbi"
+        crossorigin="anonymous"
+        defer
+      ></script>
+      <script src="/public/scripts/google-maps.js" defer></script>
+    {{/if}}
   </head>
   <body>
     <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -21,15 +36,5 @@
     <button class="back-to-top" type="button" data-back-to-top aria-label="Retour en haut">
       <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#chevron-up"></use></svg>
     </button>
-    <script src="/public/scripts/site.js" defer></script>
-    {{#if map}}
-      <script
-        src="https://cdn.jsdelivr.net/npm/@googlemaps/markerclusterer@2.6.2/dist/index.min.js"
-        integrity="sha384-EVwzhfwoZgEjEQ2ffmvGXq5cOevVMtRZTog22siWEV3jCmD0BahdPQHx8y/VIhbi"
-        crossorigin="anonymous"
-        defer
-      ></script>
-      <script src="/public/scripts/projects-map.js" defer></script>
-    {{/if}}
   </body>
 </html>

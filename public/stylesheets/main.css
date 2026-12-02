@@ -17,6 +17,8 @@
   --color-text-dark: #444;
   --color-text-muted: #666;
   --color-error: #f02c2c;
+  --color-slider-track: #fafafa;
+  --color-slider-border: #d3d3d3;
 
   --font-family: quasimoda, sans-serif;
   --transition: 0.4s;
@@ -86,6 +88,24 @@ img {
 
 .icon--inline {
   margin-right: 0.4rem;
+}
+
+/* Masqué à l'écran, lu par les lecteurs d'écran. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Éléments utiles seulement sans JavaScript (ex. bouton « Filtrer »). */
+.js [data-no-js-only] {
+  display: none;
 }
 
 .skip-link {
@@ -1614,6 +1634,375 @@ a:focus-visible .btn--white {
   .form-field__name-part {
     width: 100%;
   }
+}
+
+/* ---------- Page Projets ---------- */
+.projects-page {
+  flex-grow: 1;
+  padding: 6rem 0;
+}
+
+.projects-page__layout {
+  display: flex;
+  flex-wrap: wrap;
+  margin-inline: calc(-1 * var(--gutter));
+}
+
+.projects-page__aside,
+.projects-page__results {
+  width: 100%;
+  padding-inline: var(--gutter);
+}
+
+.projects-page__title {
+  margin: 0 0 2rem;
+  color: var(--color-dark-grey);
+  font-size: 5.6rem;
+  line-height: 7rem;
+}
+
+.projects-page__intro {
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-primary);
+}
+
+.projects-page__intro p {
+  margin: 1.6rem 0;
+  line-height: 2.4rem;
+}
+
+.projects-page__filters-toggle {
+  display: none;
+  width: 100%;
+}
+
+.projects-page__map {
+  padding-bottom: 0.5rem;
+  text-align: right;
+}
+
+.projects-page__map-toggle {
+  display: inline-block;
+  padding: 0 0 1rem;
+  border: 0;
+  background: none;
+  color: var(--color-secondary);
+  font: inherit;
+  font-size: 1.4rem;
+  text-decoration: underline;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.projects-page__map-toggle:hover {
+  color: var(--color-primary);
+}
+
+.projects-page__map-canvas {
+  height: 400px;
+  margin-bottom: 1rem;
+  background: var(--color-light-grey);
+}
+
+.projects-page__map-canvas[hidden] {
+  display: none;
+}
+
+.projects-page__empty {
+  margin: 2rem 0;
+}
+
+[data-projects-results][aria-busy='true'] {
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+
+.project-grid--listing {
+  margin-top: 0;
+}
+
+@media (min-width: 992px) {
+  .projects-page__aside {
+    width: 33.3333%;
+    padding-right: 5rem;
+  }
+
+  .projects-page__results {
+    width: 66.6667%;
+  }
+
+  .project-grid--listing .project-grid__item {
+    width: 50%;
+  }
+}
+
+@media (min-width: 1200px) {
+  .projects-page__aside {
+    width: 25%;
+  }
+
+  .projects-page__results {
+    width: 75%;
+  }
+
+  .project-grid--listing .project-grid__item {
+    width: 33.3333%;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .projects-page__aside {
+    margin-bottom: 3rem;
+  }
+
+  .projects-page__filters-toggle {
+    display: block;
+  }
+
+  .js .projects-page__filters:not(.is-open) {
+    display: none;
+  }
+}
+
+/* Filtres */
+.filter {
+  min-width: 0;
+  margin: 0;
+  padding: 1.5rem 0;
+  border: 0;
+}
+
+.filter__title {
+  display: block;
+  padding: 0 0 3px;
+  font-size: 1.4rem;
+  font-weight: 300;
+  text-transform: uppercase;
+}
+
+.filter__choice .form-checkbox__label {
+  display: block;
+}
+
+.filter__select,
+.filter__input {
+  border: 1px solid var(--color-primary);
+  border-radius: 0;
+  background: var(--color-white);
+  color: var(--color-primary);
+}
+
+.filter__select {
+  width: 100%;
+  height: 3.3rem;
+  margin-top: 0.3rem;
+  padding: 0 1.5rem;
+  font-size: 1.5rem;
+}
+
+.filter__input {
+  width: 100%;
+  padding: 1rem 3rem 1rem 1.2rem;
+  font-size: 1.3rem;
+}
+
+.filter__select:focus-visible,
+.filter__input:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 0;
+}
+
+.filter__geo {
+  display: flex;
+  align-items: stretch;
+  margin-top: 0.3rem;
+}
+
+.filter__select--radius {
+  width: auto;
+  height: auto;
+  margin: 0 0 0 1rem;
+  padding: 0.9rem 1rem 0.9rem 0.8rem;
+  font-size: 1.3rem;
+}
+
+.filter__input-wrap {
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.filter__input-wrap--wide {
+  margin-top: 0.3rem;
+}
+
+.filter__icon,
+.filter__icon-button {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: 1.8rem;
+}
+
+.filter__icon {
+  pointer-events: none;
+}
+
+.filter__icon-button {
+  cursor: pointer;
+}
+
+.filter__icon-button:hover {
+  color: var(--color-dark-grey);
+}
+
+/* Double curseur d'années : deux curseurs natifs superposés. */
+.year-range {
+  position: relative;
+  height: 2rem;
+  margin: 1rem 0 0.5rem;
+}
+
+.year-range::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 14px;
+  border: 1px solid var(--color-slider-border);
+  border-radius: 4px;
+  background: var(--color-slider-track);
+  transform: translateY(-50%);
+}
+
+.year-range__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  appearance: none;
+}
+
+.year-range__input::-webkit-slider-runnable-track {
+  background: none;
+}
+
+.year-range__input::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 0;
+  background: var(--color-white);
+  cursor: pointer;
+  pointer-events: auto;
+  appearance: none;
+}
+
+.year-range__input::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--color-primary);
+  border-radius: 0;
+  background: var(--color-white);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.year-range__input::-moz-range-track {
+  background: none;
+}
+
+.year-range__input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-secondary);
+}
+
+.year-range__label {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.project-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+
+/* Pagination */
+.pagination__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 4.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagination__item {
+  margin: 0 5px;
+}
+
+.pagination__link {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: 5px 0;
+  border: 1px solid var(--color-primary);
+  background: var(--color-white);
+  color: var(--color-primary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.pagination__link:hover,
+.pagination__link:focus-visible {
+  background: var(--color-primary);
+  color: var(--color-white);
+}
+
+.pagination__item--active .pagination__link {
+  border-color: var(--color-secondary);
+  background: var(--color-secondary);
+  color: var(--color-white);
+}
+
+.pagination__item--arrow .pagination__link:hover {
+  background: var(--color-white);
+  color: var(--color-dark-grey);
+}
+
+/* Bulle d'un projet sur la carte */
+.map-info {
+  display: block;
+  max-width: 164px;
+  color: var(--color-dark-grey);
+  font-family: var(--font-family);
+}
+
+.map-info img {
+  display: block;
+  width: 164px;
+  height: auto;
+  margin-bottom: 0.6rem;
+}
+
+.map-info__title {
+  font-size: 1.4rem;
 }
 
 /* ---------- Pied de page ---------- */

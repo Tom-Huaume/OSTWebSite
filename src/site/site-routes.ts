@@ -4,6 +4,7 @@
  */
 export const SITE_ROUTES = {
   home: '/',
+  projects: '/projets/',
   team: '/equipe/',
   skills: '/competences/',
   careers: '/recrutement/',

@@ -5,6 +5,9 @@
 ```
 Navigateur ──HTTP──▶ NestJS (Express)
                       ├─ HomeController     GET /              → home.hbs
+                      ├─ ProjectsController GET /projets/      → projects.hbs
+                      │                     GET /projets/carte.json (marqueurs filtrés)
+                      │     └─ ProjectsService ─ PROJECT_CATALOG (data/projects.json)
                       ├─ TeamController     GET /equipe/       → team.hbs
                       ├─ PagesController    GET /competences/, /recrutement/ → skills.hbs, careers.hbs
                       ├─ ContactController  GET|POST /contact/ → contact.hbs
@@ -99,13 +102,45 @@ Le parcours s'affiche au survol comme sur l'original, et aussi au focus clavier 
 il reste lu par les lecteurs d'écran (masqué par l'opacité seulement). Téléphones et e-mails
 individuels, masqués sur l'original, ne sont pas repris.
 
+### D14 — Catalogue des projets importé (data/projects.json)
+L'ancien site n'expose pas d'API (REST WordPress désactivée). `npm run projects:import` lit le
+listing (ordre, vignettes, « En cours »), chaque fiche (année, types, matériaux, intervenants,
+mission, description) et la carte FacetWP (coordonnées), puis écrit `data/projects.json` et les
+vignettes `public/images/projects/<slug>.jpg`. Les fonctions de lecture sont pures
+(`scripts/legacy-projects/`) : elles ont été validées sur les 349 projets réels, et les nombres
+de résultats obtenus pour des filtres témoins sont identiques à ceux du site d'origine.
+Le fichier est versionné, chargé et validé au démarrage (`PROJECT_CATALOG`, fail fast) et
+déployé avec l'application. Les tests utilisent une petite fixture stable
+(`test/fixtures/projects.json`) ; un test vérifie à part que le vrai fichier est valide et complet.
+
+### D15 — Recherche de projets côté serveur, enrichie en JavaScript
+Les filtres sont des paramètres d'URL lisibles (`?type=…&materiau=…&architecte=…&page=2`) :
+la page fonctionne sans JavaScript, chaque recherche est partageable et indexable. Mêmes règles
+que FacetWP : « ou » entre les cases d'un filtre, « et » entre filtres, choix sans résultat
+masqués (chaque facette est comptée en ignorant son propre choix). Les anciens paramètres
+`fwp_projet_type`, `fwp_projet_materiaux`, `fwp_projet_annee`, `fwp_projet_recherche` et
+`fwp_paged` restent acceptés. `public/scripts/projects.js` remplace seulement le formulaire et les
+résultats après chaque changement (fetch de la même URL), gère l'historique et garde le focus.
+La carte charge `/projets/carte.json` (mêmes paramètres) à la demande.
+
+### D16 — Module Google Maps partagé
+`public/scripts/google-maps.js` charge l'API une seule fois (avec Places pour la recherche de
+lieu), applique le style et le regroupement d'origine et crée les cartes de l'accueil et de la
+page Projets. Sans clé, la recherche de lieu et la carte ne sont pas proposées.
+
+### D17 — Accueil branché sur le catalogue
+Les 12 projets de l'accueil sont les 12 plus récents du catalogue, comme sur le site d'origine :
+plus de liste recopiée à la main.
+
 ## Écarts connus avec le site d'origine
 
 - Recrutement : l'adresse e-mail n'est plus masquée par du JavaScript (ROT13) ; les adresses
   restent de toute façon visibles ailleurs. Les titres de la page Compétences passent de h3/h4 à
   h2/h3 (hiérarchie accessible), avec le même rendu.
-- Les marqueurs de la carte n'ouvrent pas de fiche projet (les fiches viennent d'une requête
-  AJAX WordPress) ; à ajouter lors de la migration de la page Projets.
+- Les marqueurs de la carte de l'accueil n'ouvrent pas de fiche (positions seules) ; ceux de la
+  page Projets ouvrent une bulle avec vignette et lien vers la fiche.
+- Page Projets : les fiches détaillées (`/projet/<slug>/`) sont encore servies par le site
+  historique ; le rayon de recherche propose 10/25/50/100/250 km dans l'ordre croissant.
 - Bouton « Ok » du bandeau cookies : texte blanc au lieu de bleu sur bleu nuit, pour respecter
   le contraste WCAG AA.
 - Le bandeau SEO (`h1`) est placé en fin de pied de page dans le flux normal, au lieu d'un

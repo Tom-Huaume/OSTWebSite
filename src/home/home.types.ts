@@ -1,4 +1,5 @@
 import { Image, LayoutViewModel, Link, WithHref } from '../site/site.types';
+import { ProjectCardViewModel } from '../projects/projects.view';
 
 /** Contenu éditorial de la page d'accueil (chemins relatifs au site). */
 export interface Slide {
@@ -6,13 +7,6 @@ export interface Slide {
   readonly path: string;
   /** Image de fond, recadrée en CSS (object-fit). */
   readonly imageSrc: string;
-}
-
-export interface ProjectCard {
-  readonly title: string;
-  readonly path: string;
-  readonly image: Image;
-  readonly inProgress: boolean;
 }
 
 export interface PressGroup {
@@ -35,7 +29,8 @@ export interface HomeContent {
   readonly projects: {
     readonly title: string;
     readonly searchLink: Link;
-    readonly items: readonly ProjectCard[];
+    /** Nombre de projets récents affichés (repris du catalogue). */
+    readonly latestCount: number;
   };
   readonly keywords: {
     readonly title: string;
@@ -85,7 +80,7 @@ export interface HomePageViewModel {
   readonly projects: {
     readonly title: string;
     readonly searchLink: WithHref<Link>;
-    readonly items: readonly WithHref<ProjectCard>[];
+    readonly items: readonly ProjectCardViewModel[];
   };
   readonly keywords: HomeContent['keywords'];
   /** Absent quand aucune clé Google Maps n'est configurée. */

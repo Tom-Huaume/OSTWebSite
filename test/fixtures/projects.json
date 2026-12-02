@@ -1,0 +1,76 @@
+{
+  "source": "fixture de test",
+  "types": [
+    { "slug": "equipements-publics", "label": "Equipements Publics" },
+    { "slug": "salles-multisports", "label": "Salles multisports" },
+    { "slug": "tertiaire", "label": "Tertiaire" },
+    { "slug": "748b6432189f15c97112f15ceadbd5f2", "label": "★ Publiée dans la presse" }
+  ],
+  "materials": [
+    { "slug": "beton-coule-en-place", "label": "Béton coulé en place" },
+    { "slug": "structure-bois", "label": "Structure bois" },
+    { "slug": "paille", "label": "Paille" }
+  ],
+  "projects": [
+    {
+      "id": 1,
+      "slug": "feval-rennes-35",
+      "title": "Féval RENNES (35)",
+      "inProgress": true,
+      "year": 2026,
+      "mission": "EXE",
+      "description": "Tour de logements.\nEtudes par:\n‣ Corentin L.",
+      "types": ["tertiaire"],
+      "materials": ["beton-coule-en-place"],
+      "architects": ["TVK"],
+      "owners": ["BATI ARMOR"],
+      "contractors": ["CHANSON"],
+      "location": { "lat": 48.1173, "lng": -1.6778 }
+    },
+    {
+      "id": 2,
+      "slug": "velodrome-loudeac-35",
+      "title": "Vélodrome LOUDEAC (35)",
+      "inProgress": false,
+      "year": 2022,
+      "mission": "Mission de base + EXE",
+      "description": "Premier vélodrome couvert de Bretagne.",
+      "types": ["equipements-publics", "salles-multisports"],
+      "materials": ["structure-bois"],
+      "architects": ["ALTA", "PALAST"],
+      "owners": [],
+      "contractors": ["MARC SA"],
+      "location": { "lat": 48.1781, "lng": -2.7536 }
+    },
+    {
+      "id": 3,
+      "slug": "musee-dobree-nantes-44",
+      "title": "Musée Dobrée NANTES (44)",
+      "inProgress": false,
+      "year": 2020,
+      "mission": "EXE",
+      "description": "Rénovation du musée.",
+      "types": ["equipements-publics", "748b6432189f15c97112f15ceadbd5f2"],
+      "materials": ["beton-coule-en-place"],
+      "architects": ["Bijoy Jain"],
+      "owners": ["Département de Loire-Atlantique"],
+      "contractors": [],
+      "location": { "lat": 47.2145, "lng": -1.5619 }
+    },
+    {
+      "id": 4,
+      "slug": "maison-paille-cesson-35",
+      "title": "Maison paille CESSON-SEVIGNE (35)",
+      "inProgress": false,
+      "year": 2012,
+      "mission": null,
+      "description": "",
+      "types": [],
+      "materials": ["paille", "structure-bois"],
+      "architects": ["atelier 56s"],
+      "owners": [],
+      "contractors": [],
+      "location": null
+    }
+  ]
+}

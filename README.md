@@ -6,7 +6,7 @@ en cours de migration depuis le WordPress historique vers **NestJS 11 + Handleba
 - Production de test : <https://poc.ouest-structures.com>
 - Site historique : <https://www.ouest-structures.com>
 
-Pages migrées : Accueil, Equipe, Compétences, Recrutement, Contact (liste dans
+Pages migrées : Accueil, Projets, Equipe, Compétences, Recrutement, Contact (liste dans
 `src/site/site-routes.ts`). Les autres liens pointent encore vers le site historique.
 
 ## Démarrage rapide
@@ -16,6 +16,7 @@ Prérequis : Node.js 24 (comme le serveur), npm.
 ```bash
 npm ci
 npm run assets:fetch   # une fois : images reprises du site historique
+npm run projects:import  # catalogue des projets + vignettes (déjà versionnés)
 cp .env.example .env   # puis renseigner GOOGLE_MAPS_API_KEY si besoin
 npm run start:dev      # http://localhost:3000
 ```
@@ -31,6 +32,7 @@ npm run start:dev      # http://localhost:3000
 | `npm test` / `npm run test:e2e` | Tests unitaires / de bout en bout |
 | `npm run verify` | Tout ce qui précède, comme la CI |
 | `npm run assets:fetch` | Télécharge les images du site historique dans `public/images` |
+| `npm run projects:import` | Réimporte les projets du site historique dans `data/projects.json` (+ vignettes) |
 
 ## Configuration
 

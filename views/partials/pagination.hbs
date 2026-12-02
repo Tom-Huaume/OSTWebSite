@@ -1,0 +1,29 @@
+{{#if pagination}}
+  <nav class="pagination" aria-label="Pagination des projets">
+    <ul class="pagination__list">
+      {{#if pagination.previousHref}}
+        <li class="pagination__item pagination__item--arrow">
+          <a class="pagination__link" href="{{pagination.previousHref}}" aria-label="Page précédente" data-page-link>
+            <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#chevron-left"></use></svg>
+          </a>
+        </li>
+      {{/if}}
+      {{#each pagination.items}}
+        {{#if gap}}
+          <li class="pagination__item pagination__item--gap" aria-hidden="true">…</li>
+        {{else}}
+          <li class="pagination__item{{#if current}} pagination__item--active{{/if}}">
+            <a class="pagination__link" href="{{href}}"{{#if current}} aria-current="page"{{/if}} aria-label="Page {{number}}" data-page-link>{{number}}</a>
+          </li>
+        {{/if}}
+      {{/each}}
+      {{#if pagination.nextHref}}
+        <li class="pagination__item pagination__item--arrow">
+          <a class="pagination__link" href="{{pagination.nextHref}}" aria-label="Page suivante" data-page-link>
+            <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#chevron-right"></use></svg>
+          </a>
+        </li>
+      {{/if}}
+    </ul>
+  </nav>
+{{/if}}

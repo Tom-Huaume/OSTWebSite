@@ -4,19 +4,24 @@ import { LinkResolver } from './link-resolver.service';
 describe('LinkResolver', () => {
   const resolver = new LinkResolver(loadAppConfig({}));
 
-  it.each(['/', '/equipe/', '/competences/', '/recrutement/', '/contact/'])(
-    'garde en local la page migrée %s',
-    (path) => {
-      expect(resolver.resolve(path)).toBe(path);
-    },
-  );
+  it.each([
+    '/',
+    '/projets/',
+    '/projets/?type=tertiaire',
+    '/equipe/',
+    '/competences/',
+    '/recrutement/',
+    '/contact/',
+  ])('garde en local la page migrée %s', (path) => {
+    expect(resolver.resolve(path)).toBe(path);
+  });
 
   it('envoie les autres pages vers le site historique', () => {
-    expect(resolver.resolve('/projets/')).toBe(
-      'https://www.ouest-structures.com/projets/',
+    expect(resolver.resolve('/projet/climax-angers-49/')).toBe(
+      'https://www.ouest-structures.com/projet/climax-angers-49/',
     );
-    expect(resolver.resolve('/projets/?fwp_projet_type=gymnases')).toBe(
-      'https://www.ouest-structures.com/projets/?fwp_projet_type=gymnases',
+    expect(resolver.resolve('/plan-du-site/')).toBe(
+      'https://www.ouest-structures.com/plan-du-site/',
     );
   });
 

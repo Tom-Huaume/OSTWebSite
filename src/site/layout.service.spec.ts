@@ -16,7 +16,7 @@ describe('LayoutService', () => {
     ]);
     expect(navigation[0]).toEqual({
       label: 'Projets',
-      href: 'https://www.ouest-structures.com/projets/',
+      href: '/projets/',
       isCurrent: false,
     });
   });

@@ -1,14 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
 import { LayoutService } from '../site/layout.service';
+import { toProjectCard } from '../projects/project-card';
+import { ProjectsService } from '../projects/projects.service';
+import { MAP_ICONS } from '../shared/map-assets';
 import { LinkResolver } from '../site/link-resolver.service';
 import { HOME_CONTENT } from './home.content';
 import { HomeContent, HomePageViewModel, MapViewModel } from './home.types';
 
 const MAP_ASSETS = {
   locationsUrl: '/public/data/project-locations.json',
-  markerIcon: '/public/images/markers/marker-single.png',
-  clusterIcon: '/public/images/markers/marker-cluster.png',
+  ...MAP_ICONS,
 } as const;
 
 @Injectable()
@@ -17,6 +19,7 @@ export class HomeService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly layout: LayoutService,
     private readonly links: LinkResolver,
+    private readonly projects: ProjectsService,
   ) {}
 
   getPage(content: HomeContent = HOME_CONTENT): HomePageViewModel {
@@ -39,7 +42,9 @@ export class HomeService {
       projects: {
         title: content.projects.title,
         searchLink: links.withHref(content.projects.searchLink),
-        items: content.projects.items.map((project) => links.withHref(project)),
+        items: this.projects
+          .latest(content.projects.latestCount)
+          .map((project) => toProjectCard(project, links)),
       },
       keywords: content.keywords,
       map: this.buildMap(),

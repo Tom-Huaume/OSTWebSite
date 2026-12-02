@@ -81,6 +81,8 @@ jobs:
             # Code compilé et vues : le serveur reflète exactement le dépôt
             echo "mirror --reverse --delete --verbose=1 --parallel=2 dist \"${REMOTE_PATH}/dist\""
             [ -d views ] && echo "mirror --reverse --delete --verbose=1 --parallel=2 views \"${REMOTE_PATH}/views\""
+            # Données de l'application (catalogue des projets)
+            echo "mirror --reverse --delete --verbose=1 data \"${REMOTE_PATH}/data\""
             # Fichiers statiques : pas de --delete, au cas où l'appli y écrirait des fichiers
             [ -d public ] && echo "mirror --reverse --verbose=1 --parallel=2 public \"${REMOTE_PATH}/public\""
             echo "put package.json -o \"${REMOTE_PATH}/package.json\""

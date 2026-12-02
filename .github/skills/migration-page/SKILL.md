@@ -37,7 +37,11 @@ Dans un navigateur sur la page d'origine :
 - Styles ajoutés à `public/stylesheets/main.css` dans une section dédiée, avec les jetons `:root`.
 - Pictogrammes : ajouter un `<symbol>` à `public/images/icons.svg`.
 
-## 5. Images
+## 5. Données et images
+
+- Pour des contenus nombreux (comme les projets), écrire un import dans `scripts/` avec des
+  fonctions de lecture pures (voir `scripts/legacy-projects/`), les valider sur les vraies pages,
+  produire un fichier versionné dans `data/` et le valider au démarrage.
 
 - Ajouter les correspondances « chemin local → URL d'origine » dans
   `scripts/fetch-legacy-assets.mjs`, lancer `npm run assets:fetch`, committer les fichiers.

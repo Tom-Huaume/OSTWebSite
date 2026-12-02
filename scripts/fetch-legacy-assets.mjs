@@ -36,17 +36,6 @@ const ASSETS = {
   'slides/velodrome-loudeac.jpg': `${UPLOADS}/2022/04/22-537_8XxVXGVAEkiEoHDSJlAuxQ.jpg`,
   'slides/feval-rennes.jpg': `${UPLOADS}/2026/04/26-223_TxAffPSe702HWlbabfi9Ag-1183x622.jpg`,
 
-  'projects/feval-rennes.jpg': `${UPLOADS}/2026/04/26-223_TxAffPSe702HWlbabfi9Ag-327x271.jpg`,
-  'projects/laboratoire-mathstic-villetaneuse.jpg': `${UPLOADS}/2025/09/24-952_PBlhEuyoYUu4OHQchxPaw-327x271.jpg`,
-  'projects/la-ruche-via-silva-rennes.jpg': `${UPLOADS}/2025/02/24-981_0IEM5Ms3sEWmzZgv1Oow3w-327x271.jpg`,
-  'projects/kerniol-vannes.jpg': `${UPLOADS}/2025/09/24-938_4xemPPFaoEW7HmsTPEIIlQ-327x271.jpg`,
-  'projects/complexe-sportif-chateau-gontier.jpg': `${UPLOADS}/2025/09/24-955_hvk5QlnQj0eCcD5FgPQF3Q-327x271.jpg`,
-  'projects/pole-enfance-cintre.jpg': `${UPLOADS}/2024/04/23-835_JyS93jothUuuXvLod8aryA-327x271.jpg`,
-  'projects/lycee-saint-joseph-savenay.jpg': `${UPLOADS}/2024/04/P1540_EXX2fOCRD0eL5h1zgZRfuA-327x271.jpg`,
-  'projects/depot-bus-rennes.jpg': `${UPLOADS}/2025/09/23-785_C2fBpLxk6kmqzoWDk2xqAw-327x271.jpg`,
-  'projects/climax-angers.jpg': `${UPLOADS}/2024/01/23-781_LfnAmK1VTUSD0bC1dvN6wQ-327x271.jpg`,
-  'projects/velodrome-loudeac.jpg': `${UPLOADS}/2022/04/22-537_8XxVXGVAEkiEoHDSJlAuxQ-327x271.jpg`,
-  'projects/tribune-stade-vannes.jpg': `${UPLOADS}/2023/02/22-589_6119fehX0ayVWP3n57GA-327x271.jpg`,
   'team/equipe.jpg': `${UPLOADS}/2026/10/Petit-groupe-2-HtDef-1183x750.jpg`,
   'team/jean-francois-leblanc.jpg': `${UPLOADS}/2023/10/photo_7-e1697529987165-327x271.jpg`,
   'team/hubert-duret.jpg': `${UPLOADS}/2023/10/photo_21-327x271.jpg`,
@@ -55,7 +44,6 @@ const ASSETS = {
   'team/florian-coriou.jpg': `${UPLOADS}/2025/07/FLORIAN-HtDef-max-1-327x271.jpg`,
   'team/leo-birien.jpg': `${UPLOADS}/2025/07/Leo-HtDef-max-1-327x271.jpg`,
 
-  'projects/tresor-banque-de-france-lorient.jpg': `${UPLOADS}/2024/01/22-586_82F0JjLOi0KkDcqHDpGwhQ-327x271.jpg`,
 };
 
 async function exists(path) {

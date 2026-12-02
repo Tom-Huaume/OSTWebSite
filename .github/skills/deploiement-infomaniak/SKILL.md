@@ -12,7 +12,7 @@ Référence complète : `DEPLOIEMENT.md`.
 1. Push sur `main` → workflow `.github/workflows/deploy.yml` : `npm ci`, typage, lint, tests
    unitaires et e2e, build. Une étape en échec bloque le déploiement. Les pull requests
    exécutent les vérifications sans déployer.
-2. Envoi SFTP (lftp) de `dist/`, `views/`, `public/`, `package*.json`, `launcher.cjs`, puis
+2. Envoi SFTP (lftp) de `dist/`, `views/`, `data/`, `public/`, `package*.json`, `launcher.cjs`, puis
    `.deploy-version` en dernier.
 3. Sur le serveur, la commande d'exécution `node launcher.cjs` détecte `.deploy-version`, lance
    `npm ci --omit=dev` si `package-lock.json` a changé, charge `.env` s'il existe et redémarre

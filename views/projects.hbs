@@ -1,0 +1,56 @@
+<main id="contenu" class="projects-page" data-projects-page>
+  <div class="container">
+    <div class="projects-page__layout">
+      <aside class="projects-page__aside">
+        <div class="projects-page__intro">
+          <h1 class="projects-page__title">{{title}}</h1>
+          <p>{{intro}}</p>
+        </div>
+
+        <button class="btn projects-page__filters-toggle" type="button" data-filters-toggle aria-expanded="false" aria-controls="filtres-projets">
+          Afficher les filtres
+        </button>
+        <div id="filtres-projets" class="projects-page__filters" data-filters-panel>
+          {{> projectFilters}}
+        </div>
+      </aside>
+
+      <section class="projects-page__results" aria-labelledby="resultats-titre">
+        <h2 id="resultats-titre" class="visually-hidden">Résultats</h2>
+        {{#if map}}
+          <div class="projects-page__map">
+            <button class="projects-page__map-toggle" type="button" data-map-toggle aria-expanded="false" aria-controls="carte-projets">
+              Afficher la carte
+            </button>
+            <div
+              id="carte-projets"
+              class="projects-page__map-canvas"
+              hidden
+              data-map-panel
+              data-api-key="{{map.apiKey}}"
+              data-markers-url="{{map.markersUrl}}"
+              data-marker-icon="{{map.markerIcon}}"
+              data-cluster-icon="{{map.clusterIcon}}"
+            ></div>
+          </div>
+        {{/if}}
+
+        <div data-projects-results>
+          <p class="visually-hidden" role="status" data-results-status>{{results.summary}}</p>
+          {{#if results.cards.length}}
+            <ul class="project-grid project-grid--listing">
+              {{#each results.cards}}
+                {{> projectCard}}
+              {{/each}}
+            </ul>
+          {{else}}
+            <p class="projects-page__empty">{{results.summary}}</p>
+          {{/if}}
+          {{> pagination}}
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="/public/scripts/projects.js" defer></script>

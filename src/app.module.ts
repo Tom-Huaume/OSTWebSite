@@ -5,6 +5,7 @@ import { ConfigModule } from './config/config.module';
 import { ContactModule } from './contact/contact.module';
 import { HomeModule } from './home/home.module';
 import { PagesModule } from './pages/pages.module';
+import { ProjectsModule } from './projects/projects.module';
 import { SiteModule } from './site/site.module';
 import { TeamModule } from './team/team.module';
 
@@ -13,6 +14,7 @@ import { TeamModule } from './team/team.module';
     ConfigModule,
     SiteModule,
     HomeModule,
+    ProjectsModule,
     TeamModule,
     PagesModule,
     ContactModule,

@@ -5,10 +5,15 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { APP_CONFIG, loadAppConfig } from '../../src/config/app.config';
 import { MAILER, Mailer } from '../../src/contact/mailer';
+import { PROJECT_CATALOG } from '../../src/projects/project-catalog';
+import { ProjectCatalog } from '../../src/projects/project.types';
+import { fixtureCatalog } from './project-catalog';
 
 interface TestAppOptions {
   readonly env?: Record<string, string>;
   readonly mailer?: Mailer;
+  /** Catalogue de projets ; par défaut, la fixture de test. */
+  readonly catalog?: ProjectCatalog;
 }
 
 /** Application complète, configurée comme en production. */
@@ -17,7 +22,9 @@ export async function createTestApp(
 ): Promise<NestExpressApplication> {
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(APP_CONFIG)
-    .useValue(loadAppConfig(options.env ?? {}));
+    .useValue(loadAppConfig(options.env ?? {}))
+    .overrideProvider(PROJECT_CATALOG)
+    .useValue(options.catalog ?? fixtureCatalog());
   if (options.mailer) {
     builder = builder.overrideProvider(MAILER).useValue(options.mailer);
   }

@@ -13,13 +13,13 @@ describe('HomeService', () => {
         inProgress: true,
       }),
     );
-    expect(page.projects.items[0]).not.toHaveProperty('path');
-    expect(page.projects.searchLink.href).toBe(
-      'https://www.ouest-structures.com/projets/',
+    expect(page.projects.items[0].image.src).toBe(
+      '/public/images/projects/feval-rennes-35.jpg',
     );
+    expect(page.projects.searchLink.href).toBe('/projets/');
   });
 
-  it('suit LEGACY_SITE_URL', async () => {
+  it('suit LEGACY_SITE_URL pour les pages non migrées', async () => {
     const page = (
       await createPageService(HomeService, {
         LEGACY_SITE_URL: 'https://ancien.example.com/',
@@ -27,7 +27,10 @@ describe('HomeService', () => {
     ).getPage();
 
     expect(page.news.allPressLink.href).toBe(
-      'https://ancien.example.com/projets/?fwp_projet_type=748b6432189f15c97112f15ceadbd5f2',
+      '/projets/?fwp_projet_type=748b6432189f15c97112f15ceadbd5f2',
+    );
+    expect(page.projects.items[0].href).toBe(
+      'https://ancien.example.com/projet/feval-rennes-35/',
     );
   });
 
@@ -35,9 +38,13 @@ describe('HomeService', () => {
     const page = (await createPageService(HomeService)).getPage();
 
     expect(page.slides).toHaveLength(HOME_CONTENT.slides.length);
-    expect(page.projects.items).toHaveLength(
-      HOME_CONTENT.projects.items.length,
-    );
+    // Les projets les plus récents du catalogue (4 dans la fixture de test).
+    expect(page.projects.items.map((item) => item.title)).toEqual([
+      'Féval RENNES (35)',
+      'Vélodrome LOUDEAC (35)',
+      'Musée Dobrée NANTES (44)',
+      'Maison paille CESSON-SEVIGNE (35)',
+    ]);
     expect(page.news.press.flatMap((group) => group.articles)).toHaveLength(7);
   });
 

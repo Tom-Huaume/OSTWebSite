@@ -1,12 +1,6 @@
-import { Image } from '../site/site.types';
 import { HomeContent } from './home.types';
 
 const IMAGES = '/public/images';
-
-/** Vignette de projet, au format des vignettes du site d'origine. */
-function projectImage(name: string): Image {
-  return { src: `${IMAGES}/projects/${name}.jpg`, width: 327, height: 271 };
-}
 
 function slideImage(name: string): string {
   return `${IMAGES}/slides/${name}.jpg`;
@@ -123,80 +117,7 @@ export const HOME_CONTENT: HomeContent = {
   projects: {
     title: 'Projets',
     searchLink: { label: 'Projets par critère', path: '/projets/' },
-    items: [
-      {
-        title: 'Féval RENNES (35)',
-        path: '/projet/feval-rennes-35/',
-        image: projectImage('feval-rennes'),
-        inProgress: true,
-      },
-      {
-        title: 'Laboratoire Mathstic VILLETANEUSE (93)',
-        path: '/projet/laboratoire-mathstic-villetaneuse-93/',
-        image: projectImage('laboratoire-mathstic-villetaneuse'),
-        inProgress: false,
-      },
-      {
-        title: 'La Ruche – C4 ZAC Via Silva TR1 RENNES',
-        path: '/projet/la-ruche-c4-zac-via-silva-tr1-rennes/',
-        image: projectImage('la-ruche-via-silva-rennes'),
-        inProgress: false,
-      },
-      {
-        title: 'Ecole Primaire et CLSH – KERNIOL KNL VANNES (56)',
-        path: '/projet/ecole-primaire-et-clsh-kerniol-knl-vannes-56-2/',
-        image: projectImage('kerniol-vannes'),
-        inProgress: false,
-      },
-      {
-        title: 'Complexe sportif CHATEAU-GONTIER',
-        path: '/projet/complexe-sportif-chateau-gontier/',
-        image: projectImage('complexe-sportif-chateau-gontier'),
-        inProgress: false,
-      },
-      {
-        title: 'Pole enfance jeunesse et associations CINTRE (35)',
-        path: '/projet/pole-enfance-jeunesse-et-associations-cintre-35/',
-        image: projectImage('pole-enfance-cintre'),
-        inProgress: false,
-      },
-      {
-        title: 'Lycée Saint Joseph Equipement sportif SAVENAY',
-        path: '/projet/lycee-saint-joseph-equipement-sportif-savenay/',
-        image: projectImage('lycee-saint-joseph-savenay'),
-        inProgress: false,
-      },
-      {
-        title: 'Dépôt de bus RENNES (35)',
-        path: '/projet/depot-de-bus-rennes-35/',
-        image: projectImage('depot-bus-rennes'),
-        inProgress: false,
-      },
-      {
-        title: 'Climax ANGERS (49)',
-        path: '/projet/climax-angers-49/',
-        image: projectImage('climax-angers'),
-        inProgress: false,
-      },
-      {
-        title: 'Vélodrome LOUDEAC (35)',
-        path: '/projet/velodrome-loudeac-35/',
-        image: projectImage('velodrome-loudeac'),
-        inProgress: false,
-      },
-      {
-        title: 'VANNES (56) Tribune du stade',
-        path: '/projet/vannes-56-tribune-du-stade/',
-        image: projectImage('tribune-stade-vannes'),
-        inProgress: false,
-      },
-      {
-        title: 'Trésor – Ex Banque de France LORIENT (56)',
-        path: '/projet/tresor-ex-banque-de-france-lorient-56/',
-        image: projectImage('tresor-banque-de-france-lorient'),
-        inProgress: false,
-      },
-    ],
+    latestCount: 12,
   },
   keywords: {
     title: 'En quelques mots',

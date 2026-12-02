@@ -8,7 +8,6 @@ import { HOME_CONTENT } from './home.content';
 describe('HOME_CONTENT', () => {
   const imageUrls = [
     ...HOME_CONTENT.slides.map((slide) => slide.imageSrc),
-    ...HOME_CONTENT.projects.items.map((project) => project.image.src),
     HOME_CONTENT.keywords.associations.badge.image.src,
     '/public/images/markers/marker-single.png',
     '/public/images/markers/marker-cluster.png',
@@ -22,9 +21,7 @@ describe('HOME_CONTENT', () => {
   );
 
   it('utilise des chemins internes au site pour les liens', () => {
-    const paths = [...HOME_CONTENT.slides, ...HOME_CONTENT.projects.items].map(
-      (item) => item.path,
-    );
+    const paths = HOME_CONTENT.slides.map((item) => item.path);
 
     paths.forEach((path) => expect(path.startsWith('/')).toBe(true));
   });

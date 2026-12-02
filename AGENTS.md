@@ -28,6 +28,8 @@ fiabilité, la sécurité et la maintenabilité passent avant la vitesse d'exéc
 | `src/site/` | Habillage commun (en-tête, pied de page, fil d'Ariane), pages migrées (`site-routes.ts`), résolution des liens |
 | `src/home/`, `src/team/` | Pages Accueil et Equipe : contenu typé (`*.content.ts`), service (modèle de vue), contrôleur |
 | `src/pages/` | Pages de texte (Compétences, Recrutement) : le texte est dans la vue |
+| `src/projects/` | Page Projets : catalogue (`data/projects.json`), filtres, facettes, pagination, carte |
+| `data/` | Données versionnées de l'application (catalogue des projets) |
 | `src/contact/` | Page Contact : validation, anti-spam, limite d'envois, envoi SMTP (port `Mailer`) |
 | `src/shared/` | Utilitaires sans dépendance (validation d'e-mail…) |
 | `views/` | Gabarits Handlebars : `layout.hbs`, pages, `partials/` (un fichier par bloc) |
@@ -43,6 +45,7 @@ fiabilité, la sécurité et la maintenabilité passent avant la vitesse d'exéc
 npm ci                 # installer
 npm run start:dev      # développement (http://localhost:3000)
 npm run assets:fetch   # récupérer les images du site historique dans public/images
+npm run projects:import  # réimporter les projets du site historique (data/ + vignettes)
 npm run verify         # typage + lint + tests unitaires + e2e + build (obligatoire avant commit)
 npm run lint           # lint avec correction automatique (formatage Prettier)
 ```

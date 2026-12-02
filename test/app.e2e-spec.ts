@@ -28,10 +28,12 @@ describe('Site (e2e)', () => {
       );
       expect(html).toContain('https://use.typekit.net/rpo1yyp.css');
       expect(count(html, 'data-carousel-slide')).toBe(8);
-      expect(count(html, 'class="project-card"')).toBe(12);
+      // Projets les plus récents du catalogue (4 dans la fixture de test).
+      expect(count(html, 'class="project-card"')).toBe(4);
       expect(html).toContain('href="/equipe/"');
+      expect(html).toContain('href="/projets/"');
       expect(html).toContain(
-        'href="https://www.ouest-structures.com/projets/"',
+        'href="https://www.ouest-structures.com/plan-du-site/"',
       );
       expect(html).toContain('Bureau d’études structure');
       expect(html).toContain('Actualités');
@@ -95,7 +97,7 @@ describe('Site (e2e)', () => {
 
       expect(response.text).toContain('data-api-key="test-key"');
       expect(response.text).toContain('@googlemaps/markerclusterer@2.6.2');
-      expect(response.text).toContain('/public/scripts/projects-map.js');
+      expect(response.text).toContain('/public/scripts/home-map.js');
     });
   });
 });

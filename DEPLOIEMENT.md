@@ -5,7 +5,7 @@ Chaque push sur `main` lance `.github/workflows/deploy.yml` :
 1. `npm ci`, puis **vérifications** : typage, lint, tests unitaires, tests e2e, build.
    Une vérification en échec bloque le déploiement. Les pull requests vers `main` passent les
    mêmes vérifications, sans déployer.
-2. Envoi SFTP vers `/srv/customer/sites/poc.ouest-structures.com` de `dist/`, `views/`, `public/`,
+2. Envoi SFTP vers `/srv/customer/sites/poc.ouest-structures.com` de `dist/`, `views/`, `data/`, `public/`,
    `package.json`, `package-lock.json` et `launcher.cjs` ;
 3. écriture de `.deploy-version` (le SHA du commit) en dernier.
 
