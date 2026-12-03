@@ -12,14 +12,12 @@ describe('LinkResolver', () => {
     '/competences/',
     '/recrutement/',
     '/contact/',
+    '/projet/climax-angers-49/',
   ])('garde en local la page migrée %s', (path) => {
     expect(resolver.resolve(path)).toBe(path);
   });
 
   it('envoie les autres pages vers le site historique', () => {
-    expect(resolver.resolve('/projet/climax-angers-49/')).toBe(
-      'https://www.ouest-structures.com/projet/climax-angers-49/',
-    );
     expect(resolver.resolve('/plan-du-site/')).toBe(
       'https://www.ouest-structures.com/plan-du-site/',
     );

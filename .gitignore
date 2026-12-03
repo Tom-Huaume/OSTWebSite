@@ -24,6 +24,9 @@ lerna-debug.log*
 .temp
 .tmp
 
+# Médias des fiches projet (≈650 Mo), téléchargés sur le serveur
+/medias
+
 # Déploiement (généré par le workflow, propre au serveur)
 .deploy-version
 deploy.lftp

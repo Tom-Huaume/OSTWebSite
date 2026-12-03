@@ -16,3 +16,12 @@ export type SiteRoute = (typeof SITE_ROUTES)[keyof typeof SITE_ROUTES];
 export const MIGRATED_PATHS: ReadonlySet<string> = new Set(
   Object.values(SITE_ROUTES),
 );
+
+/** Fiches projet (/projet/<slug>/), toutes servies par cette application. */
+export const PROJECT_PAGE_PREFIX = '/projet/';
+
+export function isMigratedPath(pathname: string): boolean {
+  return (
+    MIGRATED_PATHS.has(pathname) || pathname.startsWith(PROJECT_PAGE_PREFIX)
+  );
+}

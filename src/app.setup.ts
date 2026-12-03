@@ -1,14 +1,20 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as hbs from 'hbs';
 import { join } from 'path';
+import { APP_CONFIG, AppConfig } from './config/app.config';
+import { MEDIA_URL_PREFIX, legacyMediaFallback } from './shared/media';
 
 const ROOT_DIR = join(__dirname, '..');
 const VIEWS_DIR = join(ROOT_DIR, 'views');
 const PARTIALS_DIR = join(VIEWS_DIR, 'partials');
 const PUBLIC_DIR = join(ROOT_DIR, 'public');
+/** Médias des fiches projet, hors Git (voir src/shared/media.ts). */
+const MEDIA_DIR = join(ROOT_DIR, 'medias');
 
 /** Durée de cache navigateur des fichiers statiques. */
 const STATIC_MAX_AGE = '7d';
+/** Les médias ne changent jamais à chemin constant. */
+const MEDIA_MAX_AGE = '30d';
 
 function loadPartials(): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -21,7 +27,7 @@ function loadPartials(): Promise<void> {
 
 /**
  * Configuration HTTP partagée par le démarrage et les tests e2e :
- * fichiers statiques, moteur de vues et partials.
+ * fichiers statiques, médias, moteur de vues et partials.
  */
 export async function configureApp(app: NestExpressApplication): Promise<void> {
   app.disable('x-powered-by');
@@ -32,6 +38,12 @@ export async function configureApp(app: NestExpressApplication): Promise<void> {
     prefix: '/public/',
     maxAge: STATIC_MAX_AGE,
   });
+  app.useStaticAssets(MEDIA_DIR, {
+    prefix: MEDIA_URL_PREFIX,
+    maxAge: MEDIA_MAX_AGE,
+  });
+  const config = app.get<AppConfig>(APP_CONFIG);
+  app.use(MEDIA_URL_PREFIX, legacyMediaFallback(config.legacySiteUrl));
   app.setBaseViewsDir(VIEWS_DIR);
   app.setViewEngine('hbs');
   await loadPartials();

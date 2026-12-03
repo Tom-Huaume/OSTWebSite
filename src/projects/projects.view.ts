@@ -85,3 +85,35 @@ export interface ProjectMarker {
   readonly href: string;
   readonly thumbnail: string;
 }
+
+/** Rubrique de la fiche projet (« Architectes » : TVK…). */
+export interface ProjectInfoViewModel {
+  readonly title: string;
+  readonly items: readonly {
+    readonly label: string;
+    /** Recherche des projets partageant cette valeur ; absent = texte simple. */
+    readonly href: string | null;
+  }[];
+}
+
+export interface ProjectPageViewModel {
+  readonly site: LayoutViewModel;
+  readonly title: string;
+  /** Lignes du texte d'introduction (« Etudes par: », « ‣ Corentin L. »…). */
+  readonly description: readonly string[];
+  readonly heroImage: Image | null;
+  /** Deux colonnes de rubriques, comme sur le site d'origine. */
+  readonly infoColumns: readonly (readonly ProjectInfoViewModel[])[];
+  /** Carte satellite centrée sur le projet ; absente sans position. */
+  readonly map: {
+    readonly lat: number;
+    readonly lng: number;
+    readonly markerIcon: string;
+  } | null;
+  readonly gallery: readonly {
+    /** Image affichée dans la grille et dans la visionneuse. */
+    readonly src: string;
+    readonly alt: string;
+  }[];
+  readonly searchLink: { readonly label: string; readonly href: string };
+}

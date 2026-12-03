@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { isMediaPath } from '../shared/media';
 import { Choice, GeoPoint, Project, ProjectCatalog } from './project.types';
 
 export const PROJECT_CATALOG = Symbol('PROJECT_CATALOG');
@@ -22,6 +23,16 @@ export class InvalidProjectCatalogError extends Error {
 
 type Json = Record<string, unknown>;
 
+/** Champ absent : en général un catalogue produit par un import plus ancien. */
+function checkPresent(value: unknown, path: string): void {
+  if (value === undefined) {
+    throw new InvalidProjectCatalogError(
+      path,
+      'champ absent (catalogue plus ancien que le code : relancer npm run projects:import)',
+    );
+  }
+}
+
 function asObject(value: unknown, path: string): Json {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new InvalidProjectCatalogError(path, 'objet attendu');
@@ -30,6 +41,7 @@ function asObject(value: unknown, path: string): Json {
 }
 
 function asArray(value: unknown, path: string): unknown[] {
+  checkPresent(value, path);
   if (!Array.isArray(value)) {
     throw new InvalidProjectCatalogError(path, 'liste attendue');
   }
@@ -37,6 +49,7 @@ function asArray(value: unknown, path: string): unknown[] {
 }
 
 function asString(value: unknown, path: string): string {
+  checkPresent(value, path);
   if (typeof value !== 'string') {
     throw new InvalidProjectCatalogError(path, 'texte attendu');
   }
@@ -58,10 +71,22 @@ function asStrings(value: unknown, path: string): string[] {
 }
 
 function asInteger(value: unknown, path: string): number {
+  checkPresent(value, path);
   if (typeof value !== 'number' || !Number.isInteger(value)) {
     throw new InvalidProjectCatalogError(path, 'entier attendu');
   }
   return value;
+}
+
+function asMediaPath(value: unknown, path: string): string {
+  const text = asNonEmptyString(value, path);
+  if (!isMediaPath(text)) {
+    throw new InvalidProjectCatalogError(
+      path,
+      `chemin de média invalide « ${text} »`,
+    );
+  }
+  return text;
 }
 
 function asLocation(value: unknown, path: string): GeoPoint | null {
@@ -123,7 +148,16 @@ function parseProject(
     year: asInteger(item.year, `${path}.year`),
     mission:
       item.mission === null ? null : asString(item.mission, `${path}.mission`),
+    cost:
+      item.cost === null ? null : asNonEmptyString(item.cost, `${path}.cost`),
     description: asString(item.description, `${path}.description`),
+    heroImage:
+      item.heroImage === null
+        ? null
+        : asMediaPath(item.heroImage, `${path}.heroImage`),
+    gallery: asArray(item.gallery, `${path}.gallery`).map((media, index) =>
+      asMediaPath(media, `${path}.gallery[${index}]`),
+    ),
     types,
     materials,
     architects: asStrings(item.architects, `${path}.architects`),

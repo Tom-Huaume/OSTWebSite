@@ -88,6 +88,7 @@ jobs:
             echo "put package.json -o \"${REMOTE_PATH}/package.json\""
             echo "put package-lock.json -o \"${REMOTE_PATH}/package-lock.json\""
             echo "put deploy/launcher.cjs -o \"${REMOTE_PATH}/launcher.cjs\""
+            echo "put deploy/fetch-project-media.mjs -o \"${REMOTE_PATH}/fetch-project-media.mjs\""
             # En dernier : déclenche le redémarrage par launcher.cjs
             echo "put .deploy-version -o \"${REMOTE_PATH}/.deploy-version\""
             echo "bye"

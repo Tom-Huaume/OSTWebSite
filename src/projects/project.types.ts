@@ -7,7 +7,13 @@ export interface Project {
   readonly inProgress: boolean;
   readonly year: number;
   readonly mission: string | null;
+  /** Coût de construction, tel qu'affiché (« 41 000 000€ »). */
+  readonly cost: string | null;
   readonly description: string;
+  /** Image d'en-tête 1183×622 (chemin relatif au dossier des médias). */
+  readonly heroImage: string | null;
+  /** Photos de la galerie (chemins relatifs au dossier des médias). */
+  readonly gallery: readonly string[];
   /** Slugs des types de projet (voir ProjectCatalog.types). */
   readonly types: readonly string[];
   /** Slugs des matériaux et techniques (voir ProjectCatalog.materials). */

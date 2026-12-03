@@ -6,11 +6,18 @@ Chaque push sur `main` lance `.github/workflows/deploy.yml` :
    Une vérification en échec bloque le déploiement. Les pull requests vers `main` passent les
    mêmes vérifications, sans déployer.
 2. Envoi SFTP vers `/srv/customer/sites/poc.ouest-structures.com` de `dist/`, `views/`, `data/`, `public/`,
-   `package.json`, `package-lock.json` et `launcher.cjs` ;
+   `package.json`, `package-lock.json`, `launcher.cjs` et `fetch-project-media.mjs` ;
 3. écriture de `.deploy-version` (le SHA du commit) en dernier.
 
 Le code source (`src/`, `test/`, Markdown) n'est pas envoyé : le serveur n'en a pas besoin.
 `public/` est envoyé sans suppression : un fichier retiré du dépôt reste sur le serveur.
+
+Les images des fiches projet (≈650 Mo) ne sont ni versionnées ni envoyées : au démarrage, le
+lanceur télécharge en arrière-plan celles qui manquent dans `medias/` (lignes `[medias]` de la
+console). Tant qu'une image manque, l'application redirige vers le WordPress. Prévoir l'espace
+disque correspondant sur l'hébergement. Le lanceur lui-même n'est rechargé qu'au redémarrage
+du site : après un déploiement qui modifie `launcher.cjs`, **Redémarrer** une fois depuis le
+tableau de bord Infomaniak.
 
 Sur le serveur, la commande d'exécution est `node launcher.cjs`. Le lanceur charge `.env` s'il
 existe, voit `.deploy-version` changer, lance `npm ci --omit=dev` si `package-lock.json` a changé,

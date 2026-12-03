@@ -10,7 +10,7 @@ describe('ProjectsService', () => {
     expect(page.results.summary).toBe('4 projets trouvés.');
     expect(page.results.cards[0]).toEqual({
       title: 'Féval RENNES (35)',
-      href: 'https://www.ouest-structures.com/projet/feval-rennes-35/',
+      href: '/projet/feval-rennes-35/',
       image: {
         src: '/public/images/projects/feval-rennes-35.jpg',
         width: 327,
@@ -73,7 +73,7 @@ describe('ProjectsService', () => {
       lat: 48.1173,
       lng: -1.6778,
       title: 'Féval RENNES (35)',
-      href: 'https://www.ouest-structures.com/projet/feval-rennes-35/',
+      href: '/projet/feval-rennes-35/',
       thumbnail: '/public/images/projects/feval-rennes-35.jpg',
     });
   });

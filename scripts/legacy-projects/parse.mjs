@@ -103,6 +103,36 @@ function readNames(content) {
 }
 
 
+/** Dossier des médias WordPress : les chemins importés lui sont relatifs. */
+export const UPLOADS_URL = 'https://www.ouest-structures.com/voy_content/uploads/';
+
+/** Chemin relatif au dossier des médias (« 2026/04/photo.jpg »). */
+function toUploadPath(url) {
+  const decoded = decodeEntities(url.trim());
+  if (!decoded.startsWith(UPLOADS_URL)) {
+    throw new Error(`média hors du dossier uploads : ${decoded}`);
+  }
+  const path = decoded.slice(UPLOADS_URL.length);
+  if (!/^[\w\-./]+$/.test(path) || path.split('/').includes('..')) {
+    throw new Error(`chemin de média inattendu : ${path}`);
+  }
+  return path;
+}
+
+/** Image d'en-tête (1183×622) de la fiche, ou null. */
+function readHeroImage(html) {
+  const match = html.match(
+    /class="heading--projet--image" style="background-image:\s*url\(([^)]+)\)/,
+  );
+  return match ? toUploadPath(match[1].replace(/^['"]|['"]$/g, '')) : null;
+}
+
+/** Photos de la galerie (lien de la visionneuse), dans l'ordre, sans doublon. */
+function readGallery(html) {
+  const pattern = /<a href="([^"]+)" class="fancybox image"/g;
+  return [...new Set([...html.matchAll(pattern)].map(([, url]) => toUploadPath(url)))];
+}
+
 /** Fiche projet : identifiant, année, mission, intervenants, catégories, texte. */
 export function parseProjectPage(html) {
   const postId = html.match(/\bpostid-(\d+)\b/);
@@ -119,6 +149,9 @@ export function parseProjectPage(html) {
   const mission = blocks.has('Mission Ouest Structures')
     ? htmlToText(blocks.get('Mission Ouest Structures'))
     : null;
+  const cost = blocks.has('Cout de construction')
+    ? htmlToText(blocks.get('Cout de construction'))
+    : null;
 
   return {
     id: Number(postId[1]),
@@ -126,6 +159,9 @@ export function parseProjectPage(html) {
     description: intro ? htmlToText(intro[1]) : '',
     year,
     mission: mission || null,
+    cost: cost || null,
+    heroImage: readHeroImage(html),
+    gallery: readGallery(html),
     architects: readNames(blocks.get('Architectes')),
     owners: readNames(blocks.get("Maitres d'ouvrage")),
     contractors: readNames(blocks.get('Entreprise')),

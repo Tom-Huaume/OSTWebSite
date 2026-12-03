@@ -4,6 +4,7 @@ import { LayoutService } from '../site/layout.service';
 import { LinkResolver } from '../site/link-resolver.service';
 import { SITE_ROUTES } from '../site/site-routes';
 import { paginationItems } from './pagination';
+import { buildProjectPage } from './project-page';
 import { projectPath, projectThumbnail, toProjectCard } from './project-card';
 import { PROJECT_CATALOG } from './project-catalog';
 import {
@@ -31,6 +32,7 @@ import {
 import {
   CheckboxOption,
   ProjectMarker,
+  ProjectPageViewModel,
   ProjectsPageViewModel,
   SelectFilter,
 } from './projects.view';
@@ -80,6 +82,17 @@ export class ProjectsService {
     private readonly layout: LayoutService,
     private readonly links: LinkResolver,
   ) {}
+
+  /** Fiche d'un projet ; null si le slug est inconnu. */
+  getProjectPage(slug: string): ProjectPageViewModel | null {
+    const project = this.catalog.projects.find((item) => item.slug === slug);
+    if (!project) return null;
+    return buildProjectPage(
+      project,
+      this.catalog,
+      this.layout.forSubPage(SITE_ROUTES.projects, PAGE_TITLE, project.title),
+    );
+  }
 
   /** Projets les plus récents (ordre du catalogue). */
   latest(count: number): Project[] {

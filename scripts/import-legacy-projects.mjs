@@ -3,6 +3,8 @@
  * Importe les projets du site historique (www.ouest-structures.com) :
  *   - data/projects.json : projets, types et matériaux (à committer) ;
  *   - public/images/projects/<slug>.jpg : vignettes 327×271 (à committer).
+ * Les images des fiches (en-tête, galerie) ne sont que référencées : elles
+ * sont téléchargées sur le serveur par deploy/fetch-project-media.mjs.
  *
  * Usage : npm run projects:import             (garde les vignettes existantes)
  *         npm run projects:import -- --force  (retélécharge les vignettes)

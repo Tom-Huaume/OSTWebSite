@@ -11,7 +11,9 @@
  *  - avant de (re)démarrer, il lance `npm ci --omit=dev` si
  *    package-lock.json a changé depuis la dernière installation ;
  *  - il charge le fichier .env du dossier s'il existe (variables propres au
- *    serveur, jamais versionnées ni envoyées par le déploiement).
+ *    serveur, jamais versionnées ni envoyées par le déploiement) ;
+ *  - à chaque démarrage, il télécharge en arrière-plan les médias des fiches
+ *    projet manquants (fetch-project-media.mjs, dossier medias/ hors Git).
  */
 const { spawn, spawnSync } = require('child_process');
 const crypto = require('crypto');
@@ -24,6 +26,7 @@ const MARKER = path.join(ROOT, '.deploy-version');
 const LOCKFILE = path.join(ROOT, 'package-lock.json');
 const LOCK_HASH = path.join(ROOT, 'node_modules', '.launcher-lock-hash');
 const ENV_FILE = path.join(ROOT, '.env');
+const MEDIA_SCRIPT = path.join(ROOT, 'fetch-project-media.mjs');
 const POLL_MS = 5000;
 const KILL_TIMEOUT_MS = 10000;
 
@@ -33,6 +36,7 @@ let restartRequested = false;
 let crashCount = 0;
 let relaunchTimer = null;
 let currentVersion = readMarker();
+let mediaSync = null;
 
 function log(...args) {
   console.log('[launcher]', new Date().toISOString(), ...args);
@@ -87,6 +91,21 @@ function ensureDependencies() {
   }
 }
 
+/** Télécharge les médias manquants, sans bloquer ni retarder l'application. */
+function syncMedia() {
+  if (mediaSync || shuttingDown || !fs.existsSync(MEDIA_SCRIPT)) return;
+  log('synchronisation des médias en arrière-plan');
+  mediaSync = spawn(process.execPath, [MEDIA_SCRIPT], { cwd: ROOT, stdio: 'inherit', env: process.env });
+  mediaSync.on('error', (err) => {
+    log('synchronisation des médias impossible :', err.message);
+    mediaSync = null;
+  });
+  mediaSync.on('exit', (code) => {
+    log(`synchronisation des médias terminée (code ${code})`);
+    mediaSync = null;
+  });
+}
+
 function start() {
   relaunchTimer = null;
   if (shuttingDown) return;
@@ -136,12 +155,14 @@ setInterval(() => {
     log(`nouvelle version détectée : ${version}`);
     currentVersion = version;
     restart();
+    syncMedia();
   }
 }, POLL_MS);
 
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => {
     shuttingDown = true;
+    if (mediaSync) mediaSync.kill(sig);
     if (!child) process.exit(0);
     child.once('exit', () => process.exit(0));
     child.kill(sig);
@@ -151,3 +172,4 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
 
 loadEnvFile();
 start();
+syncMedia();

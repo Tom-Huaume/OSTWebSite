@@ -37,6 +37,15 @@ describe('parseProjectCatalog', () => {
     );
   });
 
+  it('signale un champ absent (catalogue à réimporter)', () => {
+    const json = fixtureJson();
+    delete json.projects[0].gallery;
+
+    expect(() => parseProjectCatalog(json)).toThrow(
+      /projects\[0\]\.gallery.*npm run projects:import/,
+    );
+  });
+
   it('refuse un slug en double', () => {
     const json = fixtureJson();
     json.projects[1].slug = json.projects[0].slug;
@@ -49,6 +58,11 @@ describe('parseProjectCatalog', () => {
     ['title', ''],
     ['location', { lat: 120, lng: 0 }],
     ['architects', 'TVK'],
+    ['heroImage', '../../etc/passwd.jpg'],
+    ['heroImage', 'https://exemple.com/photo.jpg'],
+    ['gallery', ['2026/04/photo.exe']],
+    ['gallery', null],
+    ['cost', ''],
   ])('refuse un champ %s invalide', (field, value) => {
     const json = fixtureJson();
     json.projects[0][field] = value;
@@ -66,5 +80,13 @@ describe('data/projects.json (npm run projects:import)', () => {
       .map((project) => projectThumbnail(project.slug).src)
       .filter((src) => !publicFileExists(src));
     expect(missing).toEqual([]);
+  });
+
+  it('référence l’image d’en-tête et la galerie de chaque fiche', () => {
+    const { projects } = loadProjectCatalog(PROJECT_CATALOG_FILE);
+
+    expect(projects.filter((project) => !project.heroImage)).toEqual([]);
+    const photos = projects.reduce((sum, p) => sum + p.gallery.length, 0);
+    expect(photos).toBeGreaterThan(3000);
   });
 });

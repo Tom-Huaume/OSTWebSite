@@ -224,27 +224,25 @@
     return marker.data.height;
   }
 
-  /**
-   * Carte de projets dans `container`. Résout `{ setMarkers(items) }` une fois
-   * la carte prête ; un item porte lat, lng et, s'il est cliquable, title,
-   * href et thumbnail. Avec `view` ({ center: {lat, lng}, zoom }), le cadrage
-   * est fixe ; sans, la carte s'ajuste aux marqueurs affichés.
-   */
-  async function createProjectsMap(
-    container,
-    { markerIcon, clusterIcon, view = null },
-  ) {
-    const maplibre = window.maplibregl;
-    if (!maplibre) throw new Error('MapLibre GL n’a pas pu être chargé.');
+  function requireMapLibre() {
+    if (!window.maplibregl)
+      throw new Error('MapLibre GL n’a pas pu être chargé.');
+    return window.maplibregl;
+  }
 
-    const initial = view ?? DEFAULT_VIEW;
+  /** Carte aux réglages communs : gestes « coopératifs », sans rotation. */
+  function createBaseMap(
+    maplibre,
+    container,
+    { style, center, zoom, maxZoom },
+  ) {
     const map = new maplibre.Map({
       container,
-      style: await loadStyle(),
-      center: toLngLat(initial.center),
-      zoom: initial.zoom,
+      style,
+      center: toLngLat(center),
+      zoom,
       minZoom: MIN_ZOOM,
-      maxZoom: MAX_ZOOM,
+      maxZoom,
       cooperativeGestures: true,
       dragRotate: false,
       pitchWithRotate: false,
@@ -259,6 +257,27 @@
       new maplibre.NavigationControl({ showCompass: false }),
       'bottom-right',
     );
+    return map;
+  }
+
+  /**
+   * Carte de projets dans `container`. Résout `{ setMarkers(items) }` une fois
+   * la carte prête ; un item porte lat, lng et, s'il est cliquable, title,
+   * href et thumbnail. Avec `view` ({ center: {lat, lng}, zoom }), le cadrage
+   * est fixe ; sans, la carte s'ajuste aux marqueurs affichés.
+   */
+  async function createProjectsMap(
+    container,
+    { markerIcon, clusterIcon, view = null },
+  ) {
+    const maplibre = requireMapLibre();
+    const initial = view ?? DEFAULT_VIEW;
+    const map = createBaseMap(maplibre, container, {
+      style: await loadStyle(),
+      center: initial.center,
+      zoom: initial.zoom,
+      maxZoom: MAX_ZOOM,
+    });
 
     await map.once('load');
     const markerHeight = await addProjectLayers(map, markerIcon, clusterIcon);
@@ -321,5 +340,97 @@
     return { setMarkers };
   }
 
-  window.OstMaps = { createProjectsMap };
+  /* ---------- Carte d'une fiche projet ---------- */
+
+  /** Photographies aériennes de l'IGN (Géoplateforme, libres et sans clé). */
+  const SATELLITE_SOURCE = {
+    type: 'raster',
+    tiles: [
+      'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0' +
+        '&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM' +
+        '&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+    ],
+    tileSize: 256,
+    maxzoom: 19,
+    attribution:
+      '© <a href="https://www.ign.fr/">IGN</a> – photographies aériennes',
+  };
+  const SATELLITE_LAYER = 'satellite';
+  /** Google : zoom 17, sans zoom avant possible (= MapLibre 16). */
+  const SITE_ZOOM = 16;
+
+  /** Boutons « Plan / Satellite », comme le sélecteur de Google Maps. */
+  class MapTypeControl {
+    onAdd(map) {
+      this.map = map;
+      this.container = document.createElement('div');
+      this.container.className = 'maplibregl-ctrl map-type';
+      this.buttons = [
+        ['Plan', false],
+        ['Satellite', true],
+      ].map(([label, satellite]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'map-type__button';
+        button.textContent = label;
+        button.addEventListener('click', () => this.show(satellite));
+        this.container.append(button);
+        return { button, satellite };
+      });
+      this.show(true);
+      return this.container;
+    }
+
+    show(satellite) {
+      if (this.map.getLayer(SATELLITE_LAYER)) {
+        this.map.setLayoutProperty(
+          SATELLITE_LAYER,
+          'visibility',
+          satellite ? 'visible' : 'none',
+        );
+      }
+      this.buttons.forEach(({ button, satellite: value }) =>
+        button.setAttribute('aria-pressed', String(value === satellite)),
+      );
+    }
+
+    onRemove() {
+      this.container.remove();
+    }
+  }
+
+  /**
+   * Carte satellite centrée sur un projet, avec son marqueur (réglages de la
+   * fiche d'origine). `point` : { lat, lng }.
+   */
+  async function createSiteMap(container, { point, markerIcon }) {
+    const maplibre = requireMapLibre();
+    const base = await loadStyle();
+    const style = {
+      ...base,
+      sources: { ...base.sources, [SATELLITE_LAYER]: SATELLITE_SOURCE },
+      layers: [
+        ...base.layers,
+        { id: SATELLITE_LAYER, type: 'raster', source: SATELLITE_LAYER },
+      ],
+    };
+    const map = createBaseMap(maplibre, container, {
+      style,
+      center: point,
+      zoom: SITE_ZOOM,
+      maxZoom: SITE_ZOOM,
+    });
+    map.addControl(new MapTypeControl(), 'top-left');
+
+    const marker = document.createElement('img');
+    marker.src = markerIcon;
+    marker.alt = '';
+    marker.className = 'map-marker';
+    new maplibre.Marker({ element: marker, anchor: 'bottom' })
+      .setLngLat(toLngLat(point))
+      .addTo(map);
+    return map;
+  }
+
+  window.OstMaps = { createProjectsMap, createSiteMap };
 })();

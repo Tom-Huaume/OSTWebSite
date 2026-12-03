@@ -2055,6 +2055,326 @@ a:focus-visible .btn--white {
   font-size: 1.1rem;
 }
 
+/* ---------- Fiche projet ---------- */
+.project-heading {
+  position: relative;
+  background: var(--color-medium-grey);
+}
+
+.project-heading__image {
+  display: block;
+  width: 100%;
+  height: 230px;
+  object-fit: cover;
+}
+
+.project-heading__content {
+  padding: 1rem 0 6rem;
+}
+
+.project-heading__title {
+  margin: 2rem 0;
+  color: var(--color-dark-grey);
+  font-size: 2.7rem;
+  font-weight: 300;
+  line-height: 1.16;
+}
+
+.project-heading__text {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 1.4rem;
+  line-height: 1.5;
+}
+
+@media (min-width: 768px) {
+  .project-heading {
+    min-height: 510px;
+  }
+
+  .project-heading__image {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 50%;
+    height: 100%;
+  }
+
+  .project-heading__content {
+    width: 50%;
+    padding-right: calc(2 * var(--gutter));
+  }
+
+  .project-heading__title {
+    margin: 3.75rem 0 2rem;
+    font-size: 5.6rem;
+  }
+}
+
+.project-page {
+  padding: 6rem 1.4rem 0;
+  font-size: 1.6rem;
+  line-height: 1.6;
+}
+
+.project-infos {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: var(--content-width);
+  margin: 2rem auto 4rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--color-medium-grey);
+}
+
+.project-infos__column {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-inline: var(--gutter);
+}
+
+@media (min-width: 992px) {
+  .project-infos__column {
+    flex-basis: 50%;
+  }
+}
+
+.project-info {
+  margin-bottom: 2rem;
+}
+
+.project-info__title {
+  color: var(--color-dark-grey);
+  text-transform: uppercase;
+}
+
+.project-info__values {
+  margin: 0;
+  color: var(--color-primary);
+}
+
+.project-info__values a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.project-info__values a:hover,
+.project-info__values a:focus-visible {
+  color: var(--color-tertiary);
+}
+
+.project-map {
+  max-width: var(--content-width);
+  margin-inline: auto;
+}
+
+.project-map__canvas {
+  height: 440px;
+}
+
+.map-marker {
+  width: 24px;
+  height: 24px;
+}
+
+/* Sélecteur « Plan / Satellite » (aspect du contrôle Google Maps) */
+.map-type {
+  display: flex;
+  margin: 10px 0 0 10px;
+  border-radius: 2px;
+  background: var(--color-white);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+}
+
+.map-type__button {
+  height: 40px;
+  padding: 0 17px;
+  border: 0;
+  background: none;
+  color: #565656;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+
+.map-type__button[aria-pressed='true'] {
+  color: #000;
+  font-weight: 500;
+}
+
+.project-gallery {
+  max-width: var(--content-wide-width);
+  margin: 0.8rem auto 0;
+}
+
+.project-gallery__title {
+  position: relative;
+  margin: 0 0 0.8rem;
+  color: var(--color-dark-grey);
+  font-size: 2.2rem;
+  font-weight: 300;
+}
+
+.project-gallery__title::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--color-medium-grey);
+}
+
+.project-gallery__title span {
+  position: relative;
+  padding-right: 1rem;
+  background: var(--color-white);
+}
+
+/* Grille de la galerie WordPress « 3 colonnes, recadrée » : les dernières
+   photos s'élargissent pour remplir la ligne. */
+.project-gallery__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-gallery__item {
+  display: flex;
+  flex-grow: 1;
+  width: calc((100% - 16px) / 2);
+}
+
+@media (min-width: 600px) {
+  .project-gallery__item {
+    width: calc((100% - 32px) / 3);
+  }
+}
+
+.project-gallery__item a {
+  display: flex;
+  flex: 1;
+}
+
+.project-gallery__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.more-projects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2.2rem;
+  max-width: var(--content-wide-width);
+  margin: 4rem auto 0;
+  padding: 6rem var(--gutter);
+}
+
+.page-content .more-projects__title,
+.more-projects__title {
+  margin: 0;
+  color: var(--color-dark-grey);
+  font-size: 3.6rem;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+@media (min-width: 768px) {
+  .more-projects__title {
+    padding-right: 3.3rem;
+    border-right: 1px solid var(--color-slider-border);
+    font-size: 5.6rem;
+    line-height: 5.5rem;
+  }
+}
+
+/* Visionneuse de la galerie */
+.lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgb(30 30 30 / 92%);
+  color: var(--color-white);
+}
+
+.lightbox::backdrop {
+  background: transparent;
+}
+
+.lightbox__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  pointer-events: none;
+}
+
+.lightbox__image {
+  max-width: calc(100vw - 12rem);
+  max-height: calc(100vh - 8rem);
+  object-fit: contain;
+  pointer-events: auto;
+  user-select: none;
+}
+
+.lightbox__counter {
+  margin-top: 1rem;
+  font-size: 1.4rem;
+}
+
+.lightbox__button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  padding: 0;
+  border: 0;
+  background: rgb(30 30 30 / 60%);
+  color: var(--color-white);
+  font-size: 4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox__button:hover,
+.lightbox__button:focus-visible {
+  background: rgb(30 30 30 / 90%);
+}
+
+.lightbox__button--close {
+  top: 1rem;
+  right: 1rem;
+}
+
+.lightbox__button--previous,
+.lightbox__button--next {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.lightbox__button--previous {
+  left: 1rem;
+}
+
+.lightbox__button--next {
+  right: 1rem;
+}
+
+@media (max-width: 767.98px) {
+  .lightbox__image {
+    max-width: 100vw;
+  }
+}
+
 /* ---------- Pied de page ---------- */
 .site-footer {
   padding-top: 2rem;

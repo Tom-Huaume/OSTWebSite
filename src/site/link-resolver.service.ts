@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
-import { MIGRATED_PATHS } from './site-routes';
+import { isMigratedPath } from './site-routes';
 import { WithHref } from './site.types';
 
 /** Base factice pour analyser un chemin relatif sans dépendre d'un domaine. */
@@ -16,7 +16,7 @@ export class LinkResolver {
 
   resolve(path: string): string {
     const { pathname } = new URL(path, PARSE_BASE);
-    return MIGRATED_PATHS.has(pathname)
+    return isMigratedPath(pathname)
       ? path
       : new URL(path, this.config.legacySiteUrl).href;
   }

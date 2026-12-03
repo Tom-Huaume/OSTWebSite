@@ -1,4 +1,5 @@
 import { LinkResolver } from '../site/link-resolver.service';
+import { PROJECT_PAGE_PREFIX } from '../site/site-routes';
 import { Image } from '../site/site.types';
 import { Project } from './project.types';
 import { ProjectCardViewModel } from './projects.view';
@@ -12,9 +13,9 @@ export function projectThumbnail(slug: string): Image {
   };
 }
 
-/** Fiche détaillée d'un projet (encore servie par le site historique). */
+/** Fiche détaillée d'un projet. */
 export function projectPath(slug: string): string {
-  return `/projet/${slug}/`;
+  return `${PROJECT_PAGE_PREFIX}${slug}/`;
 }
 
 export function toProjectCard(

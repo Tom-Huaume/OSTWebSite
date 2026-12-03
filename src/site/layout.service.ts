@@ -45,6 +45,24 @@ export class LayoutService {
     });
   }
 
+  /** Page rattachée à une rubrique : Accueil > rubrique > page. */
+  forSubPage(
+    section: SiteRoute,
+    sectionLabel: string,
+    label: string,
+  ): LayoutViewModel {
+    return this.build({
+      currentPath: section,
+      documentTitle: `${label} - ${this.content.name}`,
+      breadcrumb: [
+        { label: 'Accueil', href: SITE_ROUTES.home },
+        { label: sectionLabel, href: section },
+        { label, href: null },
+      ],
+      seoHeading: null,
+    });
+  }
+
   private build(options: LayoutOptions): LayoutViewModel {
     const { footer } = this.content;
     return {

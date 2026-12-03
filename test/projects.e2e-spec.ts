@@ -93,7 +93,7 @@ describe('Projets (e2e)', () => {
           lat: 48.1781,
           lng: -2.7536,
           title: 'Vélodrome LOUDEAC (35)',
-          href: 'https://www.ouest-structures.com/projet/velodrome-loudeac-35/',
+          href: '/projet/velodrome-loudeac-35/',
           thumbnail: '/public/images/projects/velodrome-loudeac-35.jpg',
         },
       ]);
@@ -130,6 +130,79 @@ describe('Projets (e2e)', () => {
       expect(text).toContain('value="Rennes"');
       expect(text).toContain('<option value="50" selected>50 km</option>');
       expect(countOccurrences(text, 'class="project-card"')).toBe(1);
+    });
+  });
+
+  describe('fiche projet', () => {
+    let app: NestExpressApplication;
+
+    beforeAll(async () => {
+      app = await createTestApp();
+    });
+
+    afterAll(async () => {
+      await app.close();
+    });
+
+    it('GET /projet/<slug>/ affiche la fiche complète', async () => {
+      const { text } = await request(app.getHttpServer())
+        .get('/projet/feval-rennes-35/')
+        .expect(200)
+        .expect('Content-Type', /html/);
+
+      expect(text).toContain(
+        '<title>Féval RENNES (35) - Ouest structures</title>',
+      );
+      expect(text).toMatch(
+        /class="main-nav__link is-current" href="\/projets\/"/,
+      );
+      expect(text).toContain('<a href="/projets/">Projets</a>');
+      expect(text).toContain(
+        '<h1 class="project-heading__title">Féval RENNES (35)</h1>',
+      );
+      expect(text).toContain('src="/medias/2026/04/feval-1183x622.jpg"');
+      expect(text).toContain('<a href="/projets/?architecte&#x3D;TVK">TVK</a>');
+      expect(text).toContain('41 000 000€');
+      expect(text).toContain('data-project-map');
+      expect(text).toContain('maplibre-gl@5.24.1/dist/maplibre-gl.js');
+      expect(countOccurrences(text, 'data-gallery-item')).toBe(2);
+      expect(text).toContain('/public/scripts/project-page.js');
+      expect(text).toContain('Plus de projets');
+    });
+
+    it('sans position ni galerie : ni carte ni MapLibre', async () => {
+      const { text } = await request(app.getHttpServer())
+        .get('/projet/maison-paille-cesson-35/')
+        .expect(200);
+
+      expect(text).not.toContain('data-project-map');
+      expect(text).not.toContain('maplibre-gl');
+      expect(text).not.toContain('Galerie');
+    });
+
+    it('les cartes de la liste mènent à la fiche locale', async () => {
+      const { text } = await request(app.getHttpServer())
+        .get('/projets/')
+        .expect(200);
+
+      expect(text).toContain('href="/projet/feval-rennes-35/"');
+    });
+
+    it('répond 404 pour un projet inconnu', async () => {
+      await request(app.getHttpServer()).get('/projet/inconnu/').expect(404);
+    });
+
+    it('redirige un média absent vers le site historique', async () => {
+      await request(app.getHttpServer())
+        .get('/medias/2026/04/feval-1.jpg')
+        .expect(302)
+        .expect(
+          'Location',
+          'https://www.ouest-structures.com/voy_content/uploads/2026/04/feval-1.jpg',
+        );
+      await request(app.getHttpServer())
+        .get('/medias/2026/04/script.php')
+        .expect(404);
     });
   });
 

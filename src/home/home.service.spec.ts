@@ -9,7 +9,7 @@ describe('HomeService', () => {
     expect(page.projects.items[0]).toEqual(
       expect.objectContaining({
         title: 'Féval RENNES (35)',
-        href: 'https://www.ouest-structures.com/projet/feval-rennes-35/',
+        href: '/projet/feval-rennes-35/',
         inProgress: true,
       }),
     );
@@ -29,9 +29,8 @@ describe('HomeService', () => {
     expect(page.news.allPressLink.href).toBe(
       '/projets/?fwp_projet_type=748b6432189f15c97112f15ceadbd5f2',
     );
-    expect(page.projects.items[0].href).toBe(
-      'https://ancien.example.com/projet/feval-rennes-35/',
-    );
+    // Les fiches projet sont migrées : liens locaux quel que soit le site historique.
+    expect(page.projects.items[0].href).toBe('/projet/feval-rennes-35/');
   });
 
   it('reprend tout le contenu éditorial', async () => {

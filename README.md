@@ -17,6 +17,7 @@ Prérequis : Node.js 24 (comme le serveur), npm.
 npm ci
 npm run assets:fetch   # une fois : images reprises du site historique
 npm run projects:import  # catalogue des projets + vignettes (déjà versionnés)
+npm run media:fetch      # facultatif : images des fiches dans medias/ (≈650 Mo, hors Git)
 cp .env.example .env   # facultatif : SMTP pour tester l'envoi du formulaire
 npm run start:dev      # http://localhost:3000
 ```
@@ -33,6 +34,7 @@ npm run start:dev      # http://localhost:3000
 | `npm run verify` | Tout ce qui précède, comme la CI |
 | `npm run assets:fetch` | Télécharge les images du site historique dans `public/images` |
 | `npm run projects:import` | Réimporte les projets du site historique dans `data/projects.json` (+ vignettes) |
+| `npm run media:fetch` | Télécharge les images des fiches projet manquantes dans `medias/` (sinon redirigées vers le site historique) |
 
 ## Configuration
 

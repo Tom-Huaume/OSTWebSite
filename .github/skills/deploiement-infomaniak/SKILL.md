@@ -22,6 +22,8 @@ Référence complète : `DEPLOIEMENT.md`.
 
 - Le code source (`src/`, `test/`, `*.md`) n'est **pas** envoyé : c'est normal.
 - `public/` est envoyé sans suppression : un fichier retiré du dépôt reste sur le serveur.
+- `medias/` (images des fiches, hors Git) est rempli sur le serveur par `fetch-project-media.mjs`,
+  lancé par le lanceur ; un changement de `launcher.cjs` demande un redémarrage manuel du site.
 - Les secrets GitHub : `INFOMANIAK_SSH_HOST`, `INFOMANIAK_SSH_USER`, `INFOMANIAK_SSH_PASSWORD`.
 - Variables applicatives du serveur (ex. `SMTP_USER`, `SMTP_PASSWORD`) : fichier `.env` déposé à la main
   dans le dossier du site (jamais versionné), ou préfixe de la commande d'exécution.

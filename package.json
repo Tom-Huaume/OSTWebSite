@@ -22,6 +22,7 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "assets:fetch": "node scripts/fetch-legacy-assets.mjs",
     "projects:import": "node scripts/import-legacy-projects.mjs",
+    "media:fetch": "node deploy/fetch-project-media.mjs",
     "verify": "npm run typecheck && npm run lint:check && npm test && npm run test:e2e && npm run build"
   },
   "engines": {

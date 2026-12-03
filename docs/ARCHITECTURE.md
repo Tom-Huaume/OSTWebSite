@@ -156,6 +156,28 @@ pas proposés.
 Les 12 projets de l'accueil sont les 12 plus récents du catalogue, comme sur le site d'origine :
 plus de liste recopiée à la main.
 
+### D18 — Fiches projet (/projet/<slug>/)
+Mêmes adresses, rubriques et ordre que le WordPress : en-tête (fil d'Ariane, titre, texte,
+image 1183×622), « Mission / Architectes / Entreprise / Maitres d'ouvrage / Cout » à gauche et
+« Matériaux & Techniques / Type de projet / Année » à droite, une rubrique vide est omise, valeurs
+séparées par « / ». Chaque intervenant, type ou matériau mène à la recherche correspondante de
+la page Projets. Carte satellite centrée sur le projet (zoom
+Google 17, sans zoom avant, sélecteur Plan / Satellite) : photographies aériennes de l'IGN
+(Géoplateforme, licence ouverte, sans clé), fond Plan OpenFreeMap. Galerie en grille WordPress
+« 3 colonnes recadrée » et visionneuse native (`<dialog>`, flèches, glisser, Échap) à la place
+de fancybox ; sans JavaScript, chaque vignette ouvre la photo. Slug inconnu : 404. Toutes les
+adresses `/projet/…` sont considérées comme migrées par `LinkResolver`.
+
+### D19 — Médias des fiches hors Git, synchronisés sur le serveur
+≈3 175 images (≈650 Mo, jusqu'à 111 photos pour un projet) : trop lourdes pour le dépôt et le
+déploiement. `data/projects.json` ne garde que leurs chemins (relatifs au dossier `uploads` du
+WordPress, validés au démarrage : ni absolus ni « .. »). Sur le serveur, `launcher.cjs` lance
+à chaque démarrage `fetch-project-media.mjs`, qui télécharge en arrière-plan les seules images
+manquantes dans `medias/` (dossier hors Git, jamais touché par le déploiement). L'application sert
+`/medias/…` depuis ce dossier et redirige (302) un fichier absent vers le WordPress : les pages
+s'affichent avant la fin de la synchronisation et en développement. Avant d'arrêter le
+WordPress, vérifier dans les journaux que la synchronisation se termine sans échec.
+
 ## Écarts connus avec le site d'origine
 
 - Recrutement : l'adresse e-mail n'est plus masquée par du JavaScript (ROT13) ; les adresses
@@ -163,8 +185,9 @@ plus de liste recopiée à la main.
   h2/h3 (hiérarchie accessible), avec le même rendu.
 - Les marqueurs de la carte de l'accueil n'ouvrent pas de fiche (positions seules) ; ceux de la
   page Projets ouvrent une bulle avec vignette et lien vers la fiche.
-- Page Projets : les fiches détaillées (`/projet/<slug>/`) sont encore servies par le site
-  historique ; le rayon de recherche propose 10/25/50/100/250 km dans l'ordre croissant.
+- Page Projets : le rayon de recherche propose 10/25/50/100/250 km dans l'ordre croissant.
+- Fiches projet : pas de Street View ; la vue satellite (IGN) ne couvre que la France ; la
+  rubrique « Plus de projets », vide sur le site d'origine, ne garde que le bouton de recherche.
 - Bouton « Ok » du bandeau cookies : texte blanc au lieu de bleu sur bleu nuit, pour respecter
   le contraste WCAG AA.
 - Le bandeau SEO (`h1`) est placé en fin de pied de page dans le flux normal, au lieu d'un
