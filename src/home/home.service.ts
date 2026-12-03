@@ -1,5 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { APP_CONFIG, AppConfig } from '../config/app.config';
+import { Injectable } from '@nestjs/common';
 import { LayoutService } from '../site/layout.service';
 import { toProjectCard } from '../projects/project-card';
 import { ProjectsService } from '../projects/projects.service';
@@ -8,15 +7,14 @@ import { LinkResolver } from '../site/link-resolver.service';
 import { HOME_CONTENT } from './home.content';
 import { HomeContent, HomePageViewModel, MapViewModel } from './home.types';
 
-const MAP_ASSETS = {
+const MAP_ASSETS: MapViewModel = {
   locationsUrl: '/public/data/project-locations.json',
   ...MAP_ICONS,
-} as const;
+};
 
 @Injectable()
 export class HomeService {
   constructor(
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly layout: LayoutService,
     private readonly links: LinkResolver,
     private readonly projects: ProjectsService,
@@ -47,12 +45,7 @@ export class HomeService {
           .map((project) => toProjectCard(project, links)),
       },
       keywords: content.keywords,
-      map: this.buildMap(),
+      map: MAP_ASSETS,
     };
-  }
-
-  private buildMap(): MapViewModel | null {
-    const apiKey = this.config.googleMapsApiKey;
-    return apiKey === null ? null : { apiKey, ...MAP_ASSETS };
   }
 }

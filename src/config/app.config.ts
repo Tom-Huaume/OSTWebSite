@@ -11,8 +11,6 @@ export interface AppConfig {
   readonly legacySiteUrl: URL;
   /** Identifiant du kit Adobe Fonts (police Quasimoda). */
   readonly typekitKitId: string;
-  /** Clé navigateur Google Maps ; sans clé, la carte affiche un message. */
-  readonly googleMapsApiKey: string | null;
   /** Serveur d'envoi du formulaire de contact ; absent = envoi indisponible. */
   readonly smtp: SmtpConfig | null;
   /** Destinataire des messages du formulaire de contact. */
@@ -127,7 +125,6 @@ function parseIdentifier(name: string, raw: string): string {
 }
 
 export function loadAppConfig(env: Environment = process.env): AppConfig {
-  const googleMapsApiKey = readOptional(env, 'GOOGLE_MAPS_API_KEY');
   return Object.freeze({
     port: parsePort('PORT', readOptional(env, 'PORT'), DEFAULTS.port),
     legacySiteUrl: parseHttpUrl(
@@ -138,10 +135,6 @@ export function loadAppConfig(env: Environment = process.env): AppConfig {
       'TYPEKIT_KIT_ID',
       readOptional(env, 'TYPEKIT_KIT_ID') ?? DEFAULTS.typekitKitId,
     ),
-    googleMapsApiKey:
-      googleMapsApiKey === null
-        ? null
-        : parseIdentifier('GOOGLE_MAPS_API_KEY', googleMapsApiKey),
     smtp: parseSmtp(env),
     contactRecipient: parseEmail(
       'CONTACT_RECIPIENT',

@@ -56,17 +56,10 @@ describe('HomeService', () => {
     expect(site.breadcrumb).toEqual([]);
   });
 
-  it("n'active pas la carte sans clé Google Maps", async () => {
-    expect((await createPageService(HomeService)).getPage().map).toBeNull();
-  });
-
-  it('active la carte avec une clé Google Maps', async () => {
-    const page = (
-      await createPageService(HomeService, { GOOGLE_MAPS_API_KEY: 'test-key' })
-    ).getPage();
+  it('active toujours la carte (fonds OpenFreeMap, sans clé)', async () => {
+    const page = (await createPageService(HomeService)).getPage();
 
     expect(page.map).toEqual({
-      apiKey: 'test-key',
       locationsUrl: '/public/data/project-locations.json',
       markerIcon: '/public/images/markers/marker-single.png',
       clusterIcon: '/public/images/markers/marker-cluster.png',

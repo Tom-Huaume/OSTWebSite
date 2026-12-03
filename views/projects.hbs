@@ -17,23 +17,20 @@
 
       <section class="projects-page__results" aria-labelledby="resultats-titre">
         <h2 id="resultats-titre" class="visually-hidden">Résultats</h2>
-        {{#if map}}
-          <div class="projects-page__map">
-            <button class="projects-page__map-toggle" type="button" data-map-toggle aria-expanded="false" aria-controls="carte-projets">
-              Afficher la carte
-            </button>
-            <div
-              id="carte-projets"
-              class="projects-page__map-canvas"
-              hidden
-              data-map-panel
-              data-api-key="{{map.apiKey}}"
-              data-markers-url="{{map.markersUrl}}"
-              data-marker-icon="{{map.markerIcon}}"
-              data-cluster-icon="{{map.clusterIcon}}"
-            ></div>
-          </div>
-        {{/if}}
+        <div class="projects-page__map">
+          <button class="projects-page__map-toggle" type="button" data-map-toggle aria-expanded="false" aria-controls="carte-projets">
+            Afficher la carte
+          </button>
+          <div
+            id="carte-projets"
+            class="projects-page__map-canvas"
+            hidden
+            data-map-panel
+            data-markers-url="{{map.markersUrl}}"
+            data-marker-icon="{{map.markerIcon}}"
+            data-cluster-icon="{{map.clusterIcon}}"
+          ></div>
+        </div>
 
         <div data-projects-results>
           <p class="visually-hidden" role="status" data-results-status>{{results.summary}}</p>

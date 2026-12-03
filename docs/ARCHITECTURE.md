@@ -53,13 +53,34 @@ La police est sous licence Adobe Fonts : elle n'est pas auto-hébergée. Le kit 
 (`TYPEKIT_KIT_ID`) ; le domaine `poc.ouest-structures.com` doit être autorisé dans le kit, sinon
 le navigateur affiche la police de repli (sans-serif).
 
-### D6 — Carte : Google Maps + @googlemaps/markerclusterer (CDN avec SRI)
-Reproduit la carte d'origine (style, pictogrammes, regroupement en grille de 60 px). La clé est
-une variable d'environnement ; sans clé, la page reste complète avec un message à la place de la
-carte. Le regroupement est chargé depuis jsDelivr, version épinglée et empreinte SRI : aucune
-dépendance npm ajoutée. Les marqueurs utilisent `google.maps.Marker` car les marqueurs avancés
-imposent un Map ID incompatible avec le style personnalisé ; à revoir si Google retire l'API.
-Les positions (301 projets) sont un fichier statique `public/data/project-locations.json`.
+### D6 — Carte : MapLibre GL + fonds OpenFreeMap (sans clé)
+Remplace Google Maps, qui impose un compte Google Cloud avec facturation (la clé du WordPress
+appartient au compte de l'agence Voyelle). OpenFreeMap sert gratuitement des tuiles vectorielles
+OpenStreetMap, sans clé, sans limite de vues et sans cookie (pas de consentement RGPD pour la
+carte). MapLibre GL 5 est chargé depuis jsDelivr, version épinglée et empreinte SRI, uniquement
+sur les pages qui ont une carte : aucune dépendance npm ajoutée.
+
+Reproduction de la carte d'origine (`public/scripts/project-maps.js`) :
+- style Positron adapté à la palette « Blue water » de l'original (terre #f2f2f2, eau #46bcec,
+  libellés #444, points d'intérêt, transports en commun et relief masqués) ;
+- mêmes pictogrammes (marqueur 24 px, pastille de groupe 32 px sans compteur), regroupement
+  jusqu'au zoom Google 17, rayon de 60 px (14 pictogrammes sur l'original, 15 ici) ;
+- zoom de la molette avec Ctrl, comme le mode « cooperative » de Google ; boutons zoom et
+  plein écran ; pas de vue satellite ni de Street View.
+- MapLibre compte un niveau de zoom de moins que Google pour la même échelle (tuiles 512 px) :
+  Google 7 = MapLibre 6.
+
+Les positions (301 projets) sont un fichier statique `public/data/project-locations.json`,
+relevé sur la carte d'origine : dans le WordPress (`templates/parts/gutenberg/carte.php`), cette
+carte ne montre que les projets des N dernières années et marqués `projet_afficher`, deux
+champs internes absents des pages publiques ; aucune règle déduite du catalogue ne redonne
+exactement ces 301 positions. Cadrage fixe repris de l'original (centre 48,3291 / 0,4757,
+zoom Google 7) ; la carte de la page Projets, elle, s'ajuste aux marqueurs filtrés.
+
+Risque : OpenFreeMap est un service public financé par des dons, sans engagement de
+disponibilité. Si la carte ne s'affiche pas, la page reste complète (message de repli). Repli
+possible sans toucher au reste : changer `STYLE_URL` (autre fournisseur ou serveur de tuiles
+auto-hébergé).
 
 ### D7 — JavaScript natif, sans jQuery ni Slick
 Le carrousel (boucle infinie, flèches, clavier, glisser), le menu mobile (`<dialog>`) et le
@@ -123,10 +144,13 @@ masqués (chaque facette est comptée en ignorant son propre choix). Les anciens
 résultats après chaque changement (fetch de la même URL), gère l'historique et garde le focus.
 La carte charge `/projets/carte.json` (mêmes paramètres) à la demande.
 
-### D16 — Module Google Maps partagé
-`public/scripts/google-maps.js` charge l'API une seule fois (avec Places pour la recherche de
-lieu), applique le style et le regroupement d'origine et crée les cartes de l'accueil et de la
-page Projets. Sans clé, la recherche de lieu et la carte ne sont pas proposées.
+### D16 — Module de carte partagé et recherche de lieu
+`public/scripts/project-maps.js` télécharge et adapte le style une seule fois, puis crée les
+cartes de l'accueil et de la page Projets (`window.OstMaps`). La recherche de lieu du filtre
+« Géographie » interroge la Géoplateforme de l'IGN (`data.geopf.fr/geocodage`, service public
+gratuit et sans clé) : communes et voies françaises, liste de suggestions accessible au clavier
+(motif ARIA « combobox »). Contrairement à Google Places, les régions et lieux étrangers ne sont
+pas proposés.
 
 ### D17 — Accueil branché sur le catalogue
 Les 12 projets de l'accueil sont les 12 plus récents du catalogue, comme sur le site d'origine :

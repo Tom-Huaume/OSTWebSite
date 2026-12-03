@@ -43,7 +43,6 @@ Variable facultative : `INFOMANIAK_REMOTE_PATH` (si le dossier du site change).
 Déposer (SFTP) un fichier `.env` dans le dossier du site, jamais versionné :
 
 ```
-GOOGLE_MAPS_API_KEY=AIza...
 SMTP_USER=adresse-de-la-boite@ouest-structures.com
 SMTP_PASSWORD=mot-de-passe-de-la-boite
 ```
@@ -57,7 +56,7 @@ Puis **Redémarrer** depuis le tableau de bord. Les variables possibles sont dé
 
 Prérequis externes :
 
-- **Google Maps** : la clé doit autoriser le référent `https://poc.ouest-structures.com/*`
-  (console Google Cloud → Identifiants → restrictions d'application).
+- **Cartes** : aucune clé ni compte (MapLibre + OpenFreeMap, voir `docs/ARCHITECTURE.md`, D6).
+  Une ligne `GOOGLE_MAPS_API_KEY` restée dans un ancien `.env` est simplement ignorée.
 - **Adobe Fonts** : le kit `rpo1yyp` doit autoriser le domaine `poc.ouest-structures.com`
   (fonts.adobe.com → Mes projets web), sinon la police de repli s'affiche.

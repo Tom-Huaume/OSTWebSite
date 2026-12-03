@@ -1,17 +1,25 @@
 /*
  * Carte des projets réalisés de la page d'accueil.
- * Dépend de google-maps.js (window.OstGoogleMaps).
+ * Dépend de project-maps.js (window.OstMaps).
  */
 (() => {
   'use strict';
 
   const container = document.querySelector('[data-projects-map]');
-  if (!container || !window.OstGoogleMaps) return;
+  if (!container || !window.OstMaps) return;
+
+  /**
+   * Cadrage fixe de la carte d'origine, identique quelle que soit la largeur
+   * (zoom Google 7 = zoom MapLibre 6).
+   */
+  const HOME_VIEW = { center: { lat: 48.3291027, lng: 0.475686 }, zoom: 6 };
 
   async function fetchLocations(url) {
     const response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`Positions des projets indisponibles (HTTP ${response.status}).`);
+      throw new Error(
+        `Positions des projets indisponibles (HTTP ${response.status}).`,
+      );
     }
     const data = await response.json();
     if (!Array.isArray(data.locations)) {
@@ -28,14 +36,16 @@
   }
 
   async function init() {
-    const { apiKey, locationsUrl, markerIcon, clusterIcon } = container.dataset;
-    const [, locations] = await Promise.all([
-      window.OstGoogleMaps.load(apiKey),
+    const { locationsUrl, markerIcon, clusterIcon } = container.dataset;
+    const [map, locations] = await Promise.all([
+      window.OstMaps.createProjectsMap(container, {
+        markerIcon,
+        clusterIcon,
+        view: HOME_VIEW,
+      }),
       fetchLocations(locationsUrl),
     ]);
-    window.OstGoogleMaps.createProjectsMap(container, { markerIcon, clusterIcon }).setMarkers(
-      locations,
-    );
+    map.setMarkers(locations);
   }
 
   init().catch((error) => {

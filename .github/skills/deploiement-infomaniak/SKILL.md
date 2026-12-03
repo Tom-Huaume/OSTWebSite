@@ -23,7 +23,7 @@ Référence complète : `DEPLOIEMENT.md`.
 - Le code source (`src/`, `test/`, `*.md`) n'est **pas** envoyé : c'est normal.
 - `public/` est envoyé sans suppression : un fichier retiré du dépôt reste sur le serveur.
 - Les secrets GitHub : `INFOMANIAK_SSH_HOST`, `INFOMANIAK_SSH_USER`, `INFOMANIAK_SSH_PASSWORD`.
-- Variables applicatives du serveur (ex. `GOOGLE_MAPS_API_KEY`) : fichier `.env` déposé à la main
+- Variables applicatives du serveur (ex. `SMTP_USER`, `SMTP_PASSWORD`) : fichier `.env` déposé à la main
   dans le dossier du site (jamais versionné), ou préfixe de la commande d'exécution.
 - Ne jamais remettre `npm start` (`nest start`) comme commande d'exécution : il recompile un
   `src/` obsolète présent sur le serveur et écrase le `dist/` déployé.
@@ -35,5 +35,5 @@ Référence complète : `DEPLOIEMENT.md`.
 | Job rouge avant l'envoi | Lire l'étape en échec (typage, lint, tests) et corriger en local avec `npm run verify`. |
 | Job vert mais site inchangé | Console du site : lignes `[launcher]` ? Commande d'exécution = `node launcher.cjs` ? `.deploy-version` daté du déploiement ? |
 | `ECONNABORTED` / coupure SFTP | Relancer le job (`Run workflow`) ; lftp réessaie déjà 5 fois. |
-| Carte absente | `GOOGLE_MAPS_API_KEY` manquante ou domaine non autorisé dans la console Google Cloud. |
+| Carte absente | Console du navigateur : `[carte des projets]` ; jsDelivr (MapLibre) ou `tiles.openfreemap.org` injoignable ? |
 | Police de remplacement | Domaine non autorisé dans le kit Adobe Fonts (`TYPEKIT_KIT_ID`). |

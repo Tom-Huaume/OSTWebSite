@@ -51,7 +51,7 @@ npm run lint           # lint avec correction automatique (formatage Prettier)
 ```
 
 Variables d'environnement : voir `src/config/app.config.ts` et `README.md` (`PORT`,
-`LEGACY_SITE_URL`, `TYPEKIT_KIT_ID`, `GOOGLE_MAPS_API_KEY`, `SMTP_*`, `CONTACT_RECIPIENT`). Aucun secret dans le dépôt : en local `.env` (ignoré par
+`LEGACY_SITE_URL`, `TYPEKIT_KIT_ID`, `SMTP_*`, `CONTACT_RECIPIENT`). Aucun secret dans le dépôt : en local `.env` (ignoré par
 Git), sur le serveur `.env` déposé à la main ou variables du Manager Infomaniak.
 
 ## Principes fondamentaux

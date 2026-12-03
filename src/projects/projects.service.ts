@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { APP_CONFIG, AppConfig } from '../config/app.config';
 import { MAP_ICONS } from '../shared/map-assets';
 import { LayoutService } from '../site/layout.service';
 import { LinkResolver } from '../site/link-resolver.service';
@@ -78,7 +77,6 @@ const SELECT_FACETS: readonly SelectFacet[] = [
 export class ProjectsService {
   constructor(
     @Inject(PROJECT_CATALOG) private readonly catalog: ProjectCatalog,
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly layout: LayoutService,
     private readonly links: LinkResolver,
   ) {}
@@ -111,13 +109,10 @@ export class ProjectsService {
           .map((project) => toProjectCard(project, this.links)),
       },
       pagination: this.buildPagination(filters, page, totalPages),
-      map: this.config.googleMapsApiKey
-        ? {
-            apiKey: this.config.googleMapsApiKey,
-            markersUrl: `${SITE_ROUTES.projects}carte.json`,
-            ...MAP_ICONS,
-          }
-        : null,
+      map: {
+        markersUrl: `${SITE_ROUTES.projects}carte.json`,
+        ...MAP_ICONS,
+      },
     };
   }
 
@@ -157,17 +152,15 @@ export class ProjectsService {
         (p) => p.materials,
       ),
       selects: SELECT_FACETS.map((select) => this.select(select, filters)),
-      geography: this.config.googleMapsApiKey
-        ? {
-            place: proximity?.place ?? '',
-            lat: proximity ? String(proximity.lat) : '',
-            lng: proximity ? String(proximity.lng) : '',
-            radiusOptions: RADIUS_OPTIONS_KM.map((value) => ({
-              value,
-              selected: value === (proximity?.radiusKm ?? DEFAULT_RADIUS_KM),
-            })),
-          }
-        : null,
+      geography: {
+        place: proximity?.place ?? '',
+        lat: proximity ? String(proximity.lat) : '',
+        lng: proximity ? String(proximity.lng) : '',
+        radiusOptions: RADIUS_OPTIONS_KM.map((value) => ({
+          value,
+          selected: value === (proximity?.radiusKm ?? DEFAULT_RADIUS_KM),
+        })),
+      },
       years: {
         ...bounds,
         from: filters.yearMin ?? bounds.min,

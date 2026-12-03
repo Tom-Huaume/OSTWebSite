@@ -35,26 +35,25 @@
     </div>
   {{/each}}
 
-  {{#if filters.geography}}
-    <div class="filter">
-      <label class="filter__title" for="filtre-lieu">Géographie</label>
-      <div class="filter__geo">
-        <span class="filter__input-wrap">
-          <input class="filter__input" id="filtre-lieu" type="text" name="lieu" value="{{filters.geography.place}}" placeholder="Entrez la localisation" autocomplete="off" data-place-input />
-          <button class="filter__icon-button" type="button" data-locate-me aria-label="Utiliser ma position">
-            <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#locate"></use></svg>
-          </button>
-        </span>
-        <select class="filter__select filter__select--radius" name="rayon" aria-label="Rayon de recherche">
-          {{#each filters.geography.radiusOptions}}
-            <option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}} km</option>
-          {{/each}}
-        </select>
-      </div>
-      <input type="hidden" name="lat" value="{{filters.geography.lat}}" data-place-lat />
-      <input type="hidden" name="lng" value="{{filters.geography.lng}}" data-place-lng />
+  <div class="filter">
+    <label class="filter__title" for="filtre-lieu">Géographie</label>
+    <div class="filter__geo">
+      <span class="filter__input-wrap">
+        <input class="filter__input" id="filtre-lieu" type="text" name="lieu" value="{{filters.geography.place}}" placeholder="Entrez la localisation" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="filtre-lieu-suggestions" data-place-input />
+        <ul class="place-suggestions" id="filtre-lieu-suggestions" role="listbox" aria-label="Lieux suggérés" hidden data-place-suggestions></ul>
+        <button class="filter__icon-button" type="button" data-locate-me aria-label="Utiliser ma position">
+          <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#locate"></use></svg>
+        </button>
+      </span>
+      <select class="filter__select filter__select--radius" name="rayon" aria-label="Rayon de recherche">
+        {{#each filters.geography.radiusOptions}}
+          <option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}} km</option>
+        {{/each}}
+      </select>
     </div>
-  {{/if}}
+    <input type="hidden" name="lat" value="{{filters.geography.lat}}" data-place-lat />
+    <input type="hidden" name="lng" value="{{filters.geography.lng}}" data-place-lng />
+  </div>
 
   <fieldset class="filter">
     <legend class="filter__title">Année</legend>

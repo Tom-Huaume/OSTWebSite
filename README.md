@@ -17,7 +17,7 @@ Prérequis : Node.js 24 (comme le serveur), npm.
 npm ci
 npm run assets:fetch   # une fois : images reprises du site historique
 npm run projects:import  # catalogue des projets + vignettes (déjà versionnés)
-cp .env.example .env   # puis renseigner GOOGLE_MAPS_API_KEY si besoin
+cp .env.example .env   # facultatif : SMTP pour tester l'envoi du formulaire
 npm run start:dev      # http://localhost:3000
 ```
 
@@ -43,7 +43,6 @@ Toutes les variables sont lues et validées dans `src/config/app.config.ts`.
 | `PORT` | `3000` | Port HTTP (fourni par Infomaniak) |
 | `LEGACY_SITE_URL` | `https://www.ouest-structures.com/` | Cible des liens vers les pages non migrées |
 | `TYPEKIT_KIT_ID` | `rpo1yyp` | Kit Adobe Fonts (police Quasimoda) |
-| `GOOGLE_MAPS_API_KEY` | — | Clé navigateur Google Maps ; sans clé, la carte est remplacée par un message |
 | `SMTP_USER` / `SMTP_PASSWORD` | — | Boîte mail qui envoie les messages du formulaire de contact ; sans elles, l'envoi répond « indisponible » |
 | `SMTP_HOST` / `SMTP_PORT` | `mail.infomaniak.com` / `465` | Serveur SMTP (465 = TLS direct, autre port = STARTTLS) |
 | `CONTACT_RECIPIENT` | `contact@ouest-structures.com` | Destinataire des messages du formulaire |

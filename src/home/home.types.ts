@@ -56,7 +56,6 @@ export interface HomeContent {
 }
 
 export interface MapViewModel {
-  readonly apiKey: string;
   readonly locationsUrl: string;
   readonly markerIcon: string;
   readonly clusterIcon: string;
@@ -83,6 +82,5 @@ export interface HomePageViewModel {
     readonly items: readonly ProjectCardViewModel[];
   };
   readonly keywords: HomeContent['keywords'];
-  /** Absent quand aucune clé Google Maps n'est configurée. */
-  readonly map: MapViewModel | null;
+  readonly map: MapViewModel;
 }

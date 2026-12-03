@@ -1,7 +1,8 @@
 /*
  * Page Projets : filtres appliqués sans rechargement complet (la page reste
  * entièrement fonctionnelle sans JavaScript, via le formulaire GET), carte à
- * la demande, recherche de lieu (Google Places) et double curseur d'années.
+ * la demande, recherche de lieu (Géoplateforme de l'IGN) et double curseur
+ * d'années.
  */
 (() => {
   'use strict';
@@ -54,7 +55,10 @@
         headers: { Accept: 'text/html' },
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const next = new DOMParser().parseFromString(await response.text(), 'text/html');
+      const next = new DOMParser().parseFromString(
+        await response.text(),
+        'text/html',
+      );
       const focusedId = document.activeElement?.id;
 
       for (const selector of Object.values(SELECTORS)) {
@@ -65,7 +69,8 @@
       if (push) history.pushState(null, '', url);
       initYearRange();
       refreshMap();
-      if (scroll) page.querySelector('.projects-page__results').scrollIntoView();
+      if (scroll)
+        page.querySelector('.projects-page__results').scrollIntoView();
     } catch (error) {
       if (error.name === 'AbortError') return;
       // En cas d'échec, navigation classique : la page serveur fait foi.
@@ -94,13 +99,18 @@
     } else if (target.matches('[data-place-input]')) {
       // Le texte saisi ne vaut que s'il correspond à un lieu choisi.
       setPlace(null);
+      suggestPlaces(target.value);
     }
   });
 
   page.addEventListener('change', (event) => {
     const target = event.target;
     if (target.matches('[data-search-input], [data-place-input]')) return;
-    if (target.name === 'rayon' && !form().querySelector('[data-place-lat]').value) return;
+    if (
+      target.name === 'rayon' &&
+      !form().querySelector('[data-place-lat]').value
+    )
+      return;
     applyFilters();
   });
 
@@ -111,7 +121,9 @@
     navigate(link.href, { scroll: link.matches('[data-page-link]') });
   });
 
-  window.addEventListener('popstate', () => navigate(window.location.href, { push: false }));
+  window.addEventListener('popstate', () =>
+    navigate(window.location.href, { push: false }),
+  );
 
   /* ---------- Curseur d'années ---------- */
 
@@ -147,7 +159,9 @@
   filtersToggle?.addEventListener('click', () => {
     const open = filtersPanel.classList.toggle('is-open');
     filtersToggle.setAttribute('aria-expanded', String(open));
-    filtersToggle.textContent = open ? 'Masquer les filtres' : 'Afficher les filtres';
+    filtersToggle.textContent = open
+      ? 'Masquer les filtres'
+      : 'Afficher les filtres';
   });
 
   /* ---------- Carte ---------- */
@@ -155,6 +169,7 @@
   const mapToggle = page.querySelector('[data-map-toggle]');
   const mapPanel = page.querySelector('[data-map-panel]');
   let projectsMap = null;
+  let mapLoading = null;
 
   async function loadMarkers() {
     const query = window.location.search;
@@ -174,12 +189,12 @@
 
   async function showMap() {
     if (!projectsMap) {
-      const { apiKey, markerIcon, clusterIcon } = mapPanel.dataset;
-      await window.OstGoogleMaps.load(apiKey);
-      projectsMap = window.OstGoogleMaps.createProjectsMap(mapPanel, {
+      const { markerIcon, clusterIcon } = mapPanel.dataset;
+      mapLoading ??= window.OstMaps.createProjectsMap(mapPanel, {
         markerIcon,
         clusterIcon,
       });
+      projectsMap = await mapLoading;
     }
     await refreshMap();
   }
@@ -205,33 +220,159 @@
     element.querySelector('[data-place-lng]').value = point ? point.lng : '';
   }
 
-  /** Suggestions Google Places sur le champ de lieu (chargées au premier focus). */
-  async function enablePlaceAutocomplete(input) {
-    if (input.dataset.autocomplete || !mapPanel) return;
-    input.dataset.autocomplete = 'pending';
-    try {
-      const maps = await window.OstGoogleMaps.load(mapPanel.dataset.apiKey);
-      if (!maps.places?.Autocomplete) return;
-      const autocomplete = new maps.places.Autocomplete(input, {
-        fields: ['geometry', 'name'],
-        types: ['geocode'],
-      });
-      autocomplete.addListener('place_changed', () => {
-        const location = autocomplete.getPlace().geometry?.location;
-        if (!location) return;
-        setPlace({ lat: location.lat(), lng: location.lng() });
-        applyFilters();
-      });
-      input.dataset.autocomplete = 'ready';
-    } catch (error) {
-      console.error('[recherche de lieu]', error);
-    }
+  /*
+   * Suggestions de lieux (communes, voies) de la Géoplateforme de l'IGN :
+   * service public, gratuit et sans clé. Liste accessible au clavier
+   * (motif ARIA « combobox » : flèches, Entrée, Échap).
+   */
+  const GEOCODER_URL = 'https://data.geopf.fr/geocodage/search';
+  const PLACE_MIN_LENGTH = 3;
+  const PLACE_DELAY_MS = 250;
+  const PLACE_LIMIT = 5;
+  let placeTimer = null;
+  let placeRequest = null;
+  let placeResults = [];
+
+  function placeElements() {
+    const element = form();
+    return {
+      input: element.querySelector('[data-place-input]'),
+      list: element.querySelector('[data-place-suggestions]'),
+    };
   }
 
-  page.addEventListener('focusin', (event) => {
-    if (event.target.matches('[data-place-input]')) {
-      enablePlaceAutocomplete(event.target);
+  async function fetchPlaces(text, signal) {
+    const params = new URLSearchParams({
+      q: text,
+      autocomplete: '1',
+      limit: String(PLACE_LIMIT),
+    });
+    const response = await fetch(`${GEOCODER_URL}?${params}`, { signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    return data.features.map(({ properties, geometry }) => ({
+      label: properties.label,
+      context: properties.context,
+      lat: geometry.coordinates[1],
+      lng: geometry.coordinates[0],
+    }));
+  }
+
+  function renderSuggestions(places) {
+    const { input, list } = placeElements();
+    placeResults = places;
+    list.replaceChildren(
+      ...places.map((place, index) => {
+        const option = document.createElement('li');
+        option.id = `filtre-lieu-option-${index}`;
+        option.className = 'place-suggestions__option';
+        option.setAttribute('role', 'option');
+        option.setAttribute('aria-selected', 'false');
+        option.dataset.placeIndex = String(index);
+        const label = document.createElement('span');
+        label.textContent = place.label;
+        const context = document.createElement('span');
+        context.className = 'place-suggestions__context';
+        context.textContent = place.context;
+        option.append(label, context);
+        return option;
+      }),
+    );
+    const open = places.length > 0;
+    list.hidden = !open;
+    input.setAttribute('aria-expanded', String(open));
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  const closeSuggestions = () => {
+    clearTimeout(placeTimer);
+    placeRequest?.abort();
+    renderSuggestions([]);
+  };
+
+  function suggestPlaces(text) {
+    clearTimeout(placeTimer);
+    placeRequest?.abort();
+    const query = text.trim();
+    if (query.length < PLACE_MIN_LENGTH) {
+      renderSuggestions([]);
+      return;
     }
+    placeTimer = setTimeout(async () => {
+      placeRequest = new AbortController();
+      try {
+        renderSuggestions(await fetchPlaces(query, placeRequest.signal));
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.error('[recherche de lieu]', error);
+        renderSuggestions([]);
+      }
+    }, PLACE_DELAY_MS);
+  }
+
+  function choosePlace(index) {
+    const place = placeResults[index];
+    if (!place) return;
+    placeElements().input.value = place.label;
+    closeSuggestions();
+    setPlace(place);
+    applyFilters();
+  }
+
+  /** Index de l'option active, ou -1. */
+  function activeIndex() {
+    const { list } = placeElements();
+    return [...list.children].findIndex(
+      (option) => option.getAttribute('aria-selected') === 'true',
+    );
+  }
+
+  function moveActive(step) {
+    const { input, list } = placeElements();
+    const options = [...list.children];
+    const current = activeIndex();
+    const next =
+      current === -1
+        ? step > 0
+          ? 0
+          : options.length - 1
+        : (current + step + options.length) % options.length;
+    options.forEach((option, index) =>
+      option.setAttribute('aria-selected', String(index === next)),
+    );
+    input.setAttribute('aria-activedescendant', options[next].id);
+    options[next].scrollIntoView({ block: 'nearest' });
+  }
+
+  page.addEventListener('keydown', (event) => {
+    if (!event.target.matches('[data-place-input]')) return;
+    const { list } = placeElements();
+    if (list.hidden) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveActive(event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Enter') {
+      // Sans option active, Entrée retient la première suggestion.
+      event.preventDefault();
+      choosePlace(Math.max(activeIndex(), 0));
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSuggestions();
+    }
+  });
+
+  page.addEventListener('mousedown', (event) => {
+    // Garde le focus dans le champ pendant le clic sur une suggestion.
+    if (event.target.closest('[data-place-index]')) event.preventDefault();
+  });
+
+  page.addEventListener('click', (event) => {
+    const option = event.target.closest('[data-place-index]');
+    if (option) choosePlace(Number(option.dataset.placeIndex));
+  });
+
+  page.addEventListener('focusout', (event) => {
+    if (event.target.matches('[data-place-input]')) closeSuggestions();
   });
 
   page.addEventListener('click', (event) => {
@@ -240,7 +381,10 @@
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         form().querySelector('[data-place-input]').value = 'Ma position';
-        setPlace({ lat: coords.latitude.toFixed(5), lng: coords.longitude.toFixed(5) });
+        setPlace({
+          lat: coords.latitude.toFixed(5),
+          lng: coords.longitude.toFixed(5),
+        });
         applyFilters();
       },
       () => {

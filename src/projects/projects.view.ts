@@ -41,7 +41,6 @@ export interface ProjectsPageViewModel {
     readonly types: readonly CheckboxOption[];
     readonly materials: readonly CheckboxOption[];
     readonly selects: readonly SelectFilter[];
-    /** Absent sans clé Google Maps (pas de recherche de lieu possible). */
     readonly geography: {
       readonly place: string;
       readonly lat: string;
@@ -50,7 +49,7 @@ export interface ProjectsPageViewModel {
         readonly value: number;
         readonly selected: boolean;
       }[];
-    } | null;
+    };
     readonly years: {
       readonly min: number;
       readonly max: number;
@@ -72,11 +71,10 @@ export interface ProjectsPageViewModel {
     readonly nextHref: string | null;
   } | null;
   readonly map: {
-    readonly apiKey: string;
     readonly markersUrl: string;
     readonly markerIcon: string;
     readonly clusterIcon: string;
-  } | null;
+  };
 }
 
 /** Marqueur de la carte des projets (réponse de /projets/carte.json). */

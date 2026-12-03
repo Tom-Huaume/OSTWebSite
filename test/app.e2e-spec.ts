@@ -4,7 +4,7 @@ import * as request from 'supertest';
 import { countOccurrences as count, createTestApp } from './helpers/app';
 
 describe('Site (e2e)', () => {
-  describe('sans clé Google Maps', () => {
+  describe('configuration par défaut', () => {
     let app: NestExpressApplication;
 
     beforeAll(async () => {
@@ -44,12 +44,17 @@ describe('Site (e2e)', () => {
       );
     });
 
-    it('GET / affiche un message à la place de la carte', async () => {
+    it('GET / intègre la carte des projets (MapLibre, sans clé)', async () => {
       const response = await request(app.getHttpServer()).get('/').expect(200);
 
-      expect(response.text).toContain('projects-map__fallback');
-      expect(response.text).not.toContain('data-projects-map');
-      expect(response.text).not.toContain('markerclusterer');
+      expect(response.text).toContain('data-projects-map');
+      expect(response.text).toContain(
+        'data-locations-url="/public/data/project-locations.json"',
+      );
+      expect(response.text).toContain('maplibre-gl@5.24.1/dist/maplibre-gl.js');
+      expect(response.text).toContain('/public/scripts/project-maps.js');
+      expect(response.text).toContain('/public/scripts/home-map.js');
+      expect(response.text).not.toContain('maps.googleapis.com');
     });
 
     it('sert les fichiers statiques', async () => {
@@ -78,26 +83,6 @@ describe('Site (e2e)', () => {
     it("n'annonce pas Express", async () => {
       const response = await request(app.getHttpServer()).get('/hello');
       expect(response.headers['x-powered-by']).toBeUndefined();
-    });
-  });
-
-  describe('avec une clé Google Maps', () => {
-    let app: NestExpressApplication;
-
-    beforeAll(async () => {
-      app = await createTestApp({ env: { GOOGLE_MAPS_API_KEY: 'test-key' } });
-    });
-
-    afterAll(async () => {
-      await app.close();
-    });
-
-    it('GET / intègre la carte des projets', async () => {
-      const response = await request(app.getHttpServer()).get('/').expect(200);
-
-      expect(response.text).toContain('data-api-key="test-key"');
-      expect(response.text).toContain('@googlemaps/markerclusterer@2.6.2');
-      expect(response.text).toContain('/public/scripts/home-map.js');
     });
   });
 });

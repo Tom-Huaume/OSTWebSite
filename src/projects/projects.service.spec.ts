@@ -50,19 +50,18 @@ describe('ProjectsService', () => {
     expect(architects?.options.map((o) => o.value)).toEqual(['TVK']);
   });
 
-  it('propose la recherche de lieu seulement avec une clé Google Maps', async () => {
-    const without = (await createPageService(ProjectsService)).getPage({});
-    const withKey = (
-      await createPageService(ProjectsService, { GOOGLE_MAPS_API_KEY: 'k' })
-    ).getPage({ lat: '48.1', lng: '-1.6', lieu: 'Rennes' });
+  it('propose la recherche de lieu et la carte', async () => {
+    const page = (await createPageService(ProjectsService)).getPage({
+      lat: '48.1',
+      lng: '-1.6',
+      lieu: 'Rennes',
+    });
 
-    expect(without.filters.geography).toBeNull();
-    expect(without.map).toBeNull();
-    expect(withKey.filters.geography?.place).toBe('Rennes');
+    expect(page.filters.geography.place).toBe('Rennes');
     expect(
-      withKey.filters.geography?.radiusOptions.find((o) => o.selected)?.value,
+      page.filters.geography.radiusOptions.find((o) => o.selected)?.value,
     ).toBe(25);
-    expect(withKey.map?.markersUrl).toBe('/projets/carte.json');
+    expect(page.map.markersUrl).toBe('/projets/carte.json');
   });
 
   it('renvoie les marqueurs des projets filtrés ayant une position', async () => {

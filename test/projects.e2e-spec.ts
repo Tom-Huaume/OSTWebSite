@@ -44,9 +44,8 @@ describe('Projets (e2e)', () => {
       expect(text).toContain('<option value="TVK" >TVK</option>');
       expect(text).toContain('4 projets trouvés.');
       expect(text).toContain('/public/scripts/projects.js');
-      // Sans clé Google Maps : ni carte ni recherche de lieu.
-      expect(text).not.toContain('data-map-toggle');
-      expect(text).not.toContain('name="lieu"');
+      expect(text).toContain('data-map-toggle');
+      expect(text).toContain('name="lieu"');
     });
 
     it('filtre côté serveur (lien partageable)', async () => {
@@ -108,11 +107,11 @@ describe('Projets (e2e)', () => {
     });
   });
 
-  describe('avec une clé Google Maps', () => {
+  describe('carte et recherche de lieu', () => {
     let app: NestExpressApplication;
 
     beforeAll(async () => {
-      app = await createTestApp({ env: { GOOGLE_MAPS_API_KEY: 'test-key' } });
+      app = await createTestApp();
     });
 
     afterAll(async () => {
@@ -126,7 +125,8 @@ describe('Projets (e2e)', () => {
 
       expect(text).toContain('data-map-toggle');
       expect(text).toContain('data-markers-url="/projets/carte.json"');
-      expect(text).toContain('/public/scripts/google-maps.js');
+      expect(text).toContain('/public/scripts/project-maps.js');
+      expect(text).toContain('role="combobox"');
       expect(text).toContain('value="Rennes"');
       expect(text).toContain('<option value="50" selected>50 km</option>');
       expect(countOccurrences(text, 'class="project-card"')).toBe(1);
