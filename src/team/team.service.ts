@@ -28,7 +28,11 @@ export class TeamService {
         .map((group) => ({
           title: group.title,
           members: splitIntoRows(group.members, group.rows).flatMap((row) =>
-            row.items.map((member) => ({ ...member, rowSize: row.size })),
+            row.items.map((member) => ({
+              ...member,
+              rowSize: row.size,
+              overlay: member.biography.trim() === '',
+            })),
           ),
         })),
     };

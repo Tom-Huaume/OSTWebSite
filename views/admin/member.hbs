@@ -14,18 +14,38 @@
 {{/if}}
 
 <form method="post" action="{{action}}" enctype="multipart/form-data" class="admin-panel admin-member-form">
-  <div class="admin-member-form__photo">
+  <div class="admin-member-form__photo" data-cropper>
     <span class="admin-field__label" id="photo-titre">Photo{{#unless member}} *{{/unless}}</span>
-    <label class="admin-dropzone" data-dropzone>
-      <img src="{{#if member}}{{member.photo.src}}{{/if}}" alt="" width="327" height="271" data-photo-preview {{#unless member}}hidden{{/unless}} />
-      <span class="admin-dropzone__empty" data-photo-empty {{#if member}}hidden{{/if}}>
+    {{!-- Cadre au format exact des vignettes du site (327 × 271). --}}
+    <div class="admin-crop" data-crop-frame aria-describedby="recadrage-aide">
+      <img class="admin-crop__image" src="{{#if member}}{{member.photo.src}}{{/if}}" alt="" draggable="false" data-crop-image {{#unless member}}hidden{{/unless}} />
+      <span class="admin-crop__grid" aria-hidden="true"></span>
+      <label class="admin-crop__empty" for="photo" data-crop-empty {{#if member}}hidden{{/if}}>
         <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#image"></use></svg>
         Glissez une photo ici<br />ou cliquez pour choisir
-      </span>
-      <span class="admin-dropzone__change" {{#unless member}}hidden{{/unless}} data-photo-change>Changer la photo</span>
-      <input class="visually-hidden" type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="photo-titre" aria-describedby="photo-aide" data-photo-input data-max-mb="{{maxPhotoMb}}" {{#unless member}}required{{/unless}} />
-    </label>
-    <span class="admin-field__hint" id="photo-aide">JPEG, PNG ou WebP, {{maxPhotoMb}} Mo maximum. Format paysage conseillé (327 × 271 px ou plus) : la photo est recadrée au centre.{{#if member}} Sans nouvelle photo, l'actuelle est conservée.{{/if}}</span>
+      </label>
+    </div>
+    <input class="visually-hidden" id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="photo-titre" aria-describedby="photo-aide" data-photo-input data-max-mb="{{maxPhotoMb}}" {{#unless member}}required{{/unless}} />
+
+    <div class="admin-crop__tools" data-crop-tools hidden>
+      <label class="admin-crop__zoom">
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#zoom-out"></use></svg>
+        <input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom" data-crop-zoom />
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#zoom-in"></use></svg>
+      </label>
+      <p class="admin-field__hint" id="recadrage-aide">
+        <svg class="admin-icon-inline" aria-hidden="true"><use href="/public/images/admin-icons.svg#move"></use></svg>
+        Faites glisser la photo pour la cadrer ; zoomez avec le curseur ou la molette. Au clavier : flèches pour déplacer, + et − pour zoomer.
+      </p>
+    </div>
+
+    <div class="admin-actions">
+      <label class="admin-button admin-button--light admin-button--small" for="photo" {{#unless member}}data-crop-change hidden{{/unless}}>
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#image"></use></svg>Changer la photo
+      </label>
+      <button class="admin-button admin-button--light admin-button--small" type="button" data-crop-reset hidden>Recentrer</button>
+    </div>
+    <span class="admin-field__hint" id="photo-aide">JPEG, PNG ou WebP, {{maxPhotoMb}} Mo maximum.{{#if member}} Sans nouvelle photo ni recadrage, l'actuelle est conservée.{{/if}}</span>
   </div>
 
   <div class="admin-member-form__fields">
@@ -41,7 +61,7 @@
     <label class="admin-field">
       <span class="admin-field__label">Parcours</span>
       <textarea name="biography" rows="8" maxlength="{{limits.biography}}" data-counter aria-describedby="parcours-aide">{{values.biography}}</textarea>
-      <span class="admin-field__hint" id="parcours-aide">Affiché au survol de la photo. <span data-counter-output></span></span>
+      <span class="admin-field__hint" id="parcours-aide">Affiché au survol de la photo. Laissé vide : le nom et les fonctions s'affichent directement sur la photo, sur un voile bleu. <span data-counter-output></span></span>
     </label>
     <label class="admin-field">
       <span class="admin-field__label">Section</span>

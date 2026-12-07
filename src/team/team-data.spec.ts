@@ -10,6 +10,8 @@ import {
   removeMember,
   renameGroup,
   reorderGroup,
+  adjustRow,
+  fitRows,
   setGroupRows,
   splitIntoRows,
   updateMember,
@@ -160,6 +162,20 @@ describe('modifications de l’équipe', () => {
     expect(splitIntoRows([], [3])).toEqual([]);
   });
 
+  it('garde une valeur par ligne affichée', () => {
+    expect(fitRows([1, 2, 3, 4, 5], 3)).toEqual([1, 2]);
+    expect(fitRows([3], 0)).toEqual([3]);
+    expect(fitRows([1, 2], 10)).toEqual([1, 2]);
+  });
+
+  it('ajuste une ligne, y compris une ligne qui reprenait la précédente', () => {
+    expect(adjustRow([3], 6, 0, -1)).toEqual([2]);
+    // 6 vignettes, 1 par ligne : + sur la deuxième → 1, puis 2 par ligne.
+    expect(adjustRow([1], 6, 1, 1)).toEqual([1, 2]);
+    expect(adjustRow([1], 6, 0, -1)).toEqual([1]);
+    expect(adjustRow([6], 6, 0, 1)).toEqual([6]);
+  });
+
   it('reprend l’ancien format (un seul nombre pour toute la page)', () => {
     const json = JSON.parse(JSON.stringify(initial)) as TeamJson;
     json.columns = 4;
@@ -167,14 +183,17 @@ describe('modifications de l’équipe', () => {
     expect(parseTeamData(json).groups[0].rows).toEqual([4]);
   });
 
-  it('gère les sections (renommer, supprimer seulement si vide)', () => {
+  it('gère les sections (renommer, supprimer avec ses vignettes)', () => {
     const data = addGroup(initial, 'Projeteurs');
     const groupId = data.groups[1].id;
     expect(renameGroup(data, groupId, 'Dessinateurs').groups[1].title).toBe(
       'Dessinateurs',
     );
     expect(removeGroup(data, groupId).groups).toHaveLength(1);
-    expect(() => removeGroup(data, 'associes')).toThrow(/vignettes/);
+    // Section non vide : supprimée avec ses vignettes.
+    expect(removeGroup(data, 'associes').groups.map((g) => g.title)).toEqual([
+      'Projeteurs',
+    ]);
     expect(() => removeGroup(removeGroup(data, groupId), 'associes')).toThrow(
       TeamDataError,
     );

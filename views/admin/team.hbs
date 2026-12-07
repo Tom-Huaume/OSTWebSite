@@ -28,7 +28,7 @@
           <button class="admin-button admin-button--primary" type="submit">Ajouter la section</button>
         </form>
       </details>
-      <a class="admin-button admin-button--primary" href="{{routes.team}}/nouvelle">
+      <a class="admin-button admin-button--primary" href="{{routes.team}}/nouvelle" data-add-member>
         <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Ajouter une vignette
       </a>
     </div>
@@ -55,9 +55,9 @@
               <a class="admin-button admin-button--light" href="{{../routes.team}}/nouvelle?section={{id}}">Ajouter une vignette ici</a>
             </div>
           {{else}}
-            <ol class="admin-members" data-sortable data-section="{{id}}" data-rows="{{#each rows}}{{this}}{{#unless @last}},{{/unless}}{{/each}}">
+            <ol class="admin-members" data-sortable data-section="{{id}}">
               {{#each members}}
-                <li class="admin-member" id="vignette-{{id}}" data-id="{{id}}" data-search-text="{{name}} {{#each roles}}{{this}} {{/each}}">
+                <li class="admin-member" id="vignette-{{id}}" data-id="{{id}}" {{#if overlay}}data-overlay{{/if}} data-search-text="{{name}} {{#each roles}}{{this}} {{/each}}">
                   <span class="admin-member__grip" title="Glisser pour déplacer" aria-hidden="true">
                     <svg><use href="/public/images/admin-icons.svg#grip"></use></svg>
                   </span>
@@ -101,44 +101,35 @@
         <aside class="admin-aside">
           <section class="admin-aside__block" aria-labelledby="disposition-{{id}}">
             <h3 id="disposition-{{id}}"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#layout"></use></svg>Disposition</h3>
-            <form method="post" action="/admin/sections/{{id}}/lignes" data-autosubmit>
-              <ol class="admin-layout__rows">
-                {{#each layout.rows}}
-                  <li class="admin-layout__row">
-                    <label for="{{inputId}}">{{label}}</label>
-                    <select id="{{inputId}}" name="rows">
-                      {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}} vignette{{#if plural}}s{{/if}}</option>{{/each}}
-                    </select>
-                    {{#if removable}}
-                      <button class="admin-icon-button admin-icon-button--small" type="submit" name="action" value="retirer-{{index}}" title="Retirer cette ligne" aria-label="Retirer : {{label}}">
-                        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#close"></use></svg>
-                      </button>
-                    {{/if}}
+            <p class="admin-hint admin-hint--top">Choisissez le nombre de vignettes de chaque ligne de la page.</p>
+            <form method="post" action="/admin/sections/{{id}}/lignes" data-layout="{{id}}" data-max="{{layout.max}}">
+              {{#each layout.rows}}<input type="hidden" name="rows" value="{{this}}" />{{/each}}
+              <ol class="admin-lines" data-layout-lines>
+                {{#each layout.lines}}
+                  <li class="admin-line">
+                    <div class="admin-line__head">
+                      <span class="admin-line__name">Ligne {{number}}</span>
+                      <div class="admin-stepper" role="group" aria-label="Vignettes sur la ligne {{number}}">
+                        <button type="submit" name="action" value="moins-{{index}}" aria-label="Une vignette de moins sur la ligne {{number}}" {{#unless canRemove}}disabled{{/unless}}>−</button>
+                        <output aria-live="polite">{{label}}</output>
+                        <button type="submit" name="action" value="plus-{{index}}" aria-label="Une vignette de plus sur la ligne {{number}}" {{#unless canAdd}}disabled{{/unless}}>+</button>
+                      </div>
+                    </div>
+                    <div class="admin-line__cards" style="--size: {{size}}">
+                      {{#each members}}
+                        <span class="admin-mini-card{{#if overlay}} admin-mini-card--overlay{{/if}}" title="{{name}}">
+                          <img src="{{photo}}" alt="" loading="lazy" />
+                          <span>{{name}}</span>
+                        </span>
+                      {{else}}
+                        <span class="admin-line__empty">Aucune vignette</span>
+                      {{/each}}
+                    </div>
                   </li>
                 {{/each}}
               </ol>
-              <div class="admin-actions">
-                {{#if layout.canAddRow}}
-                  <button class="admin-button admin-button--light admin-button--small" type="submit" name="action" value="ajouter">
-                    <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Ajouter une ligne
-                  </button>
-                {{/if}}
-                <button class="admin-button admin-button--small" type="submit" data-autosubmit-fallback>Enregistrer</button>
-              </div>
             </form>
-            {{#if layout.preview.length}}
-              <div class="admin-preview" role="img" aria-label="Aperçu de la disposition" data-preview="{{id}}">
-                {{#each layout.preview}}
-                  <div class="admin-preview__row">
-                    <span class="admin-preview__label">L{{number}}</span>
-                    <div class="admin-preview__cells" style="--size: {{size}}">
-                      {{#each names}}<span class="admin-preview__cell" title="{{this}}">{{this}}</span>{{/each}}
-                    </div>
-                  </div>
-                {{/each}}
-              </div>
-            {{/if}}
-            <p class="admin-hint">La dernière ligne s'applique aux suivantes. Tablette : 2 par ligne au plus ; téléphone : 1.</p>
+            <p class="admin-hint">Les vignettes ajoutées ensuite suivent la dernière ligne. Sur tablette : 2 par ligne au plus ; sur téléphone : 1.</p>
           </section>
 
           <section class="admin-aside__block" aria-labelledby="reglages-section-{{id}}">
@@ -149,14 +140,11 @@
               <button class="admin-button admin-button--small" type="submit">Renommer</button>
             </form>
             <div class="admin-actions">
-              <a class="admin-button admin-button--light admin-button--small" href="{{../routes.team}}/nouvelle?section={{id}}">
-                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Vignette dans cette section
-              </a>
-              {{#if empty}}{{#if ../canDeleteGroups}}
-                <form method="post" action="/admin/sections/{{id}}/supprimer" data-confirm="Supprimer la section « {{title}} » ?">
+              {{#if ../canDeleteGroups}}
+                <form method="post" action="/admin/sections/{{id}}/supprimer" data-confirm="Supprimer la section « {{title}} »{{#unless empty}} et ses {{count}} vignette(s), photos comprises{{/unless}} ? Cette action est définitive.">
                   <button class="admin-button admin-button--danger admin-button--small" type="submit">Supprimer la section</button>
                 </form>
-              {{/if}}{{/if}}
+              {{/if}}
             </div>
           </section>
         </aside>

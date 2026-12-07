@@ -34,6 +34,8 @@ export const DEFAULT_ROWS: readonly number[] = [3];
 /** Vignette affichée, avec la taille de sa ligne. */
 export interface PlacedTeamMember extends TeamMember {
   readonly rowSize: number;
+  /** Sans parcours : nom et fonctions affichés sur la photo, voile bleu. */
+  readonly overlay: boolean;
 }
 
 /** Contenu fixe de la page (en-tête), plus l'équipe initiale. */

@@ -196,6 +196,25 @@ describe('Administration (e2e)', () => {
       expect(page.text).toContain('/public/images/team/hubert-duret.jpg');
     });
 
+    it('sans parcours : nom et fonctions sur la photo (voile bleu)', async () => {
+      const before = await agent.get('/equipe/').expect(200);
+      expect(before.text).not.toContain('team-card--overlay');
+
+      await post('/admin/equipe/hubert-duret')
+        .field('name', 'Hubert Duret')
+        .field('roles', 'Président')
+        .field('biography', '   ')
+        .field('groupId', 'associes')
+        .expect(303);
+      const page = await agent.get('/equipe/').expect(200);
+      expect(page.text).toContain('team-card team-card--overlay');
+      expect(page.text).toMatch(
+        /team-card__overlay-name">Hubert Duret<\/h3>\s*<p class="team-card__overlay-roles">\s*Président/,
+      );
+      const admin = await agent.get('/admin/equipe').expect(200);
+      expect(admin.text).toContain('admin-mini-card admin-mini-card--overlay');
+    });
+
     it('change l’ordre (boutons et glisser-déposer)', async () => {
       const before = await memberIds();
       await post(`/admin/equipe/${before[1]}/deplacer`)
@@ -216,38 +235,48 @@ describe('Administration (e2e)', () => {
     });
 
     it('règle le nombre de vignettes de chaque ligne', async () => {
-      await post('/admin/sections/associes/lignes')
-        .type('form')
-        .send('rows=1&rows=2')
-        .expect(303)
-        .expect('Location', '/admin/equipe?ok=lignes#section-associes');
       const sizes = async () => {
         const page = await agent.get('/equipe/').expect(200);
         return [...page.text.matchAll(/--row-size: (\d)/g)].map((m) =>
           Number(m[1]),
         );
       };
-      // 6 vignettes : 1, puis 2 par ligne pour les suivantes.
-      expect(await sizes()).toEqual([1, 2, 2, 2, 2, 2]);
+
+      // Formulaire sans JavaScript : valeurs des lignes + bouton − / +.
+      await post('/admin/sections/associes/lignes')
+        .type('form')
+        .send('rows=3&action=moins-0')
+        .expect(303)
+        .expect('Location', '/admin/equipe?ok=lignes#section-associes');
+      expect(await sizes()).toEqual([2, 2, 2, 2, 2, 2]);
 
       await post('/admin/sections/associes/lignes')
         .type('form')
-        .send('rows=1&rows=2&action=ajouter')
+        .send('rows=2&action=moins-0')
+        .expect(303);
+      // 1 sur la première ligne, puis 1 sur les suivantes.
+      expect(await sizes()).toEqual([1, 1, 1, 1, 1, 1]);
+
+      // + sur la deuxième ligne, qui reprenait jusque-là la première :
+      // 1 vignette, puis 2 par ligne.
+      await post('/admin/sections/associes/lignes')
+        .type('form')
+        .send('rows=1&action=plus-1')
         .expect(303);
       expect(await sizes()).toEqual([1, 2, 2, 2, 2, 2]);
 
+      // Éditeur JavaScript : liste complète en JSON, réponse 204.
       await post('/admin/sections/associes/lignes')
-        .type('form')
-        .send('rows=1&rows=2&rows=3&action=retirer-0')
-        .expect(303);
-      expect(await sizes()).toEqual([2, 2, 3, 3, 3, 3]);
+        .send({ rows: [1, 2, 3] })
+        .expect(204);
+      expect(await sizes()).toEqual([1, 2, 2, 3, 3, 3]);
 
       const { text } = await agent.get('/admin/equipe').expect(200);
-      expect(text).toContain('Ligne 2 et suivantes');
+      expect(text).toContain('value="plus-2"');
+      expect(text).toContain('admin-mini-card');
 
       await post('/admin/sections/associes/lignes')
-        .type('form')
-        .send('rows=12')
+        .send({ rows: [9] })
         .expect(400);
     });
 
@@ -255,6 +284,34 @@ describe('Administration (e2e)', () => {
       await post('/admin/equipe/leo-birien/supprimer').expect(303);
       const page = await agent.get('/equipe/').expect(200);
       expect(page.text).not.toContain('Léo Birien');
+    });
+
+    it('supprime une section avec ses vignettes et leurs photos', async () => {
+      await post('/admin/sections')
+        .type('form')
+        .send({ title: 'Ingénieurs' })
+        .expect(303);
+      const list = await agent.get('/admin/equipe').expect(200);
+      const id = /id="section-([a-f0-9-]{36})"/.exec(list.text)?.[1] as string;
+      await post('/admin/equipe/nouvelle')
+        .field('name', 'Marie Durand')
+        .field('groupId', id)
+        .attach('photo', TINY_PNG, {
+          filename: 'm.png',
+          contentType: 'image/png',
+        })
+        .expect(303);
+      const photo = /src="(\/uploads\/team\/[^"]+)"/.exec(
+        (await agent.get('/equipe/')).text,
+      )?.[1] as string;
+
+      await post(`/admin/sections/${id}/supprimer`).expect(303);
+      const page = await agent.get('/equipe/').expect(200);
+      expect(page.text).not.toContain('Marie Durand');
+      expect(page.text).toContain('Hubert Duret');
+      await agent.get(photo).expect(404);
+      // La dernière section ne peut pas être supprimée.
+      await post('/admin/sections/associes/supprimer').expect(400);
     });
 
     it('gère les sections', async () => {

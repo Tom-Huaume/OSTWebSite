@@ -55,6 +55,11 @@ describe('Site (e2e)', () => {
       expect(response.text).toContain('/public/scripts/project-maps.js');
       expect(response.text).toContain('/public/scripts/home-map.js');
       expect(response.text).not.toContain('maps.googleapis.com');
+      // Adresses versionnées : jamais d'ancienne version en cache.
+      expect(response.text).toMatch(
+        /\/public\/stylesheets\/main\.css\?v=[\w-]+"/,
+      );
+      expect(response.text).toMatch(/\/public\/scripts\/site\.js\?v=[\w-]+"/);
     });
 
     it('sert les fichiers statiques', async () => {

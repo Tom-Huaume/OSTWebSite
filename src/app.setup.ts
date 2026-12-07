@@ -1,5 +1,6 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as hbs from 'hbs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { APP_CONFIG, AppConfig } from './config/app.config';
 import { MEDIA_URL_PREFIX, legacyMediaFallback } from './shared/media';
@@ -16,6 +17,19 @@ const MEDIA_DIR = join(ROOT_DIR, 'medias');
 const STATIC_MAX_AGE = '7d';
 /** Les médias ne changent jamais à chemin constant. */
 const MEDIA_MAX_AGE = '30d';
+
+/**
+ * Version des scripts et feuilles de style, ajoutée à leurs adresses
+ * (?v=…) : un navigateur ne garde jamais l'ancienne version en cache après
+ * un déploiement ou un redémarrage. En production : le commit déployé.
+ */
+function assetVersion(): string {
+  const marker = join(ROOT_DIR, '.deploy-version');
+  const deployed = existsSync(marker)
+    ? readFileSync(marker, 'utf8').trim().slice(0, 12)
+    : '';
+  return /^[\w-]+$/.test(deployed) ? deployed : Date.now().toString(36);
+}
 
 function loadPartials(): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -51,6 +65,7 @@ export async function configureApp(app: NestExpressApplication): Promise<void> {
     maxAge: MEDIA_MAX_AGE,
   });
   app.setBaseViewsDir(VIEWS_DIR);
+  app.setLocal('assetVersion', assetVersion());
   app.setViewEngine('hbs');
   await loadPartials();
 }

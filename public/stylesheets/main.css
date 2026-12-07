@@ -1352,6 +1352,12 @@ a:focus-visible .btn--white {
   max-width: none;
 }
 
+/* Espace entre sections : le parcours affiché au survol (350 px) dépasse
+   la vignette et ne doit pas recouvrir le titre de la section suivante. */
+.page-content > .team-group + .team-group {
+  margin-top: 9rem;
+}
+
 .page-content .team-group__title {
   width: 75%;
   max-width: 1010px;
@@ -1450,6 +1456,53 @@ a:focus-visible .btn--white {
 .team-card:hover .team-card__biography,
 .team-card:focus-visible .team-card__biography {
   opacity: 1;
+}
+
+/* Vignette sans parcours : nom et fonctions sur la photo, voile bleu
+   (repris de la page Equipe d'origine). */
+.team-card--overlay .team-card__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 30px 35px;
+  background: rgb(0 134 203 / 60%);
+  color: var(--color-white);
+}
+
+/* Survol : voile noir en fondu sous le texte (site d'origine). */
+.team-card--overlay .team-card__photo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgb(0 0 0 / 50%);
+  opacity: 0;
+  transition: opacity 0.4s ease-in-out;
+}
+
+.team-card--overlay:hover .team-card__photo::before {
+  opacity: 1;
+}
+
+.team-card--overlay .team-card__overlay {
+  z-index: 2;
+}
+
+.page-content .team-card__overlay-name {
+  margin: 0 0 10px;
+  color: var(--color-white);
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.page-content .team-card__overlay-roles {
+  margin: 0;
+  color: var(--color-white);
+  font-size: 16px;
+  line-height: 1.6;
 }
 
 @media (min-width: 576px) {

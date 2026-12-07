@@ -104,6 +104,34 @@ export function rowSizeAt(rows: readonly number[], index: number): number {
   return rows[Math.min(index, rows.length - 1)];
 }
 
+/**
+ * Garde une valeur par ligne affichée (au moins une) : une valeur au-delà
+ * des lignes utilisées ne servirait à rien et prêterait à confusion.
+ */
+export function fitRows(rows: readonly number[], count: number): number[] {
+  const used = Math.max(1, splitIntoRows(Array(count).fill(0), rows).length);
+  return rows.slice(0, used);
+}
+
+/**
+ * Ajoute ou retire une vignette à la ligne n (0 = première), y compris une
+ * ligne qui reprenait jusque-là la valeur de la précédente.
+ */
+export function adjustRow(
+  rows: readonly number[],
+  count: number,
+  index: number,
+  delta: number,
+): number[] {
+  const next = [...rows];
+  while (next.length <= index) next.push(next[next.length - 1]);
+  next[index] = Math.min(
+    TEAM_ROWS.maxSize,
+    Math.max(TEAM_ROWS.minSize, next[index] + delta),
+  );
+  return fitRows(next, count);
+}
+
 /** Répartit les vignettes en lignes selon la disposition. */
 export function splitIntoRows<T>(
   items: readonly T[],
@@ -303,12 +331,9 @@ export function renameGroup(
   );
 }
 
-/** Supprime une section vide (jamais la dernière). */
+/** Supprime une section et ses vignettes (jamais la dernière section). */
 export function removeGroup(data: TeamData, groupId: string): TeamData {
-  const group = requireGroup(data, groupId);
-  if (group.members.length > 0) {
-    throw new TeamDataError('la section contient encore des vignettes');
-  }
+  requireGroup(data, groupId);
   if (data.groups.length === 1) {
     throw new TeamDataError('il faut garder au moins une section');
   }

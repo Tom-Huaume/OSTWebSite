@@ -10,13 +10,13 @@
     <meta name="theme-color" content="#163d76" />
     <link rel="preconnect" href="https://use.typekit.net" crossorigin />
     <link rel="stylesheet" href="https://use.typekit.net/{{site.typekitKitId}}.css" />
-    <link rel="stylesheet" href="/public/stylesheets/main.css" />
+    <link rel="stylesheet" href="/public/stylesheets/main.css?v={{assetVersion}}" />
     <link rel="icon" type="image/png" href="/public/images/favicon/favicon.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/public/images/favicon/favicon-48.png" />
     <link rel="apple-touch-icon" sizes="144x144" href="/public/images/favicon/favicon-144.png" />
     {{!-- Scripts différés : exécutés dans l'ordre, après l'analyse de la page.
           Les scripts propres à une page sont placés à la fin de sa vue. --}}
-    <script src="/public/scripts/site.js" defer></script>
+    <script src="/public/scripts/site.js?v={{assetVersion}}" defer></script>
     {{#if map}}
       {{!-- Cartes : MapLibre GL (CDN, version figée et contrôlée par SRI) +
             fonds OpenFreeMap. Voir docs/ARCHITECTURE.md (D6). --}}
@@ -32,7 +32,7 @@
         crossorigin="anonymous"
         defer
       ></script>
-      <script src="/public/scripts/project-maps.js" defer></script>
+      <script src="/public/scripts/project-maps.js?v={{assetVersion}}" defer></script>
     {{/if}}
   </head>
   <body>

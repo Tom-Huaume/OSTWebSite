@@ -9,8 +9,8 @@
       document.documentElement.classList.add('js');
     </script>
     <link rel="icon" type="image/png" href="/public/images/favicon/favicon.png" />
-    <link rel="stylesheet" href="/public/stylesheets/admin.css" />
-    <script src="/public/scripts/admin.js" defer></script>
+    <link rel="stylesheet" href="/public/stylesheets/admin.css?v={{assetVersion}}" />
+    <script src="/public/scripts/admin.js?v={{assetVersion}}" defer></script>
   </head>
   <body class="admin{{#unless loggedIn}} admin--guest{{/unless}}">
     {{#if loggedIn}}
@@ -23,10 +23,6 @@
             <span class="admin-avatar admin-avatar--initials" aria-hidden="true">OS</span>
             <p>Bonjour !<br /><span>Administration du site</span></p>
           </div>
-          <p class="admin-sidebar__clock" data-clock>
-            <span class="admin-sidebar__time" data-clock-time></span>
-            <span class="admin-sidebar__date" data-clock-date></span>
-          </p>
           <nav class="admin-sidebar__nav" aria-label="Administration">
             <p class="admin-sidebar__heading">Contenu</p>
             <a class="admin-nav-link{{#if nav.team}} is-active{{/if}}" href="/admin/equipe" {{#if nav.team}}aria-current="page"{{/if}}>
@@ -47,7 +43,7 @@
           </nav>
         </aside>
         <main class="admin-main" id="contenu">
-          {{#if notice}}<p class="admin-toast admin-toast--success" role="status" data-toast>{{notice}}</p>{{/if}}
+          {{#if notice}}<p class="admin-toast admin-toast--success" role="status">{{notice}}</p>{{/if}}
           {{#if error}}<p class="admin-toast admin-toast--error" role="alert">{{error}}</p>{{/if}}
           {{{body}}}
         </main>

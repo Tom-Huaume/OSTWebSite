@@ -147,28 +147,6 @@ h3 {
   font-weight: 400;
 }
 
-.admin-sidebar__clock {
-  display: grid;
-  margin: 0;
-}
-
-.admin-sidebar__time {
-  color: var(--admin-navy);
-  font-size: 1.9rem;
-  font-weight: 300;
-  line-height: 1.1;
-}
-
-.admin-sidebar__date {
-  color: var(--admin-text);
-  font-size: 0.95rem;
-}
-
-.admin-sidebar__clock:empty,
-.admin-sidebar__time:empty + .admin-sidebar__date:empty {
-  display: none;
-}
-
 .admin-sidebar__nav {
   display: grid;
   gap: 0.15rem;
@@ -301,6 +279,37 @@ h3 {
 
 .admin-toast.is-hidden {
   opacity: 0;
+  transform: translateY(-0.5rem);
+}
+
+/* Pile de notifications flottantes (créée par admin.js). */
+.admin-toasts {
+  position: fixed;
+  z-index: 100;
+  top: 1.25rem;
+  right: 1.25rem;
+  display: grid;
+  gap: 0.6rem;
+  width: min(420px, calc(100vw - 2.5rem));
+  pointer-events: none;
+}
+
+.admin-toasts .admin-toast {
+  margin: 0;
+  box-shadow: 0 12px 32px rgb(29 43 79 / 18%);
+  cursor: pointer;
+  pointer-events: auto;
+  animation: admin-toast-in 0.25s ease-out;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+@keyframes admin-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
 }
 
 .admin-errors {
@@ -618,7 +627,7 @@ textarea {
 
 @media (min-width: 1200px) {
   .admin-tabpanel__grid {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     align-items: start;
   }
 }
@@ -819,6 +828,7 @@ textarea {
 .admin-aside {
   display: grid;
   gap: 1rem;
+  min-width: 0;
 }
 
 .admin-aside__block {
@@ -843,76 +853,147 @@ textarea {
   margin: 0;
 }
 
-.admin-layout__rows {
-  display: grid;
-  gap: 0.5rem;
-  margin: 0 0 0.75rem;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-layout__row {
-  display: grid;
-  grid-template-columns: 1fr 8.5rem 30px;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-
-.admin-layout__row select {
-  padding: 0.4rem 0.5rem;
-  font-size: 0.875rem;
-}
-
-.admin-preview {
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border-radius: 8px;
-  background: #fff;
-}
-
-.admin-preview__row {
-  display: grid;
-  grid-template-columns: 1.8rem 1fr;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.admin-preview__label {
-  color: var(--admin-muted);
-  font-size: 0.75rem;
-}
-
-.admin-preview__cells {
-  display: flex;
-  /* Comme sur le site : une ligne incomplète est centrée. */
-  justify-content: center;
-  gap: 0.3rem;
-}
-
-.admin-preview__cell {
-  flex: 0 0 calc((100% - (var(--size) - 1) * 0.3rem) / var(--size));
-  overflow: hidden;
-  padding: 0.35rem 0.3rem;
-  border-radius: 5px;
-  background: linear-gradient(135deg, #0086cb, #1d5fa0);
-  color: #fff;
-  font-size: 0.72rem;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .admin-inline-form {
   display: flex;
   gap: 0.5rem;
   margin-bottom: 0.75rem !important;
 }
 
+/* min-width: 0 : le champ se resserre au lieu de faire déborder le bloc. */
 .admin-inline-form input {
+  flex: 1;
+  min-width: 0;
   padding: 0.45rem 0.65rem;
+}
+
+/* ---------- Disposition : une ligne = un réglage − / + ---------- */
+.admin-hint--top {
+  margin: -0.5rem 0 1rem;
+}
+
+.admin-lines {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-line {
+  padding: 0.75rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.admin-line__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.admin-line__name {
+  color: var(--admin-navy);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-stepper {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--admin-border);
+  border-radius: 999px;
+  background: var(--admin-row);
+}
+
+.admin-stepper button {
+  width: 30px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-primary);
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-stepper button:hover:not(:disabled) {
+  background: #e3f1fa;
+}
+
+.admin-stepper button:disabled {
+  color: #c3cad6;
+  cursor: default;
+}
+
+.admin-stepper output {
+  min-width: 6.2em;
+  color: var(--admin-navy);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Miniatures : la ligne telle qu'elle apparaîtra sur la page. */
+.admin-line__cards {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.admin-mini-card {
+  display: grid;
+  flex: 0 0 calc((100% - (var(--size) - 1) * 0.4rem) / var(--size));
+  /* Comme sur le site : une vignette seule reste à taille de vignette. */
+  max-width: 34%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--admin-border),
+    0 2px 6px rgb(29 43 79 / 8%);
+}
+
+.admin-mini-card img {
+  width: 100%;
+  aspect-ratio: 327 / 271;
+  object-fit: cover;
+}
+
+.admin-mini-card span {
+  overflow: hidden;
+  padding: 0.25rem 0.35rem;
+  color: var(--admin-navy);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Vignette sans parcours : voile bleu, comme sur la page. */
+.admin-mini-card--overlay {
+  position: relative;
+}
+
+.admin-mini-card--overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 327 / 271;
+  background: rgb(0 134 203 / 60%);
+}
+
+.admin-line__empty {
+  padding: 0.5rem;
+  color: var(--admin-muted);
+  font-size: 0.8rem;
+  font-style: italic;
 }
 
 /* ---------- Formulaire d'une vignette ---------- */
@@ -934,7 +1015,7 @@ textarea {
   gap: 0.6rem;
 }
 
-.admin-dropzone {
+.admin-crop {
   position: relative;
   display: grid;
   place-items: center;
@@ -945,24 +1026,35 @@ textarea {
   background: var(--admin-row);
   color: var(--admin-muted);
   text-align: center;
-  cursor: pointer;
+  touch-action: none;
+  user-select: none;
   transition:
     border-color 0.15s,
     background 0.15s;
 }
 
-.admin-dropzone:hover,
-.admin-dropzone.is-over {
+.admin-crop.is-ready {
+  border-style: solid;
+  background: #1d2b4f;
+  cursor: grab;
+}
+
+.admin-crop.is-dragging {
+  cursor: grabbing;
+}
+
+.admin-crop.is-over {
   border-color: var(--admin-primary);
   background: #eaf4fb;
 }
 
-.admin-dropzone:focus-within {
+.admin-crop:focus-visible {
   outline: 3px solid rgb(0 134 203 / 35%);
   outline-offset: 2px;
 }
 
-.admin-dropzone img {
+/* Sans JavaScript : photo simplement recadrée au centre. */
+.admin-crop__image {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -970,32 +1062,89 @@ textarea {
   object-fit: cover;
 }
 
-.admin-dropzone__empty {
+/* Avec le recadrage : taille et position calculées par admin.js. */
+.admin-crop.is-ready .admin-crop__image {
+  inset: 0 auto auto 0;
+  max-width: none;
+  height: auto;
+  object-fit: initial;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* Repères des tiers, visibles pendant le cadrage. */
+.admin-crop__grid {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(33.33% - 0.5px),
+      rgb(255 255 255 / 55%) 0 calc(33.33% + 0.5px),
+      transparent 0 calc(66.66% - 0.5px),
+      rgb(255 255 255 / 55%) 0 calc(66.66% + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(33.33% - 0.5px),
+      rgb(255 255 255 / 55%) 0 calc(33.33% + 0.5px),
+      transparent 0 calc(66.66% - 0.5px),
+      rgb(255 255 255 / 55%) 0 calc(66.66% + 0.5px),
+      transparent 0
+    );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.admin-crop.is-ready:hover .admin-crop__grid,
+.admin-crop.is-dragging .admin-crop__grid,
+.admin-crop.is-ready:focus-visible .admin-crop__grid {
+  opacity: 1;
+}
+
+.admin-crop__empty {
+  position: absolute;
+  inset: 0;
   display: grid;
+  place-content: center;
   justify-items: center;
   gap: 0.5rem;
   font-size: 0.9rem;
+  cursor: pointer;
 }
 
-.admin-dropzone__empty svg {
+.admin-crop__empty:hover {
+  background: #eaf4fb;
+  color: var(--admin-primary);
+}
+
+.admin-crop__empty svg {
   width: 36px;
   height: 36px;
 }
 
-.admin-dropzone__change {
-  position: absolute;
-  bottom: 0.75rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  background: rgb(29 43 79 / 75%);
-  color: #fff;
-  font-size: 0.8rem;
-  opacity: 0;
-  transition: opacity 0.15s;
+.admin-crop__tools {
+  display: grid;
+  gap: 0.4rem;
 }
 
-.admin-dropzone:hover .admin-dropzone__change {
-  opacity: 1;
+.admin-crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--admin-muted);
+}
+
+.admin-crop__zoom input {
+  flex: 1;
+  accent-color: var(--admin-primary);
+}
+
+.admin-member-form__photo:focus-within .admin-crop:has(+ input:focus-visible) {
+  outline: 3px solid rgb(0 134 203 / 35%);
+  outline-offset: 2px;
 }
 
 .admin-form-footer {
@@ -1125,4 +1274,83 @@ textarea {
   * {
     transition: none !important;
   }
+}
+
+/* ---------- Fenêtre de confirmation ---------- */
+.admin-confirm {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgb(29 43 79 / 30%);
+  color: var(--admin-text);
+}
+
+.admin-confirm::backdrop {
+  background: rgb(29 43 79 / 45%);
+  backdrop-filter: blur(3px);
+}
+
+.admin-confirm[open] {
+  animation: admin-confirm-in 0.2s ease-out;
+}
+
+@keyframes admin-confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.admin-confirm__body {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 2rem 1.75rem 1.5rem;
+  text-align: center;
+}
+
+.admin-confirm__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.4rem;
+  border-radius: 50%;
+  background: #fdeaea;
+  color: var(--admin-danger);
+}
+
+.admin-confirm__icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.admin-confirm__title {
+  font-size: 1.2rem;
+}
+
+.admin-confirm__message {
+  margin: 0 0 1rem;
+  color: var(--admin-muted);
+}
+
+.admin-confirm__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.admin-button--danger-solid {
+  border-color: var(--admin-danger);
+  background: var(--admin-danger);
+  color: #fff;
+}
+
+.admin-button--danger-solid:hover {
+  border-color: #b53434;
+  background: #b53434;
+  color: #fff;
 }

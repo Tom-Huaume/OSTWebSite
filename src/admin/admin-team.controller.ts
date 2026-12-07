@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
   UploadedFile,
   UseFilters,
@@ -15,7 +16,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { SITE_ROUTES } from '../site/site-routes';
 import {
   LIMITS,
@@ -30,6 +31,8 @@ import {
   removeMember,
   renameGroup,
   reorderGroup,
+  adjustRow,
+  fitRows,
   setGroupRows,
   splitIntoRows,
   updateMember,
@@ -40,13 +43,7 @@ import {
   TeamPhotos,
 } from '../team/team-photos';
 import { TeamStore } from '../team/team.store';
-import {
-  DEFAULT_ROWS,
-  TEAM_ROWS,
-  TeamData,
-  TeamGroup,
-  TeamMember,
-} from '../team/team.types';
+import { TEAM_ROWS, TeamData, TeamGroup, TeamMember } from '../team/team.types';
 import {
   ADMIN_ROUTES,
   AdminLoginRequiredFilter,
@@ -256,7 +253,13 @@ export class AdminTeamController {
   ): Promise<void> {
     const found = findMember(await this.store.get(), id);
     if (!found) throw new NotFoundException();
-    await this.apply(response, (data) => removeMember(data, id), 'supprime');
+    // Retour sur l'onglet de la section de la vignette supprimée.
+    await this.apply(
+      response,
+      (data) => removeMember(data, id),
+      'supprime',
+      `#section-${found.group.id}`,
+    );
     await this.photos.remove(found.member.photo.src);
   }
 
@@ -330,22 +333,28 @@ export class AdminTeamController {
   async saveRows(
     @Param('id') id: string,
     @Body() body: unknown,
+    @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
     const raw = (body as Record<string, unknown> | null)?.rows;
-    const rows = (Array.isArray(raw) ? raw : [raw]).map(Number);
-    const action = text(body, 'action');
-    if (action === 'ajouter') {
-      rows.push(rows.at(-1) ?? DEFAULT_ROWS[0]);
-    } else if (action.startsWith('retirer-')) {
-      rows.splice(Number(action.slice('retirer-'.length)), 1);
+    const posted = (Array.isArray(raw) ? raw : [raw]).map(Number);
+    // Boutons − / + d'une ligne (sans JavaScript) : « moins-2 », « plus-0 »…
+    const step = /^(plus|moins)-(\d+)$/.exec(text(body, 'action'));
+    const edit = (data: TeamData) => {
+      const group = data.groups.find((item) => item.id === id);
+      const count = group ? group.members.length : 0;
+      const rows = step
+        ? adjustRow(posted, count, Number(step[2]), step[1] === 'plus' ? 1 : -1)
+        : fitRows(posted, count);
+      return setGroupRows(data, id, rows);
+    };
+    // Éditeur en JavaScript : enregistrement en arrière-plan, sans recharger.
+    if (request.is('application/json')) {
+      await this.store.update(edit);
+      response.status(HttpStatus.NO_CONTENT).end();
+      return;
     }
-    await this.apply(
-      response,
-      (data) => setGroupRows(data, id, rows),
-      'lignes',
-      `#section-${id}`,
-    );
+    await this.apply(response, edit, 'lignes', `#section-${id}`);
   }
 
   @Post('sections/:id/supprimer')
@@ -353,7 +362,16 @@ export class AdminTeamController {
     @Param('id') id: string,
     @Res() response: Response,
   ): Promise<void> {
+    const group = (await this.store.get()).groups.find(
+      (item) => item.id === id,
+    );
+    // Vignettes supprimées avec la section, puis leurs photos importées.
     await this.apply(response, (data) => removeGroup(data, id), 'section');
+    if (response.statusCode < 400 && group) {
+      await Promise.all(
+        group.members.map((member) => this.photos.remove(member.photo.src)),
+      );
+    }
   }
 
   /* ---------- Outils ---------- */
@@ -426,6 +444,7 @@ export class AdminTeamController {
             members: group.members.map((member, index) => ({
               ...member,
               row: rowOf[index],
+              overlay: member.biography.trim() === '',
               first: index === 0,
               last: index === group.members.length - 1,
             })),
@@ -440,37 +459,27 @@ export class AdminTeamController {
     return `${count} vignette${count > 1 ? 's' : ''}`;
   }
 
-  /** Éditeur de disposition (une liste déroulante par ligne) et aperçu. */
+  /** Éditeur de disposition : une ligne affichée = un réglage − / +. */
   private layoutView(group: TeamGroup) {
-    const sizes = Array.from(
-      { length: TEAM_ROWS.maxSize - TEAM_ROWS.minSize + 1 },
-      (_, index) => TEAM_ROWS.minSize + index,
-    );
+    const lines = splitIntoRows(group.members, group.rows);
+    const shown =
+      lines.length > 0 ? lines : [{ size: group.rows[0], items: [] }];
     return {
-      rows: group.rows.map((size, index) => {
-        const last = index === group.rows.length - 1;
-        return {
-          index,
-          inputId: `ligne-${group.id}-${index}`,
-          label:
-            last && index > 0
-              ? `Ligne ${index + 1} et suivantes`
-              : last
-                ? 'Toutes les lignes'
-                : `Ligne ${index + 1}`,
-          options: sizes.map((value) => ({
-            value,
-            plural: value > 1,
-            selected: value === size,
-          })),
-          removable: group.rows.length > 1,
-        };
-      }),
-      canAddRow: group.rows.length < TEAM_ROWS.maxRows,
-      preview: splitIntoRows(group.members, group.rows).map((row, index) => ({
+      // Une valeur par ligne affichée : renvoyée telle quelle à l'enregistrement.
+      rows: fitRows(group.rows, group.members.length),
+      max: TEAM_ROWS.maxSize,
+      lines: shown.map((line, index) => ({
+        index,
         number: index + 1,
-        size: row.size,
-        names: row.items.map((member) => member.name),
+        size: line.size,
+        label: `${line.size} vignette${line.size > 1 ? 's' : ''}`,
+        canRemove: line.size > TEAM_ROWS.minSize,
+        canAdd: line.size < TEAM_ROWS.maxSize,
+        members: line.items.map((member) => ({
+          name: member.name,
+          photo: member.photo.src,
+          overlay: member.biography.trim() === '',
+        })),
       })),
     };
   }
