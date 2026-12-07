@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{{pageTitle}} - Administration Ouest Structures</title>
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
+    <link rel="icon" type="image/png" href="/public/images/favicon/favicon.png" />
+    <link rel="stylesheet" href="/public/stylesheets/admin.css" />
+    <script src="/public/scripts/admin.js" defer></script>
+  </head>
+  <body class="admin{{#unless loggedIn}} admin--guest{{/unless}}">
+    {{#if loggedIn}}
+      <div class="admin-shell">
+        <aside class="admin-sidebar">
+          <a class="admin-sidebar__brand" href="/admin/">
+            <img src="/public/images/logo.png" alt="Ouest Structures" width="150" height="53" />
+          </a>
+          <div class="admin-sidebar__hello">
+            <span class="admin-avatar admin-avatar--initials" aria-hidden="true">OS</span>
+            <p>Bonjour !<br /><span>Administration du site</span></p>
+          </div>
+          <p class="admin-sidebar__clock" data-clock>
+            <span class="admin-sidebar__time" data-clock-time></span>
+            <span class="admin-sidebar__date" data-clock-date></span>
+          </p>
+          <nav class="admin-sidebar__nav" aria-label="Administration">
+            <p class="admin-sidebar__heading">Contenu</p>
+            <a class="admin-nav-link{{#if nav.team}} is-active{{/if}}" href="/admin/equipe" {{#if nav.team}}aria-current="page"{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#users"></use></svg>Équipe
+            </a>
+            <p class="admin-sidebar__heading">Compte</p>
+            <a class="admin-nav-link{{#if nav.password}} is-active{{/if}}" href="/admin/mot-de-passe" {{#if nav.password}}aria-current="page"{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#key"></use></svg>Mot de passe
+            </a>
+            <a class="admin-nav-link" href="/" target="_blank" rel="noopener">
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>Voir le site
+            </a>
+            <form method="post" action="/admin/deconnexion">
+              <button class="admin-nav-link" type="submit">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#logout"></use></svg>Se déconnecter
+              </button>
+            </form>
+          </nav>
+        </aside>
+        <main class="admin-main" id="contenu">
+          {{#if notice}}<p class="admin-toast admin-toast--success" role="status" data-toast>{{notice}}</p>{{/if}}
+          {{#if error}}<p class="admin-toast admin-toast--error" role="alert">{{error}}</p>{{/if}}
+          {{{body}}}
+        </main>
+      </div>
+    {{else}}
+      <main class="admin-auth" id="contenu">
+        <section class="admin-auth__intro">
+          <img src="/public/images/logo-white.png" alt="Ouest Structures" width="80" height="120" />
+          <h1>Administration du site</h1>
+          <p>Gérez les contenus de www.ouest-structures.com : équipe, photos et disposition.</p>
+          <p class="admin-auth__security">
+            <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#shield"></use></svg>
+            Accès protégé par mot de passe et vérification par e-mail.
+          </p>
+        </section>
+        <section class="admin-auth__panel">
+          {{#if notice}}<p class="admin-toast admin-toast--success" role="status">{{notice}}</p>{{/if}}
+          {{#if error}}<p class="admin-toast admin-toast--error" role="alert">{{error}}</p>{{/if}}
+          {{{body}}}
+        </section>
+      </main>
+    {{/if}}
+  </body>
+</html>

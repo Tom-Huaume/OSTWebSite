@@ -1,6 +1,8 @@
 import { Image, LayoutViewModel } from '../site/site.types';
 
 export interface TeamMember {
+  /** Identifiant stable (URL d'édition), sans signification. */
+  readonly id: string;
   readonly name: string;
   readonly photo: Image;
   /** Parcours, affiché au survol de la photo. */
@@ -10,15 +12,37 @@ export interface TeamMember {
 }
 
 export interface TeamGroup {
+  readonly id: string;
   readonly title: string;
+  /**
+   * Vignettes par ligne, ligne par ligne (grand écran) : [1, 2, 3] = une
+   * vignette, puis deux, puis trois pour toutes les lignes suivantes.
+   */
+  readonly rows: readonly number[];
   readonly members: readonly TeamMember[];
 }
 
+/** Partie de la page modifiable depuis l'administration. */
+export interface TeamData {
+  readonly groups: readonly TeamGroup[];
+}
+
+/** Bornes de la disposition : vignettes par ligne, lignes paramétrables. */
+export const TEAM_ROWS = { minSize: 1, maxSize: 6, maxRows: 12 } as const;
+export const DEFAULT_ROWS: readonly number[] = [3];
+
+/** Vignette affichée, avec la taille de sa ligne. */
+export interface PlacedTeamMember extends TeamMember {
+  readonly rowSize: number;
+}
+
+/** Contenu fixe de la page (en-tête), plus l'équipe initiale. */
 export interface TeamContent {
   readonly title: string;
   readonly intro: string;
   readonly heroImageSrc: string;
-  readonly groups: readonly TeamGroup[];
+  /** Équipe de départ, copiée dans le stockage au premier lancement. */
+  readonly initialTeam: TeamData;
 }
 
 export interface TeamPageViewModel {
@@ -29,5 +53,8 @@ export interface TeamPageViewModel {
     readonly intro: string;
     readonly imageSrc: string;
   };
-  readonly groups: readonly TeamGroup[];
+  readonly groups: readonly {
+    readonly title: string;
+    readonly members: readonly PlacedTeamMember[];
+  }[];
 }

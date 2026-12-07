@@ -6,7 +6,7 @@
       <h2 id="equipe-groupe-{{@index}}" class="team-group__title">{{title}}</h2>
       <ul class="team-grid">
         {{#each members}}
-          <li class="team-grid__item">
+          <li class="team-grid__item" style="--row-size: {{rowSize}}">
             <article class="team-card" tabindex="0" aria-labelledby="membre-{{@../index}}-{{@index}}">
               <div class="team-card__photo">
                 <img src="{{photo.src}}" width="{{photo.width}}" height="{{photo.height}}" alt="" loading="lazy" decoding="async" />

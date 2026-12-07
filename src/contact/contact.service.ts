@@ -15,7 +15,7 @@ import {
   FailedOutcome,
   SubmissionOutcome,
 } from './contact.types';
-import { MAILER, Mailer, MailerUnavailableError } from './mailer';
+import { MAILER, Mailer, MailerUnavailableError } from '../mail/mailer';
 import { SubmissionRateLimiter } from './submission-rate-limiter';
 
 export const CONTACT_RATE_LIMITER = Symbol('CONTACT_RATE_LIMITER');

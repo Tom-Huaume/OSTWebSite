@@ -178,6 +178,32 @@ manquantes dans `medias/` (dossier hors Git, jamais touché par le déploiement)
 s'affichent avant la fin de la synchronisation et en développement. Avant d'arrêter le
 WordPress, vérifier dans les journaux que la synchronisation se termine sans échec.
 
+### D20 — Administration de l'équipe (/admin/)
+Back office minimal, dans la même application (pas de CMS ni de base de données) :
+- **Données** : `<STORAGE_DIR>/team.json` (sections, disposition, vignettes) et
+  `<STORAGE_DIR>/uploads/team/` (photos importées, servies sous `/uploads/`). `STORAGE_DIR`
+  vaut `storage/` à la racine du site : hors Git et jamais touché par le déploiement. Au premier
+  lancement, l'équipe d'origine (`team.content.ts`) sert de contenu initial. Écritures atomiques
+  et sérialisées ; fichier validé à chaque lecture et écriture (`team-data.ts`).
+- **Mot de passe** unique, stocké en empreinte scrypt dans `<STORAGE_DIR>/admin.json`, avec une
+  clé aléatoire propre au serveur. Il ne se définit et ne se change qu'avec un code à 8 chiffres
+  envoyé à `ADMIN_EMAIL` (dev@ouest-structures.com par défaut) : valable 15 min, 5 essais, à usage
+  unique, stocké en HMAC. Un changement ferme toutes les sessions.
+- **Session** : cookie signé HMAC, `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, limité à
+  `/admin`, 8 h. **CSRF** : toute requête qui modifie doit porter l'origine du site (`Origin`
+  ou `Referer`). Limites : 5 connexions et 3 demandes de code par IP et par 15 min.
+- **Photos** : 5 Mo max, format vérifié sur le contenu (JPEG, PNG, WebP), nom aléatoire ;
+  l'ancienne photo importée est supprimée quand elle est remplacée.
+- **Interface** : gabarit dédié (`views/admin/layout.hbs`, `noindex`), tout fonctionne sans
+  JavaScript (boutons ↑ ↓, « Enregistrer ») ; avec JavaScript : glisser-déposer, réglage
+  enregistré immédiatement, aperçu de la photo, confirmation avant suppression.
+- **Disposition par section, ligne par ligne** : `rows: [1, 2, 3]` = 1 vignette sur la
+  première ligne, 2 sur la deuxième, 3 sur toutes les suivantes (la dernière valeur se répète ;
+  1 à 6 vignettes, 12 lignes paramétrées au plus). Le serveur répartit les vignettes et pose
+  `--row-size` sur chacune ; une ligne incomplète est centrée. 2 au plus sur tablette, 1 sur
+  téléphone, 3 au plus entre 992 et 1199 px. L'ancien réglage global (`columns`) est repris
+  automatiquement à la lecture.
+
 ## Écarts connus avec le site d'origine
 
 - Recrutement : l'adresse e-mail n'est plus masquée par du JavaScript (ROT13) ; les adresses

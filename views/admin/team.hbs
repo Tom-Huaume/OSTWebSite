@@ -1,0 +1,166 @@
+<header class="admin-topbar">
+  <div>
+    <h1>Équipe</h1>
+    <p class="admin-muted">
+      {{totalLabel}} sur la page
+      <a href="{{publicUrl}}" target="_blank" rel="noopener">Equipe <svg class="admin-icon-inline" aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg></a>
+    </p>
+  </div>
+</header>
+
+<div class="admin-panel">
+  <div class="admin-toolbar">
+    <label class="admin-search">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#search"></use></svg>
+      <span class="visually-hidden">Rechercher une personne</span>
+      <input type="search" placeholder="Rechercher par nom ou fonction" data-member-search />
+    </label>
+    <div class="admin-toolbar__actions">
+      <details class="admin-popover">
+        <summary class="admin-button admin-button--light">
+          <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#folder"></use></svg>Nouvelle section
+        </summary>
+        <form method="post" action="/admin/sections" class="admin-popover__body">
+          <label class="admin-field">
+            <span class="admin-field__label">Titre de la section</span>
+            <input type="text" name="title" maxlength="80" placeholder="Ex. Ingénieurs" required />
+          </label>
+          <button class="admin-button admin-button--primary" type="submit">Ajouter la section</button>
+        </form>
+      </details>
+      <a class="admin-button admin-button--primary" href="{{routes.team}}/nouvelle">
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Ajouter une vignette
+      </a>
+    </div>
+  </div>
+
+  <nav class="admin-tabs" aria-label="Sections" data-tabs>
+    {{#each groups}}
+      <a class="admin-tab" href="#section-{{id}}" data-tab="section-{{id}}">{{title}} <span class="admin-tab__count">{{count}}</span></a>
+    {{/each}}
+  </nav>
+
+  {{#each groups}}
+    <section class="admin-tabpanel" id="section-{{id}}" aria-labelledby="titre-section-{{id}}" data-tabpanel>
+      <h2 class="visually-hidden" id="titre-section-{{id}}">{{title}}</h2>
+      <div class="admin-tabpanel__grid">
+        <div class="admin-list">
+          <div class="admin-list__head" aria-hidden="true">
+            <span></span><span>Personne</span><span>Sur le site</span><span>Actions</span>
+          </div>
+          {{#if empty}}
+            <div class="admin-empty">
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#users"></use></svg>
+              <p>Aucune vignette dans cette section : elle n'est pas affichée sur le site.</p>
+              <a class="admin-button admin-button--light" href="{{../routes.team}}/nouvelle?section={{id}}">Ajouter une vignette ici</a>
+            </div>
+          {{else}}
+            <ol class="admin-members" data-sortable data-section="{{id}}" data-rows="{{#each rows}}{{this}}{{#unless @last}},{{/unless}}{{/each}}">
+              {{#each members}}
+                <li class="admin-member" id="vignette-{{id}}" data-id="{{id}}" data-search-text="{{name}} {{#each roles}}{{this}} {{/each}}">
+                  <span class="admin-member__grip" title="Glisser pour déplacer" aria-hidden="true">
+                    <svg><use href="/public/images/admin-icons.svg#grip"></use></svg>
+                  </span>
+                  <div class="admin-member__who">
+                    <img class="admin-avatar" src="{{photo.src}}" alt="" width="48" height="48" loading="lazy" />
+                    <div class="admin-member__text">
+                      <a class="admin-member__name" href="{{../../routes.team}}/{{id}}">{{name}}</a>
+                      <span class="admin-member__roles">{{#each roles}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</span>
+                    </div>
+                  </div>
+                  <span class="admin-status admin-status--row-{{row}}" data-row-badge>Ligne {{row}}</span>
+                  <div class="admin-member__actions">
+                    <form method="post" action="{{../../routes.team}}/{{id}}/deplacer">
+                      <input type="hidden" name="sens" value="avant" />
+                      <button class="admin-icon-button" type="submit" title="Monter" aria-label="Monter {{name}}" {{#if first}}disabled{{/if}} data-move="-1">
+                        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#up"></use></svg>
+                      </button>
+                    </form>
+                    <form method="post" action="{{../../routes.team}}/{{id}}/deplacer">
+                      <input type="hidden" name="sens" value="apres" />
+                      <button class="admin-icon-button" type="submit" title="Descendre" aria-label="Descendre {{name}}" {{#if last}}disabled{{/if}} data-move="1">
+                        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#down"></use></svg>
+                      </button>
+                    </form>
+                    <a class="admin-icon-button" href="{{../../routes.team}}/{{id}}" title="Modifier" aria-label="Modifier {{name}}">
+                      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#edit"></use></svg>
+                    </a>
+                    <form method="post" action="{{../../routes.team}}/{{id}}/supprimer" data-confirm="Supprimer la vignette de {{name}} ? Cette action est définitive.">
+                      <button class="admin-icon-button admin-icon-button--danger" type="submit" title="Supprimer" aria-label="Supprimer {{name}}">
+                        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#trash"></use></svg>
+                      </button>
+                    </form>
+                  </div>
+                </li>
+              {{/each}}
+            </ol>
+            <p class="admin-no-result" hidden data-no-result>Aucune personne ne correspond à la recherche.</p>
+          {{/if}}
+        </div>
+
+        <aside class="admin-aside">
+          <section class="admin-aside__block" aria-labelledby="disposition-{{id}}">
+            <h3 id="disposition-{{id}}"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#layout"></use></svg>Disposition</h3>
+            <form method="post" action="/admin/sections/{{id}}/lignes" data-autosubmit>
+              <ol class="admin-layout__rows">
+                {{#each layout.rows}}
+                  <li class="admin-layout__row">
+                    <label for="{{inputId}}">{{label}}</label>
+                    <select id="{{inputId}}" name="rows">
+                      {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{value}} vignette{{#if plural}}s{{/if}}</option>{{/each}}
+                    </select>
+                    {{#if removable}}
+                      <button class="admin-icon-button admin-icon-button--small" type="submit" name="action" value="retirer-{{index}}" title="Retirer cette ligne" aria-label="Retirer : {{label}}">
+                        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#close"></use></svg>
+                      </button>
+                    {{/if}}
+                  </li>
+                {{/each}}
+              </ol>
+              <div class="admin-actions">
+                {{#if layout.canAddRow}}
+                  <button class="admin-button admin-button--light admin-button--small" type="submit" name="action" value="ajouter">
+                    <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Ajouter une ligne
+                  </button>
+                {{/if}}
+                <button class="admin-button admin-button--small" type="submit" data-autosubmit-fallback>Enregistrer</button>
+              </div>
+            </form>
+            {{#if layout.preview.length}}
+              <div class="admin-preview" role="img" aria-label="Aperçu de la disposition" data-preview="{{id}}">
+                {{#each layout.preview}}
+                  <div class="admin-preview__row">
+                    <span class="admin-preview__label">L{{number}}</span>
+                    <div class="admin-preview__cells" style="--size: {{size}}">
+                      {{#each names}}<span class="admin-preview__cell" title="{{this}}">{{this}}</span>{{/each}}
+                    </div>
+                  </div>
+                {{/each}}
+              </div>
+            {{/if}}
+            <p class="admin-hint">La dernière ligne s'applique aux suivantes. Tablette : 2 par ligne au plus ; téléphone : 1.</p>
+          </section>
+
+          <section class="admin-aside__block" aria-labelledby="reglages-section-{{id}}">
+            <h3 id="reglages-section-{{id}}"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#folder"></use></svg>Section</h3>
+            <form method="post" action="/admin/sections/{{id}}" class="admin-inline-form">
+              <label class="visually-hidden" for="titre-{{id}}">Titre de la section</label>
+              <input id="titre-{{id}}" type="text" name="title" value="{{title}}" maxlength="80" required />
+              <button class="admin-button admin-button--small" type="submit">Renommer</button>
+            </form>
+            <div class="admin-actions">
+              <a class="admin-button admin-button--light admin-button--small" href="{{../routes.team}}/nouvelle?section={{id}}">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Vignette dans cette section
+              </a>
+              {{#if empty}}{{#if ../canDeleteGroups}}
+                <form method="post" action="/admin/sections/{{id}}/supprimer" data-confirm="Supprimer la section « {{title}} » ?">
+                  <button class="admin-button admin-button--danger admin-button--small" type="submit">Supprimer la section</button>
+                </form>
+              {{/if}}{{/if}}
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  {{/each}}
+</div>

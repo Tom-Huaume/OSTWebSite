@@ -4,10 +4,11 @@ import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { APP_CONFIG, loadAppConfig } from '../../src/config/app.config';
-import { MAILER, Mailer } from '../../src/contact/mailer';
+import { MAILER, Mailer } from '../../src/mail/mailer';
 import { PROJECT_CATALOG } from '../../src/projects/project-catalog';
 import { ProjectCatalog } from '../../src/projects/project.types';
 import { fixtureCatalog } from './project-catalog';
+import { temporaryStorageDir } from './storage';
 
 interface TestAppOptions {
   readonly env?: Record<string, string>;
@@ -22,7 +23,10 @@ export async function createTestApp(
 ): Promise<NestExpressApplication> {
   let builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(APP_CONFIG)
-    .useValue(loadAppConfig(options.env ?? {}))
+    // Stockage vide et propre à chaque application de test.
+    .useValue(
+      loadAppConfig({ STORAGE_DIR: temporaryStorageDir(), ...options.env }),
+    )
     .overrideProvider(PROJECT_CATALOG)
     .useValue(options.catalog ?? fixtureCatalog());
   if (options.mailer) {

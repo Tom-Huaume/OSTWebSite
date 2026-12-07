@@ -1,0 +1,67 @@
+<header class="admin-topbar">
+  <div>
+    <a class="admin-back" href="{{routes.team}}">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#back"></use></svg>Équipe
+    </a>
+    <h1>{{pageTitle}}</h1>
+  </div>
+</header>
+
+{{#if errors.length}}
+  <ul class="admin-errors" role="alert">
+    {{#each errors}}<li>{{this}}</li>{{/each}}
+  </ul>
+{{/if}}
+
+<form method="post" action="{{action}}" enctype="multipart/form-data" class="admin-panel admin-member-form">
+  <div class="admin-member-form__photo">
+    <span class="admin-field__label" id="photo-titre">Photo{{#unless member}} *{{/unless}}</span>
+    <label class="admin-dropzone" data-dropzone>
+      <img src="{{#if member}}{{member.photo.src}}{{/if}}" alt="" width="327" height="271" data-photo-preview {{#unless member}}hidden{{/unless}} />
+      <span class="admin-dropzone__empty" data-photo-empty {{#if member}}hidden{{/if}}>
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#image"></use></svg>
+        Glissez une photo ici<br />ou cliquez pour choisir
+      </span>
+      <span class="admin-dropzone__change" {{#unless member}}hidden{{/unless}} data-photo-change>Changer la photo</span>
+      <input class="visually-hidden" type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-labelledby="photo-titre" aria-describedby="photo-aide" data-photo-input data-max-mb="{{maxPhotoMb}}" {{#unless member}}required{{/unless}} />
+    </label>
+    <span class="admin-field__hint" id="photo-aide">JPEG, PNG ou WebP, {{maxPhotoMb}} Mo maximum. Format paysage conseillé (327 × 271 px ou plus) : la photo est recadrée au centre.{{#if member}} Sans nouvelle photo, l'actuelle est conservée.{{/if}}</span>
+  </div>
+
+  <div class="admin-member-form__fields">
+    <label class="admin-field">
+      <span class="admin-field__label">Nom *</span>
+      <input type="text" name="name" value="{{values.name}}" maxlength="{{limits.name}}" placeholder="Prénom Nom" required />
+    </label>
+    <label class="admin-field">
+      <span class="admin-field__label">Fonctions</span>
+      <textarea name="roles" rows="3" aria-describedby="fonctions-aide" placeholder="Une fonction par ligne">{{values.roles}}</textarea>
+      <span class="admin-field__hint" id="fonctions-aide">Une fonction par ligne ({{limits.roles}} au maximum).</span>
+    </label>
+    <label class="admin-field">
+      <span class="admin-field__label">Parcours</span>
+      <textarea name="biography" rows="8" maxlength="{{limits.biography}}" data-counter aria-describedby="parcours-aide">{{values.biography}}</textarea>
+      <span class="admin-field__hint" id="parcours-aide">Affiché au survol de la photo. <span data-counter-output></span></span>
+    </label>
+    <label class="admin-field">
+      <span class="admin-field__label">Section</span>
+      <select name="groupId">
+        {{#each groups}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{title}}</option>{{/each}}
+      </select>
+    </label>
+    <div class="admin-form-footer">
+      {{#if member}}
+        <button class="admin-button admin-button--danger" type="submit" form="supprimer-vignette">
+          <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#trash"></use></svg>Supprimer
+        </button>
+      {{/if}}
+      <span class="admin-form-footer__spacer"></span>
+      <a class="admin-button admin-button--light" href="{{routes.team}}">Annuler</a>
+      <button class="admin-button admin-button--primary" type="submit">Enregistrer</button>
+    </div>
+  </div>
+</form>
+
+{{#if member}}
+  <form id="supprimer-vignette" method="post" action="{{routes.team}}/{{member.id}}/supprimer" data-confirm="Supprimer la vignette de {{member.name}} ? Cette action est définitive."></form>
+{{/if}}

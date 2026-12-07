@@ -1,0 +1,125 @@
+import {
+  ArgumentsHost,
+  CanActivate,
+  Catch,
+  ExceptionFilter,
+  ExecutionContext,
+  ForbiddenException,
+  HttpStatus,
+  Injectable,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { TeamDataError } from '../team/team-data';
+import { AdminAuthService, SESSION_TTL_MS } from './admin-auth.service';
+
+export const ADMIN_ROUTES = {
+  home: '/admin/',
+  login: '/admin/connexion',
+  logout: '/admin/deconnexion',
+  password: '/admin/mot-de-passe',
+  passwordCode: '/admin/mot-de-passe/code',
+  passwordNew: '/admin/mot-de-passe/nouveau',
+  team: '/admin/equipe',
+} as const;
+
+const SESSION_COOKIE = 'ost_admin';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** Valeur d'un cookie de la requête (pas besoin de cookie-parser pour un seul). */
+export function readCookie(request: Request, name: string): string | undefined {
+  for (const part of (request.headers.cookie ?? '').split(';')) {
+    const [key, ...value] = part.trim().split('=');
+    if (key === name) return decodeURIComponent(value.join('='));
+  }
+  return undefined;
+}
+
+export function sessionToken(request: Request): string | undefined {
+  return readCookie(request, SESSION_COOKIE);
+}
+
+/** Cookie de session : inaccessible au JavaScript, jamais envoyé par un autre site. */
+export function setSessionCookie(
+  request: Request,
+  response: Response,
+  token: string,
+): void {
+  response.cookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'strict',
+    secure: request.secure,
+    path: '/admin',
+    maxAge: SESSION_TTL_MS,
+  });
+}
+
+export function clearSessionCookie(response: Response): void {
+  response.clearCookie(SESSION_COOKIE, { path: '/admin' });
+}
+
+/**
+ * Protection CSRF : une requête qui modifie quelque chose doit venir d'une
+ * page de ce site (en-tête Origin, ou Referer à défaut).
+ */
+@Injectable()
+export class SameOriginGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<Request>();
+    if (SAFE_METHODS.has(request.method)) return true;
+    const source = request.get('origin') ?? request.get('referer');
+    const host = request.get('x-forwarded-host') ?? request.get('host');
+    let sourceHost: string | null = null;
+    try {
+      sourceHost = source ? new URL(source).host : null;
+    } catch {
+      sourceHost = null;
+    }
+    if (!host || sourceHost !== host) {
+      throw new ForbiddenException('Requête refusée (origine inconnue).');
+    }
+    return true;
+  }
+}
+
+/** Connexion requise : levée par AdminSessionGuard. */
+export class AdminLoginRequired extends Error {}
+
+@Injectable()
+export class AdminSessionGuard implements CanActivate {
+  constructor(private readonly auth: AdminAuthService) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<Request>();
+    if (await this.auth.isValidSession(sessionToken(request))) return true;
+    throw new AdminLoginRequired();
+  }
+}
+
+/** Modification refusée (ex. ordre périmé envoyé par le glisser-déposer). */
+@Catch(TeamDataError)
+export class TeamDataErrorFilter implements ExceptionFilter {
+  catch(error: TeamDataError, host: ArgumentsHost): void {
+    host
+      .switchToHttp()
+      .getResponse<Response>()
+      .status(HttpStatus.BAD_REQUEST)
+      .json({ message: error.message });
+  }
+}
+
+/** Sans session : page de connexion (ou 401 pour les appels en JavaScript). */
+@Catch(AdminLoginRequired)
+export class AdminLoginRequiredFilter implements ExceptionFilter {
+  catch(_error: AdminLoginRequired, host: ArgumentsHost): void {
+    const http = host.switchToHttp();
+    const request = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
+    if (request.is('application/json')) {
+      response
+        .status(HttpStatus.UNAUTHORIZED)
+        .json({ message: 'Session expirée.' });
+      return;
+    }
+    response.redirect(HttpStatus.SEE_OTHER, ADMIN_ROUTES.login);
+  }
+}

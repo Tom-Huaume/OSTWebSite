@@ -48,6 +48,8 @@ Toutes les variables sont lues et validées dans `src/config/app.config.ts`.
 | `SMTP_USER` / `SMTP_PASSWORD` | — | Boîte mail qui envoie les messages du formulaire de contact ; sans elles, l'envoi répond « indisponible » |
 | `SMTP_HOST` / `SMTP_PORT` | `mail.infomaniak.com` / `465` | Serveur SMTP (465 = TLS direct, autre port = STARTTLS) |
 | `CONTACT_RECIPIENT` | `contact@ouest-structures.com` | Destinataire des messages du formulaire |
+| `ADMIN_EMAIL` | `dev@ouest-structures.com` | Reçoit les codes pour définir / changer le mot de passe de `/admin/` |
+| `STORAGE_DIR` | `storage` | Données de l'administration (équipe, photos, mot de passe), hors Git |
 
 En local, `npm run start:dev` ne lit pas `.env` automatiquement : exportez les variables ou
 lancez `node --env-file=.env dist/main.js` après un build. Sur le serveur, `launcher.cjs` charge

@@ -8,7 +8,7 @@ export class TeamController {
 
   @Get()
   @Render('team')
-  index(): TeamPageViewModel {
+  index(): Promise<TeamPageViewModel> {
     return this.teamService.getPage();
   }
 }

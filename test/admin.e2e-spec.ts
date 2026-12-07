@@ -1,0 +1,281 @@
+import { NestExpressApplication } from '@nestjs/platform-express';
+import * as request from 'supertest';
+
+import { createTestApp } from './helpers/app';
+import { TINY_PNG } from './helpers/images';
+import { RecordingMailer } from './helpers/recording-mailer';
+
+const PASSWORD = 'mot de passe de test solide';
+/** Les requêtes qui modifient doivent venir du site (protection CSRF). */
+const ORIGIN = 'http://127.0.0.1';
+
+describe('Administration (e2e)', () => {
+  let app: NestExpressApplication;
+  let mailer: RecordingMailer;
+  let agent: ReturnType<typeof request.agent>;
+
+  /** POST d'un formulaire depuis une page du site. */
+  const post = (path: string) =>
+    agent.post(path).set('Origin', ORIGIN).set('Host', '127.0.0.1');
+
+  async function definePassword(password = PASSWORD): Promise<void> {
+    await post('/admin/mot-de-passe/code').type('form').send({}).expect(303);
+    await post('/admin/mot-de-passe/nouveau')
+      .type('form')
+      .send({ code: mailer.lastCode(), password, confirmation: password })
+      .expect(303)
+      .expect('Location', '/admin/connexion?info=mot-de-passe');
+  }
+
+  async function login(): Promise<void> {
+    await post('/admin/connexion')
+      .type('form')
+      .send({ password: PASSWORD })
+      .expect(303)
+      .expect('Location', '/admin/equipe');
+  }
+
+  beforeEach(async () => {
+    mailer = new RecordingMailer();
+    app = await createTestApp({ mailer });
+    agent = request.agent(app.getHttpServer());
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('redirige vers la connexion sans session', async () => {
+    await agent
+      .get('/admin/equipe')
+      .expect(303)
+      .expect('Location', '/admin/connexion');
+    await agent
+      .get('/admin/')
+      .expect(303)
+      .expect('Location', '/admin/connexion');
+  });
+
+  it('propose de définir le mot de passe au premier accès', async () => {
+    const { text } = await agent.get('/admin/connexion').expect(200);
+    expect(text).toContain('Définir le mot de passe');
+    expect(text).toContain('noindex');
+    expect(text).not.toContain('class="site-header');
+  });
+
+  it('refuse un POST venant d’un autre site', async () => {
+    await agent
+      .post('/admin/connexion')
+      .set('Origin', 'https://pirate.example')
+      .type('form')
+      .send({ password: PASSWORD })
+      .expect(403);
+    await agent.post('/admin/connexion').type('form').send({}).expect(403);
+  });
+
+  it('définit le mot de passe par code e-mail puis se connecte', async () => {
+    await definePassword();
+    expect(mailer.sent[0].to).toBe('dev@ouest-structures.com');
+
+    await post('/admin/connexion')
+      .type('form')
+      .send({ password: 'mauvais' })
+      .expect(401);
+    const response = await post('/admin/connexion')
+      .type('form')
+      .send({ password: PASSWORD })
+      .expect(303);
+    const cookie = String(response.headers['set-cookie']);
+    expect(cookie).toMatch(/ost_admin=/);
+    expect(cookie).toMatch(/HttpOnly/);
+    expect(cookie).toMatch(/SameSite=Strict/);
+    expect(cookie).toMatch(/Path=\/admin/);
+
+    const { text } = await agent.get('/admin/equipe').expect(200);
+    expect(text).toContain('Hubert Duret');
+    expect(text).toContain('Disposition');
+  });
+
+  it('refuse un mauvais code et deux mots de passe différents', async () => {
+    await post('/admin/mot-de-passe/code').type('form').send({}).expect(303);
+    const code = mailer.lastCode();
+    await post('/admin/mot-de-passe/nouveau')
+      .type('form')
+      .send({ code, password: PASSWORD, confirmation: `${PASSWORD}!` })
+      .expect(400);
+    const wrong = code === '00000000' ? '11111111' : '00000000';
+    const { text } = await post('/admin/mot-de-passe/nouveau')
+      .type('form')
+      .send({ code: wrong, password: PASSWORD, confirmation: PASSWORD })
+      .expect(400);
+    expect(text).toContain('Code incorrect.');
+  });
+
+  it('signale un envoi d’e-mail impossible', async () => {
+    mailer.failure = new Error('SMTP indisponible');
+    await post('/admin/mot-de-passe/code').type('form').send({}).expect(502);
+  });
+
+  it('limite les tentatives de connexion', async () => {
+    await definePassword();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await post('/admin/connexion')
+        .type('form')
+        .send({ password: 'x' })
+        .expect(401);
+    }
+    await post('/admin/connexion')
+      .type('form')
+      .send({ password: PASSWORD })
+      .expect(429);
+  });
+
+  describe('une fois connecté', () => {
+    beforeEach(async () => {
+      await definePassword();
+      await login();
+    });
+
+    async function memberIds(): Promise<string[]> {
+      const { text } = await agent.get('/admin/equipe').expect(200);
+      return [...text.matchAll(/data-id="([^"]+)"/g)].map((match) => match[1]);
+    }
+
+    it('ajoute une vignette avec photo, visible sur la page Equipe', async () => {
+      const response = await post('/admin/equipe/nouvelle')
+        .field('name', 'Marie Durand')
+        .field('roles', 'Ingénieure\nProjeteuse')
+        .field('biography', 'Arrivée en 2026.')
+        .field('groupId', 'associes')
+        .attach('photo', TINY_PNG, {
+          filename: 'marie.png',
+          contentType: 'image/png',
+        })
+        .expect(303);
+      expect(response.headers.location).toMatch(
+        /^\/admin\/equipe\?ok=ajoute#vignette-/,
+      );
+
+      const page = await agent.get('/equipe/').expect(200);
+      expect(page.text).toContain('Marie Durand');
+      const photo = /src="(\/uploads\/team\/[a-f0-9-]+\.png)"/.exec(
+        page.text,
+      )?.[1];
+      expect(photo).toBeDefined();
+      await agent
+        .get(photo as string)
+        .expect(200)
+        .expect('Content-Type', /png/);
+    });
+
+    it('refuse une vignette sans photo ou avec un faux fichier image', async () => {
+      await post('/admin/equipe/nouvelle')
+        .field('name', 'Sans photo')
+        .field('groupId', 'associes')
+        .expect(400);
+      const { text } = await post('/admin/equipe/nouvelle')
+        .field('name', 'Faux fichier')
+        .field('groupId', 'associes')
+        .attach('photo', Buffer.from('<?php system($_GET["c"]); ?>'), {
+          filename: 'photo.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(400);
+      expect(text).toContain('Format non reconnu');
+    });
+
+    it('modifie une vignette en gardant sa photo', async () => {
+      await post('/admin/equipe/hubert-duret')
+        .field('name', 'Hubert Duret')
+        .field('roles', 'Président')
+        .field('biography', 'Nouveau parcours.')
+        .field('groupId', 'associes')
+        .expect(303);
+      const page = await agent.get('/equipe/').expect(200);
+      expect(page.text).toContain('Nouveau parcours.');
+      expect(page.text).toContain('/public/images/team/hubert-duret.jpg');
+    });
+
+    it('change l’ordre (boutons et glisser-déposer)', async () => {
+      const before = await memberIds();
+      await post(`/admin/equipe/${before[1]}/deplacer`)
+        .type('form')
+        .send({ sens: 'avant' })
+        .expect(303);
+      expect((await memberIds()).slice(0, 2)).toEqual([before[1], before[0]]);
+
+      const reversed = [...before].reverse();
+      await post('/admin/equipe-ordre')
+        .send({ section: 'associes', ids: reversed })
+        .expect(204);
+      expect(await memberIds()).toEqual(reversed);
+
+      await post('/admin/equipe-ordre')
+        .send({ section: 'associes', ids: reversed.slice(1) })
+        .expect(400);
+    });
+
+    it('règle le nombre de vignettes de chaque ligne', async () => {
+      await post('/admin/sections/associes/lignes')
+        .type('form')
+        .send('rows=1&rows=2')
+        .expect(303)
+        .expect('Location', '/admin/equipe?ok=lignes#section-associes');
+      const sizes = async () => {
+        const page = await agent.get('/equipe/').expect(200);
+        return [...page.text.matchAll(/--row-size: (\d)/g)].map((m) =>
+          Number(m[1]),
+        );
+      };
+      // 6 vignettes : 1, puis 2 par ligne pour les suivantes.
+      expect(await sizes()).toEqual([1, 2, 2, 2, 2, 2]);
+
+      await post('/admin/sections/associes/lignes')
+        .type('form')
+        .send('rows=1&rows=2&action=ajouter')
+        .expect(303);
+      expect(await sizes()).toEqual([1, 2, 2, 2, 2, 2]);
+
+      await post('/admin/sections/associes/lignes')
+        .type('form')
+        .send('rows=1&rows=2&rows=3&action=retirer-0')
+        .expect(303);
+      expect(await sizes()).toEqual([2, 2, 3, 3, 3, 3]);
+
+      const { text } = await agent.get('/admin/equipe').expect(200);
+      expect(text).toContain('Ligne 2 et suivantes');
+
+      await post('/admin/sections/associes/lignes')
+        .type('form')
+        .send('rows=12')
+        .expect(400);
+    });
+
+    it('supprime une vignette', async () => {
+      await post('/admin/equipe/leo-birien/supprimer').expect(303);
+      const page = await agent.get('/equipe/').expect(200);
+      expect(page.text).not.toContain('Léo Birien');
+    });
+
+    it('gère les sections', async () => {
+      await post('/admin/sections')
+        .type('form')
+        .send({ title: 'Ingénieurs' })
+        .expect(303);
+      const { text } = await agent.get('/admin/equipe').expect(200);
+      expect(text).toContain('Ingénieurs');
+      // Une section vide n'apparaît pas sur le site.
+      const page = await agent.get('/equipe/').expect(200);
+      expect(page.text).not.toContain('Ingénieurs');
+    });
+
+    it('ferme la session à la déconnexion et au changement de mot de passe', async () => {
+      await post('/admin/deconnexion').expect(303);
+      await agent.get('/admin/equipe').expect(303);
+
+      await login();
+      await definePassword('un tout nouveau mot de passe');
+      await agent.get('/admin/equipe').expect(303);
+    });
+  });
+});

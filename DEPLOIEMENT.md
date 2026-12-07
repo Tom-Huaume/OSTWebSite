@@ -45,6 +45,14 @@ Variable facultative : `INFOMANIAK_REMOTE_PATH` (si le dossier du site change).
 - Port d'écoute : `3000`
 - Commande de build : décochée (la compilation est faite par GitHub)
 
+## Données de l'administration (`storage/`)
+
+L'administration (`/admin/`) enregistre l'équipe, les photos importées et l'empreinte du mot
+de passe dans `storage/` à la racine du site. Ce dossier n'est ni versionné ni envoyé par le
+déploiement : **le sauvegarder** (FileZilla) avant toute opération manuelle sur le serveur.
+Le premier accès à `/admin/` propose de définir le mot de passe : un code est envoyé à
+`ADMIN_EMAIL`, ce qui suppose `SMTP_USER` / `SMTP_PASSWORD` renseignés.
+
 ## Variables de l'application sur le serveur
 
 Déposer (SFTP) un fichier `.env` dans le dossier du site, jamais versionné :

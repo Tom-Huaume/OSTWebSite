@@ -1,7 +1,7 @@
 /** Message envoyé par le site (texte brut). */
 export interface OutgoingMail {
   readonly to: string;
-  readonly replyTo: string;
+  readonly replyTo?: string;
   readonly subject: string;
   readonly text: string;
 }

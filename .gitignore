@@ -24,6 +24,9 @@ lerna-debug.log*
 .temp
 .tmp
 
+# Données de l'administration (équipe, photos, mot de passe) : propres au serveur
+/storage
+
 # Médias des fiches projet (≈650 Mo), téléchargés sur le serveur
 /medias
 

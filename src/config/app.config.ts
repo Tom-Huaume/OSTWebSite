@@ -1,3 +1,4 @@
+import { isAbsolute, join, resolve } from 'path';
 import { isEmailAddress } from '../shared/email';
 
 /**
@@ -15,7 +16,17 @@ export interface AppConfig {
   readonly smtp: SmtpConfig | null;
   /** Destinataire des messages du formulaire de contact. */
   readonly contactRecipient: string;
+  /** Adresse qui reçoit les codes de connexion / changement de mot de passe. */
+  readonly adminEmail: string;
+  /**
+   * Dossier des données modifiées depuis l'administration (équipe, photos,
+   * mot de passe) : hors Git et jamais touché par le déploiement.
+   */
+  readonly storageDir: string;
 }
+
+/** Racine du site (dossier contenant dist/ ou src/). */
+const ROOT_DIR = join(__dirname, '..', '..');
 
 export interface SmtpConfig {
   readonly host: string;
@@ -37,6 +48,8 @@ const DEFAULTS = {
   smtpHost: 'mail.infomaniak.com',
   smtpPort: 465,
   contactRecipient: 'contact@ouest-structures.com',
+  adminEmail: 'dev@ouest-structures.com',
+  storageDir: 'storage',
 } as const;
 
 export class InvalidConfigError extends Error {
@@ -124,6 +137,11 @@ function parseIdentifier(name: string, raw: string): string {
   return raw;
 }
 
+/** Chemin absolu ; un chemin relatif part de la racine du site. */
+function resolveDir(raw: string): string {
+  return isAbsolute(raw) ? raw : resolve(ROOT_DIR, raw);
+}
+
 export function loadAppConfig(env: Environment = process.env): AppConfig {
   return Object.freeze({
     port: parsePort('PORT', readOptional(env, 'PORT'), DEFAULTS.port),
@@ -139,6 +157,13 @@ export function loadAppConfig(env: Environment = process.env): AppConfig {
     contactRecipient: parseEmail(
       'CONTACT_RECIPIENT',
       readOptional(env, 'CONTACT_RECIPIENT') ?? DEFAULTS.contactRecipient,
+    ),
+    adminEmail: parseEmail(
+      'ADMIN_EMAIL',
+      readOptional(env, 'ADMIN_EMAIL') ?? DEFAULTS.adminEmail,
+    ),
+    storageDir: resolveDir(
+      readOptional(env, 'STORAGE_DIR') ?? DEFAULTS.storageDir,
     ),
   });
 }

@@ -1,19 +1,8 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import * as request from 'supertest';
 
-import { Mailer, OutgoingMail } from '../src/contact/mailer';
 import { createTestApp } from './helpers/app';
-
-class RecordingMailer implements Mailer {
-  readonly sent: OutgoingMail[] = [];
-  failure: Error | null = null;
-
-  send(mail: OutgoingMail): Promise<void> {
-    if (this.failure) return Promise.reject(this.failure);
-    this.sent.push(mail);
-    return Promise.resolve();
-  }
-}
+import { RecordingMailer } from './helpers/recording-mailer';
 
 const VALID_FORM = {
   firstName: 'Marie',

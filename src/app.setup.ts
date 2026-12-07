@@ -3,6 +3,7 @@ import * as hbs from 'hbs';
 import { join } from 'path';
 import { APP_CONFIG, AppConfig } from './config/app.config';
 import { MEDIA_URL_PREFIX, legacyMediaFallback } from './shared/media';
+import { UPLOADS_URL_PREFIX } from './team/team-photos';
 
 const ROOT_DIR = join(__dirname, '..');
 const VIEWS_DIR = join(ROOT_DIR, 'views');
@@ -44,6 +45,11 @@ export async function configureApp(app: NestExpressApplication): Promise<void> {
   });
   const config = app.get<AppConfig>(APP_CONFIG);
   app.use(MEDIA_URL_PREFIX, legacyMediaFallback(config.legacySiteUrl));
+  // Photos importées depuis l'administration (noms aléatoires : jamais modifiées).
+  app.useStaticAssets(join(config.storageDir, 'uploads'), {
+    prefix: UPLOADS_URL_PREFIX,
+    maxAge: MEDIA_MAX_AGE,
+  });
   app.setBaseViewsDir(VIEWS_DIR);
   app.setViewEngine('hbs');
   await loadPartials();

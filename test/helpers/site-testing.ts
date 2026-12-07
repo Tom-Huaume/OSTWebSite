@@ -5,7 +5,9 @@ import { LayoutService } from '../../src/site/layout.service';
 import { LinkResolver } from '../../src/site/link-resolver.service';
 import { PROJECT_CATALOG } from '../../src/projects/project-catalog';
 import { ProjectsService } from '../../src/projects/projects.service';
+import { TeamStore } from '../../src/team/team.store';
 import { fixtureCatalog } from './project-catalog';
+import { temporaryStorageDir } from './storage';
 
 /** Instancie un service de page avec la configuration et l'habillage réels. */
 export async function createPageService<T>(
@@ -18,8 +20,12 @@ export async function createPageService<T>(
       LayoutService,
       LinkResolver,
       ProjectsService,
+      TeamStore,
       { provide: PROJECT_CATALOG, useValue: fixtureCatalog() },
-      { provide: APP_CONFIG, useValue: loadAppConfig(env) },
+      {
+        provide: APP_CONFIG,
+        useValue: loadAppConfig({ STORAGE_DIR: temporaryStorageDir(), ...env }),
+      },
     ],
   }).compile();
   return moduleRef.get(service);

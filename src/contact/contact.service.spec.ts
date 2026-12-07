@@ -3,7 +3,12 @@ import { APP_CONFIG, loadAppConfig } from '../config/app.config';
 import { LayoutService } from '../site/layout.service';
 import { LinkResolver } from '../site/link-resolver.service';
 import { CONTACT_RATE_LIMITER, ContactService } from './contact.service';
-import { MAILER, Mailer, MailerUnavailableError, OutgoingMail } from './mailer';
+import {
+  MAILER,
+  Mailer,
+  MailerUnavailableError,
+  OutgoingMail,
+} from '../mail/mailer';
 import { SubmissionRateLimiter } from './submission-rate-limiter';
 
 const VALID = {

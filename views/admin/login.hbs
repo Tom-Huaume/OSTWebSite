@@ -1,0 +1,17 @@
+<div class="admin-auth__form">
+  <h2>Connexion</h2>
+  {{#if hasPassword}}
+    <p class="admin-muted">Saisissez le mot de passe de l'administration.</p>
+    <form method="post" action="{{routes.login}}" class="admin-form">
+      <label class="admin-field">
+        <span class="admin-field__label">Mot de passe</span>
+        <input type="password" name="password" autocomplete="current-password" required autofocus />
+      </label>
+      <button class="admin-button admin-button--primary admin-button--block" type="submit">Se connecter</button>
+    </form>
+    <p class="admin-muted admin-auth__link"><a href="{{routes.password}}">Mot de passe oublié ?</a></p>
+  {{else}}
+    <p class="admin-muted">Aucun mot de passe n'est encore défini. Un code de vérification sera envoyé par e-mail pour le créer.</p>
+    <a class="admin-button admin-button--primary admin-button--block" href="{{routes.password}}">Définir le mot de passe</a>
+  {{/if}}
+</div>
