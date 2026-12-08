@@ -1,0 +1,3 @@
+# Gabarits Handlebars : Prettier ne comprend pas leur syntaxe et casse la
+# mise en page du HTML rendu (espaces dans les liens, titres sur plusieurs lignes).
+*.hbs

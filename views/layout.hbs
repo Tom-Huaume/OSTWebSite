@@ -9,65 +9,40 @@
     </script>
     <meta name="theme-color" content="#163d76" />
     <link rel="preconnect" href="https://use.typekit.net" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://use.typekit.net/{{site.typekitKitId}}.css"
-    />
-    <link
-      rel="stylesheet"
-      href="/public/stylesheets/main.css?v={{assetVersion}}"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      href="/public/images/favicon/favicon.png"
-    />
-    <link
-      rel="icon"
-      type="image/png"
-      sizes="48x48"
-      href="/public/images/favicon/favicon-48.png"
-    />
-    <link
-      rel="apple-touch-icon"
-      sizes="144x144"
-      href="/public/images/favicon/favicon-144.png"
-    />
+    <link rel="stylesheet" href="https://use.typekit.net/{{site.typekitKitId}}.css" />
+    <link rel="stylesheet" href="/public/stylesheets/main.css?v={{assetVersion}}" />
+    <link rel="icon" type="image/png" href="/public/images/favicon/favicon.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/public/images/favicon/favicon-48.png" />
+    <link rel="apple-touch-icon" sizes="144x144" href="/public/images/favicon/favicon-144.png" />
     {{!-- Scripts différés : exécutés dans l'ordre, après l'analyse de la page.
-    Les scripts propres à une page sont placés à la fin de sa vue. --}}
+          Les scripts propres à une page sont placés à la fin de sa vue. --}}
     <script src="/public/scripts/site.js?v={{assetVersion}}" defer></script>
-    {{#if map}} {{!-- Cartes : MapLibre GL (CDN, version figée et contrôlée par
-    SRI) + fonds OpenFreeMap. Voir docs/ARCHITECTURE.md (D6). --}}
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css"
-      integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
-      crossorigin="anonymous"
-    />
-    <script
-      src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"
-      integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL"
-      crossorigin="anonymous"
-      defer
-    ></script>
-    <script
-      src="/public/scripts/project-maps.js?v={{assetVersion}}"
-      defer
-    ></script>
+    {{#if map}}
+      {{!-- Cartes : MapLibre GL (CDN, version figée et contrôlée par SRI) +
+            fonds OpenFreeMap. Voir docs/ARCHITECTURE.md (D6). --}}
+      <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css"
+        integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
+        crossorigin="anonymous"
+      />
+      <script
+        src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"
+        integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL"
+        crossorigin="anonymous"
+        defer
+      ></script>
+      <script src="/public/scripts/project-maps.js?v={{assetVersion}}" defer></script>
     {{/if}}
   </head>
   <body>
     <a class="skip-link" href="#contenu">Aller au contenu</a>
-    {{> header}} {{{body}}} {{> footer}} {{> cookieNotice}}
-    <button
-      class="back-to-top"
-      type="button"
-      data-back-to-top
-      aria-label="Retour en haut"
-    >
-      <svg class="icon" aria-hidden="true">
-        <use href="/public/images/icons.svg#chevron-up"></use>
-      </svg>
+    {{> header}}
+    {{{body}}}
+    {{> footer}}
+    {{> cookieNotice}}
+    <button class="back-to-top" type="button" data-back-to-top aria-label="Retour en haut">
+      <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#chevron-up"></use></svg>
     </button>
   </body>
 </html>
