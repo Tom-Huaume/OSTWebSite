@@ -1,11 +1,18 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { isMediaPath } from '../shared/media';
+import { isImageRef, legacyThumbnail } from './project-images';
 import { Choice, GeoPoint, Project, ProjectCatalog } from './project.types';
 
 export const PROJECT_CATALOG = Symbol('PROJECT_CATALOG');
 
-/** data/projects.json, produit par `npm run projects:import`. */
+/** Introduction de la page /projets/ sur le site d'origine. */
+export const DEFAULT_PROJECTS_INTRO =
+  "Découvrez nos principales réalisations à travers les techniques utilisées, les matériaux mis en œuvre et les types d'établissements étudiés. L'essentiel de nos partenaires (maitrise d’œuvre, promoteurs, bailleurs, entreprises, ..) sont présents dans cet aperçu de nos références.";
+
+/**
+ * data/projects.json, produit par `npm run projects:import` : contenu de
+ * départ du catalogue modifiable (<STORAGE_DIR>/projects.json).
+ */
 export const PROJECT_CATALOG_FILE = join(
   __dirname,
   '..',
@@ -78,13 +85,10 @@ function asInteger(value: unknown, path: string): number {
   return value;
 }
 
-function asMediaPath(value: unknown, path: string): string {
+function asImageRef(value: unknown, path: string): string {
   const text = asNonEmptyString(value, path);
-  if (!isMediaPath(text)) {
-    throw new InvalidProjectCatalogError(
-      path,
-      `chemin de média invalide « ${text} »`,
-    );
+  if (!isImageRef(text)) {
+    throw new InvalidProjectCatalogError(path, `image invalide « ${text} »`);
   }
   return text;
 }
@@ -115,6 +119,19 @@ function parseChoices(value: unknown, path: string): Choice[] {
   return choices;
 }
 
+function checkUnique(choices: readonly Choice[], path: string): void {
+  const seen = new Set<string>();
+  for (const choice of choices) {
+    if (seen.has(choice.slug)) {
+      throw new InvalidProjectCatalogError(
+        path,
+        `« ${choice.slug} » en double`,
+      );
+    }
+    seen.add(choice.slug);
+  }
+}
+
 function checkReferences(
   values: readonly string[],
   known: ReadonlySet<string>,
@@ -140,11 +157,18 @@ function parseProject(
   const materials = asStrings(item.materials, `${path}.materials`);
   checkReferences(types, typeSlugs, `${path}.types`);
   checkReferences(materials, materialSlugs, `${path}.materials`);
+  const slug = asNonEmptyString(item.slug, `${path}.slug`);
   return {
     id: asInteger(item.id, `${path}.id`),
-    slug: asNonEmptyString(item.slug, `${path}.slug`),
+    slug,
     title: asNonEmptyString(item.title, `${path}.title`),
     inProgress: item.inProgress === true,
+    // Champs propres à l'administration, absents de l'import d'origine.
+    published: item.published !== false,
+    thumbnail:
+      item.thumbnail === undefined
+        ? legacyThumbnail(slug)
+        : asImageRef(item.thumbnail, `${path}.thumbnail`),
     year: asInteger(item.year, `${path}.year`),
     mission:
       item.mission === null ? null : asString(item.mission, `${path}.mission`),
@@ -154,9 +178,9 @@ function parseProject(
     heroImage:
       item.heroImage === null
         ? null
-        : asMediaPath(item.heroImage, `${path}.heroImage`),
+        : asImageRef(item.heroImage, `${path}.heroImage`),
     gallery: asArray(item.gallery, `${path}.gallery`).map((media, index) =>
-      asMediaPath(media, `${path}.gallery[${index}]`),
+      asImageRef(media, `${path}.gallery[${index}]`),
     ),
     types,
     materials,
@@ -167,7 +191,7 @@ function parseProject(
   };
 }
 
-/** Valide le contenu de data/projects.json (fail fast au démarrage). */
+/** Valide un catalogue (data/projects.json ou catalogue modifié). */
 export function parseProjectCatalog(json: unknown): ProjectCatalog {
   const root = asObject(json, 'racine');
   const types = parseChoices(root.types, 'types');
@@ -176,6 +200,7 @@ export function parseProjectCatalog(json: unknown): ProjectCatalog {
   const materialSlugs = new Set(materials.map((choice) => choice.slug));
 
   const slugs = new Set<string>();
+  const ids = new Set<number>();
   const projects = asArray(root.projects, 'projects').map((item, index) => {
     const project = parseProject(
       item,
@@ -189,11 +214,24 @@ export function parseProjectCatalog(json: unknown): ProjectCatalog {
         `« ${project.slug} » en double`,
       );
     }
+    if (ids.has(project.id)) {
+      throw new InvalidProjectCatalogError(
+        `projects[${index}].id`,
+        `${project.id} en double`,
+      );
+    }
     slugs.add(project.slug);
+    ids.add(project.id);
     return project;
   });
+  checkUnique(types, 'types');
+  checkUnique(materials, 'materials');
 
-  return { types, materials, projects };
+  const intro =
+    root.intro === undefined
+      ? DEFAULT_PROJECTS_INTRO
+      : asString(root.intro, 'intro');
+  return { intro, types, materials, projects };
 }
 
 export function loadProjectCatalog(

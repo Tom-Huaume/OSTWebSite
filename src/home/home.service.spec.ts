@@ -4,7 +4,7 @@ import { HomeService } from './home.service';
 
 describe('HomeService', () => {
   it('résout les liens : pages migrées en local, autres vers le site historique', async () => {
-    const page = (await createPageService(HomeService)).getPage();
+    const page = await (await createPageService(HomeService)).getPage();
 
     expect(page.projects.items[0]).toEqual(
       expect.objectContaining({
@@ -20,7 +20,7 @@ describe('HomeService', () => {
   });
 
   it('suit LEGACY_SITE_URL pour les pages non migrées', async () => {
-    const page = (
+    const page = await (
       await createPageService(HomeService, {
         LEGACY_SITE_URL: 'https://ancien.example.com/',
       })
@@ -34,7 +34,7 @@ describe('HomeService', () => {
   });
 
   it('reprend tout le contenu éditorial', async () => {
-    const page = (await createPageService(HomeService)).getPage();
+    const page = await (await createPageService(HomeService)).getPage();
 
     expect(page.slides).toHaveLength(HOME_CONTENT.slides.length);
     // Les projets les plus récents du catalogue (4 dans la fixture de test).
@@ -48,7 +48,7 @@ describe('HomeService', () => {
   });
 
   it("utilise l'habillage de l'accueil (titre propre, bandeau SEO)", async () => {
-    const { site } = (await createPageService(HomeService)).getPage();
+    const { site } = await (await createPageService(HomeService)).getPage();
 
     expect(site.title).toBe(HOME_CONTENT.title);
     expect(site.seoHeading).toBe(HOME_CONTENT.seoHeading);
@@ -56,7 +56,7 @@ describe('HomeService', () => {
   });
 
   it('active toujours la carte (fonds OpenFreeMap, sans clé)', async () => {
-    const page = (await createPageService(HomeService)).getPage();
+    const page = await (await createPageService(HomeService)).getPage();
 
     expect(page.map).toEqual({
       locationsUrl: '/public/data/project-locations.json',

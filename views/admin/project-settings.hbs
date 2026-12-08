@@ -1,0 +1,153 @@
+<header class="admin-topbar">
+  <div>
+    <a class="admin-back" href="{{routes.projects}}">
+      <svg aria-hidden="true">
+        <use href="/public/images/admin-icons.svg#back"></use></svg
+      >Projets
+    </a>
+    <h1>Catégories et introduction</h1>
+    <p class="admin-muted">
+      Texte d'accueil et filtres de la page
+      <a href="/projets/" target="_blank" rel="noopener"
+        >Projets
+        <svg class="admin-icon-inline" aria-hidden="true">
+          <use href="/public/images/admin-icons.svg#external"></use></svg></a
+      >.
+    </p>
+  </div>
+</header>
+
+<form id="supprimer-categorie" method="post" hidden></form>
+
+<div class="admin-settings">
+  <section
+    class="admin-panel admin-settings__card admin-settings__intro"
+    aria-labelledby="titre-intro"
+  >
+    <h2 id="titre-intro">
+      <svg aria-hidden="true">
+        <use href="/public/images/admin-icons.svg#text"></use></svg
+      >Introduction
+    </h2>
+    <p class="admin-hint">
+      Affichée en haut de la page, au-dessus des filtres.
+    </p>
+    <form
+      method="post"
+      action="{{routes.projectSettings}}/introduction"
+      class="admin-form"
+    >
+      <label class="admin-field">
+        <span class="visually-hidden">Texte d'introduction</span>
+        <textarea
+          name="intro"
+          rows="7"
+          maxlength="{{introMax}}"
+          required
+          data-counter
+          aria-describedby="intro-aide"
+        >
+{{intro}}</textarea
+        >
+        <span class="admin-field__hint" id="intro-aide"
+          ><span data-counter-output></span
+        ></span>
+      </label>
+      <div class="admin-actions">
+        <button class="admin-button admin-button--primary" type="submit">
+          Enregistrer l'introduction
+        </button>
+      </div>
+    </form>
+  </section>
+
+  {{#each groups}}
+  <section
+    class="admin-panel admin-settings__card"
+    id="{{id}}"
+    aria-labelledby="titre-{{id}}"
+  >
+    <h2 id="titre-{{id}}">
+      <svg aria-hidden="true">
+        <use href="/public/images/admin-icons.svg#tag"></use></svg
+      >{{title}} <span class="admin-tab__count">{{count}}</span>
+    </h2>
+    <p class="admin-hint">
+      Filtres à cocher de la page Projets, triés par ordre alphabétique. Un
+      libellé modifié garde ses projets.
+    </p>
+    <ul class="admin-choices">
+      {{#each choices}}
+      <li class="admin-choice">
+        <form
+          method="post"
+          action="{{../action}}/{{slug}}"
+          class="admin-choice__form"
+        >
+          <label class="visually-hidden" for="{{../id}}-{{slug}}"
+            >Libellé</label
+          >
+          <input
+            id="{{../id}}-{{slug}}"
+            type="text"
+            name="label"
+            value="{{label}}"
+            maxlength="{{@root.labelMax}}"
+            required
+            data-choice-input
+          />
+          <button
+            class="admin-icon-button admin-icon-button--primary"
+            type="submit"
+            title="Enregistrer le libellé"
+            aria-label="Enregistrer le libellé"
+            data-choice-save
+          >
+            <svg aria-hidden="true">
+              <use href="/public/images/admin-icons.svg#check"></use>
+            </svg>
+          </button>
+        </form>
+        <span class="admin-choice__usage{{#unless used}} is-unused{{/unless}}"
+          >{{usedLabel}}</span
+        >
+        <button
+          class="admin-icon-button admin-icon-button--danger"
+          form="supprimer-categorie"
+          formaction="{{../action}}/{{slug}}/supprimer"
+          title="Supprimer"
+          aria-label="Supprimer {{label}}"
+          data-confirm="{{confirm}}"
+        >
+          <svg aria-hidden="true">
+            <use href="/public/images/admin-icons.svg#trash"></use>
+          </svg>
+        </button>
+      </li>
+      {{/each}}
+    </ul>
+    <form
+      method="post"
+      action="{{action}}"
+      class="admin-inline-form admin-choices__add"
+    >
+      <label class="visually-hidden" for="nouveau-{{id}}"
+        >Nouvelle catégorie</label
+      >
+      <input
+        id="nouveau-{{id}}"
+        type="text"
+        name="label"
+        maxlength="{{@root.labelMax}}"
+        placeholder="Nouvelle catégorie"
+        required
+      />
+      <button class="admin-button admin-button--light" type="submit">
+        <svg aria-hidden="true">
+          <use href="/public/images/admin-icons.svg#plus"></use></svg
+        >Ajouter
+      </button>
+    </form>
+  </section>
+  {{/each}}
+</div>

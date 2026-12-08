@@ -1,0 +1,96 @@
+<header class="admin-topbar">
+  <div>
+    <h1>Administrateurs</h1>
+    <p class="admin-muted">
+      Comptes autorisés à se connecter à l'administration.
+    </p>
+  </div>
+</header>
+
+<div class="admin-accounts">
+  <section
+    class="admin-panel admin-accounts__list"
+    aria-labelledby="comptes-titre"
+  >
+    <h2 id="comptes-titre" class="visually-hidden">Comptes</h2>
+    <div class="admin-list__head admin-accounts__row" aria-hidden="true">
+      <span>Compte</span><span>Rôle</span><span>Mot de passe</span><span></span>
+    </div>
+    <ul class="admin-members">
+      {{#each accounts}}
+      <li class="admin-member admin-accounts__row">
+        <div class="admin-member__who">
+          <span class="admin-avatar admin-avatar--initials" aria-hidden="true"
+            >{{initial}}</span
+          >
+          <span class="admin-member__name">{{email}}</span>
+        </div>
+        <span class="admin-role{{#if isSuper}} admin-role--super{{/if}}"
+          >{{#if isSuper}}Super admin{{else}}Administrateur{{/if}}</span
+        >
+        <span
+          class="admin-status {{#if hasPassword}}admin-status--ok{{else}}admin-status--pending{{/if}}"
+          >{{#if hasPassword}}Défini{{else}}En attente{{/if}}</span
+        >
+        <div class="admin-member__actions">
+          {{#unless isSuper}}
+          <form
+            method="post"
+            action="{{../routes.accounts}}/supprimer"
+            data-confirm="Supprimer le compte {{email}} ? Il ne pourra plus se connecter."
+          >
+            <input type="hidden" name="email" value="{{email}}" />
+            <button
+              class="admin-icon-button admin-icon-button--danger"
+              type="submit"
+              title="Supprimer"
+              aria-label="Supprimer le compte {{email}}"
+            >
+              <svg aria-hidden="true">
+                <use href="/public/images/admin-icons.svg#trash"></use>
+              </svg>
+            </button>
+          </form>
+          {{/unless}}
+        </div>
+      </li>
+      {{/each}}
+    </ul>
+  </section>
+
+  <aside class="admin-aside">
+    <section class="admin-aside__block" aria-labelledby="ajout-admin">
+      <h3 id="ajout-admin">
+        <svg aria-hidden="true">
+          <use href="/public/images/admin-icons.svg#plus"></use></svg
+        >Ajouter un administrateur
+      </h3>
+      <form method="post" action="{{routes.accounts}}" class="admin-form">
+        <label class="admin-field">
+          <span class="admin-field__label">Adresse e-mail</span>
+          <span class="admin-input">
+            <svg aria-hidden="true">
+              <use href="/public/images/admin-icons.svg#mail"></use>
+            </svg>
+            <input
+              type="email"
+              name="email"
+              value="{{email}}"
+              inputmode="email"
+              spellcheck="false"
+              placeholder="prenom@ouest-structures.com"
+              required
+            />
+          </span>
+        </label>
+        <button class="admin-button admin-button--primary" type="submit">
+          Ajouter
+        </button>
+      </form>
+      <p class="admin-hint">
+        Un administrateur gère la page Équipe, mais pas les comptes. Il reçoit
+        une invitation par e-mail pour définir son mot de passe.
+      </p>
+    </section>
+  </aside>
+</div>

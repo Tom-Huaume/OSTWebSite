@@ -1,0 +1,209 @@
+<header class="admin-topbar">
+  <div>
+    <a class="admin-back" href="{{routes.projects}}">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#back"></use></svg>Projets
+    </a>
+    <h1>{{pageTitle}}</h1>
+  </div>
+  {{#if project.published}}
+    <div class="admin-topbar__actions">
+      <a class="admin-button admin-button--light" href="{{project.href}}" target="_blank" rel="noopener">
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>Voir la fiche
+      </a>
+    </div>
+  {{/if}}
+</header>
+
+{{#if errors.length}}
+  <ul class="admin-errors" role="alert">
+    {{#each errors}}<li>{{this}}</li>{{/each}}
+  </ul>
+{{/if}}
+
+<form method="post" action="{{action}}" enctype="multipart/form-data" class="admin-project-form" data-project-form>
+  <div class="admin-project-form__main">
+
+    {{!-- Informations --}}
+    <section class="admin-panel admin-card" aria-labelledby="carte-infos">
+      <h2 class="admin-card__title" id="carte-infos"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#text"></use></svg>Informations</h2>
+      <label class="admin-field">
+        <span class="admin-field__label">Titre *</span>
+        <input type="text" name="title" value="{{values.title}}" maxlength="{{limits.title}}" placeholder="Ex. Groupe scolaire RENNES (35)" required data-slug-source />
+      </label>
+      <label class="admin-field">
+        <span class="admin-field__label">Adresse de la fiche</span>
+        <span class="admin-prefixed">
+          <span class="admin-prefixed__prefix">/projet/</span>
+          <input type="text" name="slug" value="{{values.slug}}" maxlength="{{limits.slug}}" spellcheck="false" autocomplete="off" placeholder="créée à partir du titre" aria-describedby="slug-aide" data-slug {{#if project}}data-slug-locked{{/if}} />
+        </span>
+        <span class="admin-field__hint" id="slug-aide">{{#if project}}Changer l'adresse rend caducs les liens déjà partagés vers cette fiche.{{else}}Remplie automatiquement à partir du titre ; modifiable.{{/if}}</span>
+      </label>
+      <div class="admin-field-row">
+        <label class="admin-field">
+          <span class="admin-field__label">Année *</span>
+          <input type="number" name="year" value="{{values.year}}" min="{{limits.minYear}}" max="{{limits.maxYear}}" step="1" required />
+        </label>
+        <label class="admin-field">
+          <span class="admin-field__label">Mission Ouest Structures</span>
+          <input type="text" name="mission" value="{{values.mission}}" maxlength="{{limits.mission}}" placeholder="Ex. EXE, PRO-DCE" />
+        </label>
+        <label class="admin-field">
+          <span class="admin-field__label">Coût de construction</span>
+          <input type="text" name="cost" value="{{values.cost}}" maxlength="{{limits.cost}}" placeholder="Ex. 4 500 000€" />
+        </label>
+      </div>
+      <label class="admin-field">
+        <span class="admin-field__label">Description</span>
+        <textarea name="description" rows="5" maxlength="{{limits.description}}" data-counter aria-describedby="description-aide">{{values.description}}</textarea>
+        <span class="admin-field__hint" id="description-aide">Une ligne par paragraphe sur la fiche. <span data-counter-output></span></span>
+      </label>
+    </section>
+
+    {{!-- Images --}}
+    <section class="admin-panel admin-card" aria-labelledby="carte-images">
+      <h2 class="admin-card__title" id="carte-images"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#image"></use></svg>Images</h2>
+      <div class="admin-images">
+        {{> adminCropper id="vignette" name="thumbnail" label="Vignette" src=project.thumbnail width="654" height="542" maxMb=maxImageMb required=isNew hint="Listes, page d'accueil et carte (format 327 × 271)."}}
+        <div>
+          {{> adminCropper id="entete" name="hero" label="Image d'en-tête" src=project.heroImage width="1183" height="622" maxMb=maxImageMb hint="Bandeau en haut de la fiche (format 1183 × 622). Facultative."}}
+          {{#if project.heroImage}}
+            <label class="admin-check admin-check--danger">
+              <input type="checkbox" name="removeHero" value="1" {{#if values.removeHero}}checked{{/if}} />
+              <span>Retirer l'image d'en-tête</span>
+            </label>
+          {{/if}}
+        </div>
+      </div>
+    </section>
+
+    {{!-- Galerie --}}
+    <section class="admin-panel admin-card" aria-labelledby="carte-galerie">
+      <h2 class="admin-card__title" id="carte-galerie"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#layout"></use></svg>Galerie <span class="admin-tab__count" data-gallery-count>{{galleryCount}}</span></h2>
+      <p class="admin-hint admin-card__hint">Photos de la fiche, dans cet ordre. Glissez une photo pour la déplacer ; la corbeille la retire à l'enregistrement.</p>
+      <ul class="admin-gallery" data-gallery>
+        {{#each gallery}}
+          <li class="admin-gallery__item{{#if removed}} is-removed{{/if}}" data-gallery-item>
+            <img src="{{url}}" alt="Photo {{number}}" loading="lazy" draggable="false" />
+            <input type="hidden" name="gallery" value="{{ref}}" />
+            <span class="admin-gallery__grip" aria-hidden="true"><svg><use href="/public/images/admin-icons.svg#grip"></use></svg></span>
+            <label class="admin-gallery__remove" title="Retirer">
+              <input type="checkbox" name="galleryRemove" value="{{ref}}" {{#if removed}}checked{{/if}} />
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#trash"></use></svg>
+              <span class="visually-hidden">Retirer la photo {{number}}</span>
+            </label>
+          </li>
+        {{/each}}
+      </ul>
+      <ul class="admin-gallery admin-gallery--new" data-gallery-new hidden></ul>
+      <label class="admin-dropzone" data-dropzone>
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>
+        <span><strong>Ajouter des photos</strong> — glissez-les ici ou cliquez pour choisir</span>
+        <span class="admin-field__hint">JPEG, PNG ou WebP, {{maxNewPhotos}} à la fois au maximum. Les grandes photos sont réduites automatiquement.</span>
+        <input class="visually-hidden" type="file" name="galleryFiles" accept="image/jpeg,image/png,image/webp" multiple data-gallery-input data-max-files="{{maxNewPhotos}}" />
+      </label>
+    </section>
+
+    {{!-- Partenaires --}}
+    <section class="admin-panel admin-card" aria-labelledby="carte-partenaires">
+      <h2 class="admin-card__title" id="carte-partenaires"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#users"></use></svg>Partenaires</h2>
+      <p class="admin-hint admin-card__hint">Chaque nom devient un lien de recherche sur la fiche. Choisissez un nom existant pour regrouper les projets.</p>
+      <div class="admin-field">
+        <span class="admin-field__label" id="titre-architectes">Architectes</span>
+        <textarea name="architects" rows="2" placeholder="Un nom par ligne" data-tags="architectes" aria-labelledby="titre-architectes" aria-describedby="tags-aide">{{values.architects}}</textarea>
+      </div>
+      <div class="admin-field">
+        <span class="admin-field__label" id="titre-maitres-ouvrage">Maîtres d'ouvrage</span>
+        <textarea name="owners" rows="2" placeholder="Un nom par ligne" data-tags="maitres-ouvrage" aria-labelledby="titre-maitres-ouvrage" aria-describedby="tags-aide">{{values.owners}}</textarea>
+      </div>
+      <div class="admin-field">
+        <span class="admin-field__label" id="titre-entreprises">Entreprises</span>
+        <textarea name="contractors" rows="2" placeholder="Un nom par ligne" data-tags="entreprises" aria-labelledby="titre-entreprises" aria-describedby="tags-aide">{{values.contractors}}</textarea>
+      </div>
+      <span class="admin-field__hint" id="tags-aide">Entrée ou virgule pour valider un nom.</span>
+      <datalist id="liste-architectes">{{#each suggestions.architects}}<option value="{{this}}"></option>{{/each}}</datalist>
+      <datalist id="liste-maitres-ouvrage">{{#each suggestions.owners}}<option value="{{this}}"></option>{{/each}}</datalist>
+      <datalist id="liste-entreprises">{{#each suggestions.contractors}}<option value="{{this}}"></option>{{/each}}</datalist>
+    </section>
+
+    {{!-- Classement --}}
+    <section class="admin-panel admin-card" aria-labelledby="carte-classement">
+      <h2 class="admin-card__title" id="carte-classement"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#tag"></use></svg>Classement</h2>
+      <fieldset class="admin-chips">
+        <legend class="admin-field__label">Type de projet</legend>
+        {{#each types}}
+          <input class="admin-chip__input" type="checkbox" id="{{inputId}}" name="types" value="{{slug}}" {{#if checked}}checked{{/if}} />
+          <label class="admin-chip" for="{{inputId}}">{{label}}</label>
+        {{/each}}
+      </fieldset>
+      <fieldset class="admin-chips">
+        <legend class="admin-field__label">Matériaux et techniques</legend>
+        {{#each materials}}
+          <input class="admin-chip__input" type="checkbox" id="{{inputId}}" name="materials" value="{{slug}}" {{#if checked}}checked{{/if}} />
+          <label class="admin-chip" for="{{inputId}}">{{label}}</label>
+        {{/each}}
+      </fieldset>
+      <p class="admin-hint"><a href="{{routes.projectSettings}}">Gérer les catégories</a></p>
+    </section>
+
+    {{!-- Localisation --}}
+    <section class="admin-panel admin-card" aria-labelledby="carte-lieu" data-location>
+      <h2 class="admin-card__title" id="carte-lieu"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#pin"></use></svg>Localisation</h2>
+      <p class="admin-hint admin-card__hint">Position sur les cartes du site. Cherchez une commune ou une adresse, puis ajustez en déplaçant le repère ou en cliquant sur la carte.</p>
+      <div class="admin-place" data-place hidden>
+        <label class="admin-input">
+          <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#search"></use></svg>
+          <span class="visually-hidden">Rechercher un lieu</span>
+          <input type="search" placeholder="Ex. Rennes, 12 rue de la Paix Nantes…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="lieux" aria-autocomplete="list" data-place-input />
+        </label>
+        <ul class="admin-place__list" id="lieux" role="listbox" hidden data-place-list></ul>
+      </div>
+      <div class="admin-location-map" data-location-map hidden></div>
+      <div class="admin-field-row admin-field-row--coords">
+        <label class="admin-field">
+          <span class="admin-field__label">Latitude</span>
+          <input type="text" name="lat" value="{{values.lat}}" inputmode="decimal" placeholder="Ex. 48.1173" data-lat />
+        </label>
+        <label class="admin-field">
+          <span class="admin-field__label">Longitude</span>
+          <input type="text" name="lng" value="{{values.lng}}" inputmode="decimal" placeholder="Ex. -1.6778" data-lng />
+        </label>
+        <button class="admin-button admin-button--light" type="button" data-location-clear>Effacer la position</button>
+      </div>
+    </section>
+  </div>
+
+  {{!-- Publication (colonne fixe) --}}
+  <aside class="admin-project-form__aside">
+    <section class="admin-panel admin-card admin-publish" aria-labelledby="carte-publication">
+      <h2 class="admin-card__title" id="carte-publication"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#eye"></use></svg>Publication</h2>
+      <label class="admin-switch">
+        <input type="checkbox" name="published" value="1" {{#if values.published}}checked{{/if}} />
+        <span class="admin-switch__track" aria-hidden="true"></span>
+        <span class="admin-switch__text"><strong>En ligne</strong><span class="admin-field__hint">Décoché : masqué du site, conservé ici.</span></span>
+      </label>
+      <label class="admin-switch">
+        <input type="checkbox" name="inProgress" value="1" {{#if values.inProgress}}checked{{/if}} />
+        <span class="admin-switch__track" aria-hidden="true"></span>
+        <span class="admin-switch__text"><strong>En cours</strong><span class="admin-field__hint">Bandeau « En cours » sur la vignette.</span></span>
+      </label>
+      <label class="admin-field">
+        <span class="admin-field__label">Position dans la liste</span>
+        <input type="number" name="position" value="{{values.position}}" min="1" max="{{total}}" step="1" aria-describedby="position-aide" />
+        <span class="admin-field__hint" id="position-aide">Sur {{total}}. 1 = affiché en premier (et sur la page d'accueil).</span>
+      </label>
+      <button class="admin-button admin-button--primary admin-button--block" type="submit">
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#check"></use></svg>{{#if project}}Enregistrer{{else}}Créer le projet{{/if}}
+      </button>
+      <a class="admin-button admin-button--light admin-button--block" href="{{routes.projects}}">Annuler</a>
+      {{#if project}}
+        <button class="admin-button admin-button--danger admin-button--block" type="submit" form="supprimer-projet">
+          <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#trash"></use></svg>Supprimer le projet
+        </button>
+      {{/if}}
+    </section>
+  </aside>
+</form>
+
+{{#if project}}
+  <form id="supprimer-projet" method="post" action="{{routes.projects}}/{{project.slug}}/supprimer" data-confirm="Supprimer le projet « {{project.title}} » ? Sa fiche et ses photos importées seront supprimées définitivement."></form>
+{{/if}}

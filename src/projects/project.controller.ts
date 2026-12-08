@@ -15,8 +15,8 @@ export class ProjectController {
 
   @Get(':slug')
   @Render('project')
-  show(@Param('slug') slug: string): ProjectPageViewModel {
-    const page = this.projectsService.getProjectPage(slug);
+  async show(@Param('slug') slug: string): Promise<ProjectPageViewModel> {
+    const page = await this.projectsService.getProjectPage(slug);
     if (!page) throw new NotFoundException(`Projet inconnu : ${slug}`);
     return page;
   }

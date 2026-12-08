@@ -77,7 +77,7 @@ describe('data/projects.json (npm run projects:import)', () => {
 
     expect(catalog.projects.length).toBeGreaterThan(300);
     const missing = catalog.projects
-      .map((project) => projectThumbnail(project.slug).src)
+      .map((project) => projectThumbnail(project).src)
       .filter((src) => !publicFileExists(src));
     expect(missing).toEqual([]);
   });

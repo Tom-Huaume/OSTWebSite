@@ -20,8 +20,11 @@ export class HomeService {
     private readonly projects: ProjectsService,
   ) {}
 
-  getPage(content: HomeContent = HOME_CONTENT): HomePageViewModel {
+  async getPage(
+    content: HomeContent = HOME_CONTENT,
+  ): Promise<HomePageViewModel> {
     const links = this.links;
+    const latest = await this.projects.latest(content.projects.latestCount);
 
     return {
       site: this.layout.forHome(content.title, content.seoHeading),
@@ -40,9 +43,7 @@ export class HomeService {
       projects: {
         title: content.projects.title,
         searchLink: links.withHref(content.projects.searchLink),
-        items: this.projects
-          .latest(content.projects.latestCount)
-          .map((project) => toProjectCard(project, links)),
+        items: latest.map((project) => toProjectCard(project, links)),
       },
       keywords: content.keywords,
       map: MAP_ASSETS,

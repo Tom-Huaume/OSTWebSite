@@ -10,7 +10,11 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { TeamDataError } from '../team/team-data';
-import { AdminAuthService, SESSION_TTL_MS } from './admin-auth.service';
+import {
+  AdminAuthService,
+  AdminIdentity,
+  SESSION_TTL_MS,
+} from './admin-auth.service';
 
 export const ADMIN_ROUTES = {
   home: '/admin/',
@@ -20,6 +24,9 @@ export const ADMIN_ROUTES = {
   passwordCode: '/admin/mot-de-passe/code',
   passwordNew: '/admin/mot-de-passe/nouveau',
   team: '/admin/equipe',
+  accounts: '/admin/administrateurs',
+  projects: '/admin/projets',
+  projectSettings: '/admin/projets/reglages',
 } as const;
 
 const SESSION_COOKIE = 'ost_admin';
@@ -89,9 +96,33 @@ export class AdminSessionGuard implements CanActivate {
   constructor(private readonly auth: AdminAuthService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
-    if (await this.auth.isValidSession(sessionToken(request))) return true;
-    throw new AdminLoginRequired();
+    const http = context.switchToHttp();
+    const account = await this.auth.sessionAccount(
+      sessionToken(http.getRequest<Request>()),
+    );
+    if (!account) throw new AdminLoginRequired();
+    // Compte connecté : lu par les contrôleurs et par le gabarit (menu).
+    http.getResponse<Response>().locals.currentAdmin = account;
+    return true;
+  }
+}
+
+/** Compte connecté, posé par AdminSessionGuard. */
+export function currentAdmin(response: Response): AdminIdentity {
+  return response.locals.currentAdmin as AdminIdentity;
+}
+
+/** Pages réservées au super admin (à placer après AdminSessionGuard). */
+@Injectable()
+export class SuperAdminGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const account = currentAdmin(
+      context.switchToHttp().getResponse<Response>(),
+    );
+    if (!account?.isSuper) {
+      throw new ForbiddenException('Réservé au super admin.');
+    }
+    return true;
   }
 }
 

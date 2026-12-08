@@ -5,10 +5,10 @@
         <p class="site-footer__title">{{site.footer.companyName}}</p>
         <ul class="site-footer__offices">
           {{#each site.footer.offices}}
-            <li class="site-footer__office">
-              <strong>{{name}}</strong><br />
-              {{#each addressLines}}{{this}}{{#unless @last}}<br />{{/unless}}{{/each}}
-            </li>
+          <li class="site-footer__office">
+            <strong>{{name}}</strong><br />
+            {{#each addressLines}}{{this}}{{#unless @last}}<br />{{/unless}}{{/each}}
+          </li>
           {{/each}}
         </ul>
       </div>
@@ -19,18 +19,22 @@
       <nav aria-label="Liens utiles">
         <ul class="site-footer__links">
           {{#each site.footer.links}}
-            <li><a href="{{href}}">{{label}}</a></li>
+          <li><a href="{{href}}">{{label}}</a></li>
           {{/each}}
-          <li><a href="{{site.footer.credit.url}}" target="_blank" rel="noopener">{{site.footer.credit.label}}</a></li>
+          <li>
+            <a href="{{site.footer.credit.url}}" target="_blank" rel="noopener"
+              >{{site.footer.credit.label}}</a
+            >
+          </li>
         </ul>
       </nav>
     </div>
   </div>
   {{#if site.seoHeading}}
-    <div class="site-footer__seo">
-      <div class="container">
-        <h1>{{site.seoHeading}}</h1>
-      </div>
+  <div class="site-footer__seo">
+    <div class="container">
+      <h1>{{site.seoHeading}}</h1>
     </div>
+  </div>
   {{/if}}
 </footer>

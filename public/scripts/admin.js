@@ -55,25 +55,33 @@
       </div>
     </form>`;
   document.body.append(confirmDialog);
-  let pendingForm = null;
+  let pending = null;
+  let confirmed = false;
 
   document.addEventListener('submit', (event) => {
+    if (confirmed) {
+      confirmed = false;
+      return;
+    }
     const form = event.target;
-    const message = form.dataset?.confirm;
+    const submitter = event.submitter ?? null;
+    const message = submitter?.dataset.confirm || form.dataset?.confirm;
     if (!message) return;
     event.preventDefault();
-    pendingForm = form;
+    pending = { form, submitter };
     confirmDialog.querySelector('.admin-confirm__message').textContent =
       message;
     confirmDialog.showModal();
   });
 
   confirmDialog.addEventListener('close', () => {
-    if (confirmDialog.returnValue === 'ok' && pendingForm) {
-      // submit() ne redéclenche pas l'événement : pas de seconde confirmation.
-      pendingForm.submit();
+    if (confirmDialog.returnValue === 'ok' && pending) {
+      // Nouvel envoi avec le même bouton (formaction, name/value conservés),
+      // sans seconde confirmation.
+      confirmed = true;
+      pending.form.requestSubmit(pending.submitter);
     }
-    pendingForm = null;
+    pending = null;
     confirmDialog.returnValue = '';
   });
 
@@ -154,17 +162,76 @@
 
   search?.addEventListener('input', filterMembers);
 
-  /* ---------- Photo : choix, dépôt et recadrage ---------- */
+  /* ---------- Préparation des fichiers avant l'envoi ---------- */
+  /*
+   * Certains champs transforment leurs fichiers juste avant l'envoi
+   * (recadrage, réduction des photos). Chaque formulaire attend que toutes
+   * ses préparations soient finies, puis part une seule fois.
+   */
+  const preparations = new WeakMap();
+
+  function beforeSubmit(form, preparation) {
+    if (preparations.has(form)) {
+      preparations.get(form).push(preparation);
+      return;
+    }
+    const list = [preparation];
+    preparations.set(form, list);
+    let submitting = false;
+    form.addEventListener('submit', async (event) => {
+      // Envoi annulé (confirmation…) ou déjà en cours.
+      if (event.defaultPrevented || submitting) return;
+      const tasks = list.filter((item) => item.needed());
+      if (tasks.length === 0) return;
+      event.preventDefault();
+      submitting = true;
+      const button = form.querySelector('button[type="submit"]:not([form])');
+      if (button) {
+        button.disabled = true;
+        button.dataset.label = button.textContent;
+        button.textContent = 'Préparation des images…';
+      }
+      for (const task of tasks) {
+        try {
+          await task.run();
+        } catch (error) {
+          // En cas d'échec, le fichier part tel quel.
+          console.error('[préparation des images]', error);
+        }
+      }
+      form.submit();
+    });
+  }
+
+  /** Remplace les fichiers d'un champ <input type="file">. */
+  function setFiles(input, files) {
+    const transfer = new DataTransfer();
+    files.forEach((file) => transfer.items.add(file));
+    input.files = transfer.files;
+  }
+
+  const canvasToJpeg = (canvas, quality) =>
+    new Promise((resolve, reject) =>
+      canvas.toBlob(
+        (blob) => (blob ? resolve(blob) : reject(new Error('export'))),
+        'image/jpeg',
+        quality,
+      ),
+    );
+
+  /* ---------- Image : choix, dépôt et recadrage ---------- */
 
   /*
-   * La photo est cadrée dans un cadre au format des vignettes (327 × 271).
-   * À l'envoi, seule la zone cadrée est transmise (JPEG 654 × 542, deux fois
-   * la taille affichée pour les écrans haute densité) : le serveur reçoit
-   * une photo déjà au bon format.
+   * L'image est cadrée dans un cadre au format final (data-crop-width ×
+   * data-crop-height, 654 × 542 par défaut : vignettes 327 × 271 en double
+   * densité). À l'envoi, seule la zone cadrée est transmise, en JPEG : le
+   * serveur reçoit une image déjà au bon format.
    */
-  const cropper = document.querySelector('[data-cropper]');
-  if (cropper) {
-    const OUTPUT = { width: 654, height: 542 };
+  function setupCropper(cropper) {
+    const OUTPUT = {
+      width: Number(cropper.dataset.cropWidth) || 654,
+      height: Number(cropper.dataset.cropHeight) || 542,
+    };
     const MAX_ZOOM = 4;
     const KEY_STEP_PX = 10;
 
@@ -179,8 +246,8 @@
     const input = cropper.querySelector('[data-photo-input]');
     const maxBytes = Number(input.dataset.maxMb) * 1024 * 1024;
 
-    /* Cadrage : zoom (1 = la photo couvre juste le cadre) et centre visé, en
-       fractions de la photo : indépendant de la taille d'affichage. */
+    /* Cadrage : zoom (1 = l'image couvre juste le cadre) et centre visé, en
+       fractions de l'image : indépendant de la taille d'affichage. */
     let state = { zoom: 1, cx: 0.5, cy: 0.5 };
     let ready = false;
     let changed = false;
@@ -190,7 +257,7 @@
       height: frame.clientHeight,
     });
 
-    /** Échelle (px affichés par px de la photo) et position de la photo. */
+    /** Échelle (px affichés par px de l'image) et position de l'image. */
     function geometry() {
       const { width, height } = frameSize();
       const cover = Math.max(
@@ -200,7 +267,7 @@
       const scale = cover * state.zoom;
       const shownWidth = image.naturalWidth * scale;
       const shownHeight = image.naturalHeight * scale;
-      // Centre borné : la photo couvre toujours tout le cadre.
+      // Centre borné : l'image couvre toujours tout le cadre.
       const x = Math.min(
         0,
         Math.max(width - shownWidth, width / 2 - state.cx * shownWidth),
@@ -224,7 +291,7 @@
       zoomInput.value = String(state.zoom);
     }
 
-    /** Photo chargée : le cadre devient manipulable. */
+    /** Image chargée : le cadre devient manipulable. */
     function onReady(isNewFile) {
       ready = true;
       state = { zoom: 1, cx: 0.5, cy: 0.5 };
@@ -249,12 +316,12 @@
       if (!file) return;
       if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
         window.alert(
-          'Format non reconnu : choisissez une photo JPEG, PNG ou WebP.',
+          'Format non reconnu : choisissez une image JPEG, PNG ou WebP.',
         );
         return;
       }
       if (file.size > maxBytes) {
-        window.alert(`Photo trop lourde (${input.dataset.maxMb} Mo maximum).`);
+        window.alert(`Image trop lourde (${input.dataset.maxMb} Mo maximum).`);
         return;
       }
       if (image.src.startsWith('blob:')) URL.revokeObjectURL(image.src);
@@ -263,7 +330,7 @@
 
     input.addEventListener('change', () => useFile(input.files?.[0]));
 
-    // Photo actuelle : recadrable elle aussi.
+    // Image actuelle : recadrable elle aussi.
     if (image.getAttribute('src')) {
       if (image.complete && image.naturalWidth) onReady(false);
       else image.onload = () => onReady(false);
@@ -294,7 +361,7 @@
       { passive: false },
     );
 
-    /** Déplace la photo de (dx, dy) pixels affichés. */
+    /** Déplace l'image de (dx, dy) pixels affichés. */
     function pan(dx, dy) {
       const { shownWidth, shownHeight } = geometry();
       update({
@@ -360,9 +427,7 @@
       frame.classList.remove('is-over');
       const file = event.dataTransfer?.files[0];
       if (!file) return;
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
-      input.files = transfer.files;
+      setFiles(input, [file]);
       useFile(file);
     });
 
@@ -385,32 +450,21 @@
         OUTPUT.width,
         OUTPUT.height,
       );
-      return new Promise((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.9),
-      );
+      return canvasToJpeg(canvas, 0.9);
     }
 
-    let submitting = false;
-    form.addEventListener('submit', async (event) => {
-      // La confirmation éventuelle (data-confirm) a déjà été traitée.
-      if (event.defaultPrevented || submitting || !ready || !changed) return;
-      event.preventDefault();
-      try {
+    beforeSubmit(form, {
+      needed: () => ready && changed,
+      run: async () => {
         const blob = await exportCrop();
-        if (!blob) throw new Error('export impossible');
-        const transfer = new DataTransfer();
-        transfer.items.add(
-          new File([blob], 'photo.jpg', { type: 'image/jpeg' }),
-        );
-        input.files = transfer.files;
-      } catch (error) {
-        // En cas d'échec, la photo est envoyée telle quelle (recadrée au centre).
-        console.error('[recadrage]', error);
-      }
-      submitting = true;
-      form.submit();
+        setFiles(input, [
+          new File([blob], `${input.name}.jpg`, { type: 'image/jpeg' }),
+        ]);
+      },
     });
   }
+
+  document.querySelectorAll('[data-cropper]').forEach(setupCropper);
 
   /* ---------- Compteur de caractères ---------- */
   document.querySelectorAll('[data-counter]').forEach((field) => {
@@ -709,4 +763,563 @@
       }
     });
   });
+
+  /* ================= Projets ================= */
+
+  /* ---------- Liste : recherche instantanée et filtre de statut ---------- */
+  const projectList = document.querySelector('[data-project-list]');
+  if (projectList) {
+    const searchInput = document.querySelector('[data-project-search]');
+    const filterButtons = [
+      ...document.querySelectorAll('[data-project-filter]'),
+    ];
+    const emptyState = document.querySelector('[data-project-empty]');
+    const countOutput = document.querySelector('[data-project-count]');
+    const rows = [...projectList.children];
+    let status = 'tous';
+
+    const matchesStatus = (row) =>
+      status === 'tous' ||
+      (status === 'publie' && row.dataset.published === 'oui') ||
+      (status === 'masque' && row.dataset.published === 'non') ||
+      (status === 'en-cours' && row.dataset.inProgress === 'oui');
+
+    const normalize = (text) =>
+      text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+    function applyProjectFilters() {
+      const words = normalize(searchInput.value).split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const row of rows) {
+        const text = (row.dataset.normalized ??= normalize(
+          row.dataset.searchText,
+        ));
+        const visible =
+          matchesStatus(row) && words.every((word) => text.includes(word));
+        row.hidden = !visible;
+        if (visible) shown += 1;
+      }
+      emptyState.hidden = shown > 0;
+      countOutput.textContent =
+        shown === rows.length
+          ? ''
+          : `${shown} projet${shown > 1 ? 's' : ''} affiché${shown > 1 ? 's' : ''} sur ${rows.length}.`;
+    }
+
+    searchInput.addEventListener('input', applyProjectFilters);
+    filterButtons.forEach((button) =>
+      button.addEventListener('click', () => {
+        status = button.dataset.projectFilter;
+        filterButtons.forEach((other) => {
+          const active = other === button;
+          other.classList.toggle('is-active', active);
+          other.setAttribute('aria-pressed', String(active));
+        });
+        applyProjectFilters();
+      }),
+    );
+    // Projet ciblé après une action (#projet-…) : mis en évidence.
+    const target = window.location.hash
+      ? document.getElementById(
+          decodeURIComponent(window.location.hash.slice(1)),
+        )
+      : null;
+    if (target?.parentElement === projectList) {
+      target.classList.add('is-highlighted');
+      target.scrollIntoView({ block: 'center' });
+    }
+  }
+
+  /* ---------- Libellé de catégorie : bouton visible après modification ---------- */
+  document.querySelectorAll('[data-choice-input]').forEach((input) => {
+    const save = input.form.querySelector('[data-choice-save]');
+    const initial = input.value;
+    const sync = () =>
+      save.classList.toggle('is-visible', input.value.trim() !== initial);
+    input.addEventListener('input', sync);
+    sync();
+  });
+
+  /* ---------- Adresse de la fiche, déduite du titre ---------- */
+  const slugInput = document.querySelector('[data-slug]');
+  const slugSource = document.querySelector('[data-slug-source]');
+  if (slugInput && slugSource && !slugInput.hasAttribute('data-slug-locked')) {
+    const slugify = (text) =>
+      text
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/œ/gi, 'oe')
+        .replace(/æ/gi, 'ae')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 100);
+    // Saisie manuelle de l'adresse : elle ne suit plus le titre.
+    let manual = slugInput.value.trim() !== '';
+    slugInput.addEventListener('input', () => {
+      manual = slugInput.value.trim() !== '';
+    });
+    slugSource.addEventListener('input', () => {
+      if (!manual) slugInput.value = slugify(slugSource.value);
+    });
+  }
+
+  /* ---------- Partenaires : un nom = une étiquette ---------- */
+  /*
+   * Le <textarea> (un nom par ligne) reste la valeur envoyée ; il est
+   * remplacé à l'écran par des étiquettes et un champ avec suggestions.
+   */
+  document.querySelectorAll('textarea[data-tags]').forEach((textarea) => {
+    const values = () =>
+      textarea.value
+        .split('\n')
+        .map((value) => value.trim())
+        .filter(Boolean);
+    const widget = document.createElement('div');
+    widget.className = 'admin-tags';
+    const list = document.createElement('ul');
+    list.className = 'admin-tags__list';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'admin-tags__input';
+    input.setAttribute('list', `liste-${textarea.dataset.tags}`);
+    input.placeholder = 'Ajouter un nom…';
+    input.autocomplete = 'off';
+    const describedBy = textarea.getAttribute('aria-describedby');
+    if (describedBy) input.setAttribute('aria-describedby', describedBy);
+    // Le <label> englobant nomme le <textarea> masqué : nom repris ici.
+    const label = textarea
+      .closest('.admin-field')
+      ?.querySelector('.admin-field__label')?.textContent;
+    if (label) input.setAttribute('aria-label', label);
+    widget.append(list, input);
+    textarea.hidden = true;
+    textarea.after(widget);
+
+    function render() {
+      list.replaceChildren(
+        ...values().map((value, index) => {
+          const item = document.createElement('li');
+          item.className = 'admin-tag';
+          const text = document.createElement('span');
+          text.textContent = value;
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'admin-tag__remove';
+          remove.setAttribute('aria-label', `Retirer ${value}`);
+          remove.innerHTML =
+            '<svg aria-hidden="true"><use href="/public/images/admin-icons.svg#close"></use></svg>';
+          remove.addEventListener('click', () => {
+            textarea.value = values()
+              .filter((_, i) => i !== index)
+              .join('\n');
+            render();
+            input.focus();
+          });
+          item.append(text, remove);
+          return item;
+        }),
+      );
+    }
+
+    function commit() {
+      const value = input.value.replace(/\s+/g, ' ').trim();
+      input.value = '';
+      if (!value) return;
+      const current = values();
+      if (!current.some((item) => item.toLowerCase() === value.toLowerCase())) {
+        textarea.value = [...current, value].join('\n');
+        render();
+      }
+    }
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ',') {
+        event.preventDefault();
+        commit();
+      } else if (event.key === 'Backspace' && input.value === '') {
+        const current = values();
+        if (current.length === 0) return;
+        textarea.value = current.slice(0, -1).join('\n');
+        render();
+      }
+    });
+    // Choix dans les suggestions (événement « input » sans touche Entrée).
+    input.addEventListener('change', commit);
+    input.addEventListener('blur', commit);
+    widget.addEventListener('click', (event) => {
+      if (event.target === widget || event.target === list) input.focus();
+    });
+    render();
+  });
+
+  /* ---------- Galerie : ordre, retrait, nouvelles photos ---------- */
+  const gallery = document.querySelector('[data-gallery]');
+  if (gallery) {
+    const form = gallery.closest('form');
+    const count = document.querySelector('[data-gallery-count]');
+    const newList = document.querySelector('[data-gallery-new]');
+    const fileInput = document.querySelector('[data-gallery-input]');
+    const dropzone = document.querySelector('[data-dropzone]');
+    const maxFiles = Number(fileInput.dataset.maxFiles);
+    /** Grand côté maximal des photos envoyées (affichage plein écran). */
+    const MAX_SIDE = 2400;
+    let added = [];
+
+    function updateCount() {
+      const kept = gallery.querySelectorAll(
+        '[data-gallery-item]:not(.is-removed)',
+      ).length;
+      count.textContent = String(kept + added.length);
+    }
+
+    gallery.addEventListener('change', (event) => {
+      const checkbox = event.target.closest('input[name="galleryRemove"]');
+      if (!checkbox) return;
+      checkbox
+        .closest('[data-gallery-item]')
+        .classList.toggle('is-removed', checkbox.checked);
+      updateCount();
+    });
+
+    /* Glisser-déposer dans la grille (l'ordre des champs cachés suit). */
+    let dragged = null;
+    for (const item of gallery.children) item.draggable = true;
+    gallery.addEventListener('dragstart', (event) => {
+      dragged = event.target.closest('[data-gallery-item]');
+      if (!dragged) return;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', '');
+      requestAnimationFrame(() => dragged.classList.add('is-dragging'));
+    });
+    gallery.addEventListener('dragover', (event) => {
+      if (!dragged) return;
+      const target = event.target.closest('[data-gallery-item]');
+      if (!target || target === dragged) return;
+      event.preventDefault();
+      const { left, width } = target.getBoundingClientRect();
+      const after = event.clientX > left + width / 2;
+      gallery.insertBefore(dragged, after ? target.nextSibling : target);
+    });
+    gallery.addEventListener('drop', (event) => {
+      if (dragged) event.preventDefault();
+    });
+    gallery.addEventListener('dragend', () => {
+      dragged?.classList.remove('is-dragging');
+      dragged = null;
+    });
+
+    /* Nouvelles photos : aperçu, retrait, envoi groupé. */
+    function renderAdded() {
+      newList
+        .querySelectorAll('img')
+        .forEach((img) => URL.revokeObjectURL(img.src));
+      newList.replaceChildren(
+        ...added.map((file, index) => {
+          const item = document.createElement('li');
+          item.className = 'admin-gallery__item admin-gallery__item--new';
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(file);
+          img.alt = file.name;
+          const badge = document.createElement('span');
+          badge.className = 'admin-gallery__badge';
+          badge.textContent = 'Nouvelle';
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'admin-gallery__remove';
+          remove.title = 'Ne pas ajouter';
+          remove.innerHTML =
+            '<svg aria-hidden="true"><use href="/public/images/admin-icons.svg#close"></use></svg>';
+          remove.setAttribute('aria-label', `Ne pas ajouter ${file.name}`);
+          remove.addEventListener('click', () => {
+            added = added.filter((_, i) => i !== index);
+            renderAdded();
+          });
+          item.append(img, badge, remove);
+          return item;
+        }),
+      );
+      newList.hidden = added.length === 0;
+      setFiles(fileInput, added);
+      updateCount();
+    }
+
+    function addFiles(files) {
+      const images = [...files].filter((file) =>
+        /^image\/(jpeg|png|webp)$/.test(file.type),
+      );
+      if (images.length < files.length) {
+        window.alert('Seules les images JPEG, PNG ou WebP sont ajoutées.');
+      }
+      added = [...added, ...images];
+      if (added.length > maxFiles) {
+        window.alert(
+          `${maxFiles} photos au maximum par enregistrement : les suivantes sont ignorées.`,
+        );
+        added = added.slice(0, maxFiles);
+      }
+      renderAdded();
+    }
+
+    fileInput.addEventListener('change', () => {
+      // Le champ est réécrit par renderAdded : on lit la sélection d'abord.
+      const files = [...fileInput.files];
+      setFiles(fileInput, added);
+      addFiles(files);
+    });
+    for (const type of ['dragenter', 'dragover']) {
+      dropzone.addEventListener(type, (event) => {
+        if (!event.dataTransfer?.types.includes('Files')) return;
+        event.preventDefault();
+        dropzone.classList.add('is-over');
+      });
+    }
+    dropzone.addEventListener('dragleave', () =>
+      dropzone.classList.remove('is-over'),
+    );
+    dropzone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dropzone.classList.remove('is-over');
+      addFiles(event.dataTransfer?.files ?? []);
+    });
+
+    /** Photo réduite à MAX_SIDE px (JPEG), ou telle quelle si elle est petite. */
+    async function shrink(file) {
+      const bitmap = await createImageBitmap(file);
+      const ratio = MAX_SIDE / Math.max(bitmap.width, bitmap.height);
+      if (ratio >= 1 && file.size < 1.5 * 1024 * 1024) return file;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * Math.min(1, ratio));
+      canvas.height = Math.round(bitmap.height * Math.min(1, ratio));
+      const context = canvas.getContext('2d');
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await canvasToJpeg(canvas, 0.85);
+      return new File([blob], file.name.replace(/\.\w+$/, '.jpg'), {
+        type: 'image/jpeg',
+      });
+    }
+
+    beforeSubmit(form, {
+      needed: () => added.length > 0,
+      run: async () => {
+        const files = [];
+        for (const file of added) {
+          files.push(await shrink(file).catch(() => file));
+        }
+        setFiles(fileInput, files);
+      },
+    });
+  }
+
+  /* ---------- Localisation : recherche de lieu et carte ---------- */
+  const locationCard = document.querySelector('[data-location]');
+  if (locationCard) {
+    const latInput = locationCard.querySelector('[data-lat]');
+    const lngInput = locationCard.querySelector('[data-lng]');
+    const mapElement = locationCard.querySelector('[data-location-map]');
+    const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+    const FRANCE = { center: [-1.2, 47.6], zoom: 5.3 };
+    const POINT_ZOOM = 13;
+    let map = null;
+    let marker = null;
+
+    const parse = (text) => Number(text.trim().replace(',', '.'));
+    function currentPoint() {
+      if (!latInput.value.trim() || !lngInput.value.trim()) return null;
+      const lat = parse(latInput.value);
+      const lng = parse(lngInput.value);
+      return Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        Math.abs(lat) <= 90 &&
+        Math.abs(lng) <= 180
+        ? { lat, lng }
+        : null;
+    }
+
+    function placeMarker(point, { fly = false } = {}) {
+      if (!map) return;
+      if (!point) {
+        marker?.remove();
+        marker = null;
+        return;
+      }
+      if (!marker) {
+        marker = new window.maplibregl.Marker({
+          color: '#0086cb',
+          draggable: true,
+        })
+          .setLngLat([point.lng, point.lat])
+          .addTo(map);
+        marker.on('dragend', () => {
+          const { lat, lng } = marker.getLngLat();
+          setPoint({ lat, lng });
+        });
+      } else {
+        marker.setLngLat([point.lng, point.lat]);
+      }
+      if (fly) {
+        map.flyTo({
+          center: [point.lng, point.lat],
+          zoom: Math.max(map.getZoom(), POINT_ZOOM),
+        });
+      }
+    }
+
+    /** 5 décimales : précision d'un mètre environ. */
+    function setPoint(point, options) {
+      latInput.value = point.lat.toFixed(5);
+      lngInput.value = point.lng.toFixed(5);
+      placeMarker(point, options);
+    }
+
+    if (window.maplibregl) {
+      const point = currentPoint();
+      mapElement.hidden = false;
+      map = new window.maplibregl.Map({
+        container: mapElement,
+        style: STYLE_URL,
+        center: point ? [point.lng, point.lat] : FRANCE.center,
+        zoom: point ? POINT_ZOOM : FRANCE.zoom,
+        attributionControl: { compact: true },
+        cooperativeGestures: true,
+      });
+      map.addControl(
+        new window.maplibregl.NavigationControl({ showCompass: false }),
+      );
+      map.on('click', (event) => setPoint(event.lngLat));
+      placeMarker(point);
+    }
+
+    for (const input of [latInput, lngInput]) {
+      input.addEventListener('change', () =>
+        placeMarker(currentPoint(), { fly: true }),
+      );
+    }
+    locationCard
+      .querySelector('[data-location-clear]')
+      .addEventListener('click', () => {
+        latInput.value = '';
+        lngInput.value = '';
+        placeMarker(null);
+      });
+
+    /* Recherche de lieu : géocodeur de l'IGN (Géoplateforme), sans clé. */
+    const place = locationCard.querySelector('[data-place]');
+    const placeInput = place.querySelector('[data-place-input]');
+    const placeList = place.querySelector('[data-place-list]');
+    const GEOCODER_URL = 'https://data.geopf.fr/geocodage/search';
+    let results = [];
+    let active = -1;
+    let timer = null;
+    let request = null;
+    place.hidden = false;
+
+    function closeList() {
+      placeList.hidden = true;
+      placeInput.setAttribute('aria-expanded', 'false');
+      placeInput.removeAttribute('aria-activedescendant');
+      active = -1;
+    }
+
+    function highlight(index) {
+      active = index;
+      [...placeList.children].forEach((option, i) =>
+        option.setAttribute('aria-selected', String(i === index)),
+      );
+      if (index >= 0) {
+        placeInput.setAttribute('aria-activedescendant', `lieu-${index}`);
+      }
+    }
+
+    function choose(index) {
+      const result = results[index];
+      if (!result) return;
+      placeInput.value = result.label;
+      closeList();
+      setPoint(result, { fly: true });
+    }
+
+    function renderResults() {
+      placeList.replaceChildren(
+        ...results.map((result, index) => {
+          const option = document.createElement('li');
+          option.id = `lieu-${index}`;
+          option.setAttribute('role', 'option');
+          option.setAttribute('aria-selected', 'false');
+          option.className = 'admin-place__option';
+          const label = document.createElement('span');
+          label.textContent = result.label;
+          const context = document.createElement('span');
+          context.className = 'admin-place__context';
+          context.textContent = result.context ?? '';
+          option.append(label, context);
+          option.addEventListener('mousedown', (event) => {
+            event.preventDefault();
+            choose(index);
+          });
+          return option;
+        }),
+      );
+      placeList.hidden = results.length === 0;
+      placeInput.setAttribute('aria-expanded', String(results.length > 0));
+      active = -1;
+    }
+
+    placeInput.addEventListener('input', () => {
+      clearTimeout(timer);
+      request?.abort();
+      const text = placeInput.value.trim();
+      if (text.length < 3) {
+        results = [];
+        closeList();
+        return;
+      }
+      timer = setTimeout(async () => {
+        request = new AbortController();
+        try {
+          const params = new URLSearchParams({
+            q: text,
+            autocomplete: '1',
+            limit: '5',
+          });
+          const response = await fetch(`${GEOCODER_URL}?${params}`, {
+            signal: request.signal,
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          results = data.features.map(({ properties, geometry }) => ({
+            label: properties.label,
+            context: properties.context,
+            lat: geometry.coordinates[1],
+            lng: geometry.coordinates[0],
+          }));
+          renderResults();
+        } catch (error) {
+          if (error.name !== 'AbortError') console.error('[lieu]', error);
+        }
+      }, 250);
+    });
+
+    placeInput.addEventListener('keydown', (event) => {
+      if (placeList.hidden) {
+        // Entrée dans la recherche : jamais l'envoi du formulaire.
+        if (event.key === 'Enter') event.preventDefault();
+        return;
+      }
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        highlight((active + 1) % results.length);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        highlight((active - 1 + results.length) % results.length);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        choose(active >= 0 ? active : 0);
+      } else if (event.key === 'Escape') {
+        closeList();
+      }
+    });
+    placeInput.addEventListener('blur', closeList);
+  }
 })();

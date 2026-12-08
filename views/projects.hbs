@@ -7,10 +7,20 @@
           <p>{{intro}}</p>
         </div>
 
-        <button class="btn projects-page__filters-toggle" type="button" data-filters-toggle aria-expanded="false" aria-controls="filtres-projets">
+        <button
+          class="btn projects-page__filters-toggle"
+          type="button"
+          data-filters-toggle
+          aria-expanded="false"
+          aria-controls="filtres-projets"
+        >
           Afficher les filtres
         </button>
-        <div id="filtres-projets" class="projects-page__filters" data-filters-panel>
+        <div
+          id="filtres-projets"
+          class="projects-page__filters"
+          data-filters-panel
+        >
           {{> projectFilters}}
         </div>
       </aside>
@@ -18,7 +28,13 @@
       <section class="projects-page__results" aria-labelledby="resultats-titre">
         <h2 id="resultats-titre" class="visually-hidden">Résultats</h2>
         <div class="projects-page__map">
-          <button class="projects-page__map-toggle" type="button" data-map-toggle aria-expanded="false" aria-controls="carte-projets">
+          <button
+            class="projects-page__map-toggle"
+            type="button"
+            data-map-toggle
+            aria-expanded="false"
+            aria-controls="carte-projets"
+          >
             Afficher la carte
           </button>
           <div
@@ -33,17 +49,16 @@
         </div>
 
         <div data-projects-results>
-          <p class="visually-hidden" role="status" data-results-status>{{results.summary}}</p>
+          <p class="visually-hidden" role="status" data-results-status>
+            {{results.summary}}
+          </p>
           {{#if results.cards.length}}
-            <ul class="project-grid project-grid--listing">
-              {{#each results.cards}}
-                {{> projectCard}}
-              {{/each}}
-            </ul>
+          <ul class="project-grid project-grid--listing">
+            {{#each results.cards}} {{> projectCard}} {{/each}}
+          </ul>
           {{else}}
-            <p class="projects-page__empty">{{results.summary}}</p>
-          {{/if}}
-          {{> pagination}}
+          <p class="projects-page__empty">{{results.summary}}</p>
+          {{/if}} {{> pagination}}
         </div>
       </section>
     </div>

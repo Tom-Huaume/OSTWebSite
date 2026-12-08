@@ -8,6 +8,8 @@ import { RecordingMailer } from './helpers/recording-mailer';
 const PASSWORD = 'mot de passe de test solide';
 /** Les requêtes qui modifient doivent venir du site (protection CSRF). */
 const ORIGIN = 'http://127.0.0.1';
+const SUPER = 'dev@ouest-structures.com';
+const ADMIN = 'fcoriou@ouest-structures.com';
 
 describe('Administration (e2e)', () => {
   let app: NestExpressApplication;
@@ -18,19 +20,33 @@ describe('Administration (e2e)', () => {
   const post = (path: string) =>
     agent.post(path).set('Origin', ORIGIN).set('Host', '127.0.0.1');
 
-  async function definePassword(password = PASSWORD): Promise<void> {
-    await post('/admin/mot-de-passe/code').type('form').send({}).expect(303);
+  async function definePassword(
+    password = PASSWORD,
+    email = SUPER,
+  ): Promise<void> {
+    await post('/admin/mot-de-passe/code')
+      .type('form')
+      .send({ email })
+      .expect(303);
     await post('/admin/mot-de-passe/nouveau')
       .type('form')
-      .send({ code: mailer.lastCode(), password, confirmation: password })
+      .send({
+        email,
+        code: mailer.lastCode(),
+        password,
+        confirmation: password,
+      })
       .expect(303)
-      .expect('Location', '/admin/connexion?info=mot-de-passe');
+      .expect(
+        'Location',
+        `/admin/connexion?info=mot-de-passe&email=${encodeURIComponent(email)}`,
+      );
   }
 
-  async function login(): Promise<void> {
+  async function login(email = SUPER, password = PASSWORD): Promise<void> {
     await post('/admin/connexion')
       .type('form')
-      .send({ password: PASSWORD })
+      .send({ email, password })
       .expect(303)
       .expect('Location', '/admin/equipe');
   }
@@ -56,9 +72,9 @@ describe('Administration (e2e)', () => {
       .expect('Location', '/admin/connexion');
   });
 
-  it('propose de définir le mot de passe au premier accès', async () => {
+  it('propose la première connexion (définition du mot de passe)', async () => {
     const { text } = await agent.get('/admin/connexion').expect(200);
-    expect(text).toContain('Définir le mot de passe');
+    expect(text).toContain('Mot de passe oublié ou première connexion ?');
     expect(text).toContain('noindex');
     expect(text).not.toContain('class="site-header');
   });
@@ -68,7 +84,7 @@ describe('Administration (e2e)', () => {
       .post('/admin/connexion')
       .set('Origin', 'https://pirate.example')
       .type('form')
-      .send({ password: PASSWORD })
+      .send({ email: 'dev@ouest-structures.com', password: PASSWORD })
       .expect(403);
     await agent.post('/admin/connexion').type('form').send({}).expect(403);
   });
@@ -79,14 +95,19 @@ describe('Administration (e2e)', () => {
 
     await post('/admin/connexion')
       .type('form')
-      .send({ password: 'mauvais' })
+      .send({ email: 'dev@ouest-structures.com', password: 'mauvais' })
       .expect(401);
     const response = await post('/admin/connexion')
       .type('form')
-      .send({ password: PASSWORD })
+      .send({ email: 'dev@ouest-structures.com', password: PASSWORD })
       .expect(303);
     const cookie = String(response.headers['set-cookie']);
     expect(cookie).toMatch(/ost_admin=/);
+    // Bon mot de passe, mauvaise adresse : refusé.
+    await post('/admin/connexion')
+      .type('form')
+      .send({ email: 'autre@ouest-structures.com', password: PASSWORD })
+      .expect(401);
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/SameSite=Strict/);
     expect(cookie).toMatch(/Path=\/admin/);
@@ -94,26 +115,44 @@ describe('Administration (e2e)', () => {
     const { text } = await agent.get('/admin/equipe').expect(200);
     expect(text).toContain('Hubert Duret');
     expect(text).toContain('Disposition');
+    expect(text).toContain('Connecté avec');
+    expect(text).toContain('dev@ouest-structures.com');
   });
 
   it('refuse un mauvais code et deux mots de passe différents', async () => {
-    await post('/admin/mot-de-passe/code').type('form').send({}).expect(303);
+    await post('/admin/mot-de-passe/code')
+      .type('form')
+      .send({ email: SUPER })
+      .expect(303);
     const code = mailer.lastCode();
     await post('/admin/mot-de-passe/nouveau')
       .type('form')
-      .send({ code, password: PASSWORD, confirmation: `${PASSWORD}!` })
+      .send({
+        email: SUPER,
+        code,
+        password: PASSWORD,
+        confirmation: `${PASSWORD}!`,
+      })
       .expect(400);
     const wrong = code === '00000000' ? '11111111' : '00000000';
     const { text } = await post('/admin/mot-de-passe/nouveau')
       .type('form')
-      .send({ code: wrong, password: PASSWORD, confirmation: PASSWORD })
+      .send({
+        email: SUPER,
+        code: wrong,
+        password: PASSWORD,
+        confirmation: PASSWORD,
+      })
       .expect(400);
     expect(text).toContain('Code incorrect.');
   });
 
   it('signale un envoi d’e-mail impossible', async () => {
     mailer.failure = new Error('SMTP indisponible');
-    await post('/admin/mot-de-passe/code').type('form').send({}).expect(502);
+    await post('/admin/mot-de-passe/code')
+      .type('form')
+      .send({ email: SUPER })
+      .expect(502);
   });
 
   it('limite les tentatives de connexion', async () => {
@@ -121,13 +160,70 @@ describe('Administration (e2e)', () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await post('/admin/connexion')
         .type('form')
-        .send({ password: 'x' })
+        .send({ email: 'dev@ouest-structures.com', password: 'x' })
         .expect(401);
     }
     await post('/admin/connexion')
       .type('form')
-      .send({ password: PASSWORD })
+      .send({ email: 'dev@ouest-structures.com', password: PASSWORD })
       .expect(429);
+  });
+
+  describe('comptes administrateurs', () => {
+    beforeEach(async () => {
+      await definePassword();
+      await login();
+    });
+
+    it('le super admin ajoute un administrateur, invité par e-mail', async () => {
+      const page = await agent.get('/admin/administrateurs').expect(200);
+      expect(page.text).toContain('Super admin');
+
+      await post('/admin/administrateurs')
+        .type('form')
+        .send({ email: ADMIN })
+        .expect(303)
+        .expect('Location', '/admin/administrateurs?ok=ajoute');
+      const invitation = mailer.sent.at(-1);
+      expect(invitation?.to).toBe(ADMIN);
+      expect(invitation?.text).toContain('/admin/mot-de-passe?email=');
+
+      const { text } = await agent.get('/admin/administrateurs').expect(200);
+      expect(text).toContain(ADMIN);
+      expect(text).toContain('En attente');
+      await post('/admin/administrateurs')
+        .type('form')
+        .send({ email: ADMIN })
+        .expect(400);
+    });
+
+    it('un administrateur gère l’équipe mais pas les comptes', async () => {
+      await post('/admin/administrateurs').type('form').send({ email: ADMIN });
+      await post('/admin/deconnexion').expect(303);
+      await definePassword('mot de passe de florian', ADMIN);
+      await login(ADMIN, 'mot de passe de florian');
+
+      const team = await agent.get('/admin/equipe').expect(200);
+      expect(team.text).toContain(ADMIN);
+      expect(team.text).not.toContain('href="/admin/administrateurs"');
+      await agent.get('/admin/administrateurs').expect(403);
+      await post('/admin/administrateurs')
+        .type('form')
+        .send({ email: 'pirate@example.com' })
+        .expect(403);
+    });
+
+    it('supprime un administrateur, jamais le super admin', async () => {
+      await post('/admin/administrateurs').type('form').send({ email: ADMIN });
+      await post('/admin/administrateurs/supprimer')
+        .type('form')
+        .send({ email: ADMIN })
+        .expect(303);
+      await post('/admin/administrateurs/supprimer')
+        .type('form')
+        .send({ email: SUPER })
+        .expect(400);
+    });
   });
 
   describe('une fois connecté', () => {

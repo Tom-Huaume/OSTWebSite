@@ -1,8 +1,8 @@
-import { mediaUrl } from '../shared/media';
 import { MAP_ICONS } from '../shared/map-assets';
 import { LayoutViewModel } from '../site/site.types';
 import { SITE_ROUTES } from '../site/site-routes';
 import { NO_FILTERS, buildSearchQuery } from './project-filters';
+import { imageUrl } from './project-images';
 import {
   Choice,
   Project,
@@ -97,14 +97,14 @@ export function buildProjectPage(
       .map((line) => line.trim())
       .filter(Boolean),
     heroImage: project.heroImage
-      ? { src: mediaUrl(project.heroImage), ...HERO_SIZE }
+      ? { src: imageUrl(project.heroImage), ...HERO_SIZE }
       : null,
     infoColumns: [left, right].filter((column) => column.length > 0),
     map: project.location
       ? { ...project.location, markerIcon: MAP_ICONS.markerIcon }
       : null,
     gallery: project.gallery.map((path, index) => ({
-      src: mediaUrl(path),
+      src: imageUrl(path),
       alt: `${project.title} — photo ${index + 1}`,
     })),
     searchLink: { label: SEARCH_LABEL, href: SITE_ROUTES.projects },

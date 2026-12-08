@@ -1,0 +1,101 @@
+<header class="admin-topbar">
+  <div>
+    <h1>Projets</h1>
+    <p class="admin-muted">
+      {{totalLabel}} dans la page
+      <a href="{{publicUrl}}" target="_blank" rel="noopener">Projets <svg class="admin-icon-inline" aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg></a>
+      — l'ordre de la liste est celui du site.
+    </p>
+  </div>
+  <div class="admin-topbar__actions">
+    <a class="admin-button admin-button--light" href="{{routes.projectSettings}}">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#settings"></use></svg>Catégories et introduction
+    </a>
+    <a class="admin-button admin-button--primary" href="{{routes.projects}}/nouveau">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Nouveau projet
+    </a>
+  </div>
+</header>
+
+<div class="admin-panel">
+  <div class="admin-toolbar">
+    <label class="admin-search">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#search"></use></svg>
+      <span class="visually-hidden">Rechercher un projet</span>
+      <input type="search" placeholder="Titre, ville, architecte, maître d'ouvrage, année…" data-project-search />
+    </label>
+    <div class="admin-segmented" role="group" aria-label="Afficher">
+      <button type="button" class="admin-segmented__item is-active" aria-pressed="true" data-project-filter="tous">Tous <span>{{counts.all}}</span></button>
+      <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="publie">En ligne <span>{{counts.published}}</span></button>
+      <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="masque">Masqués <span>{{counts.hidden}}</span></button>
+      <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="en-cours">En cours <span>{{counts.inProgress}}</span></button>
+    </div>
+  </div>
+
+  {{!-- Un seul formulaire pour les actions des lignes (formaction de chaque bouton) : page légère. --}}
+  <form id="actions-projet" method="post" hidden></form>
+
+  <div class="admin-list admin-projects">
+    <div class="admin-list__head admin-project-row" aria-hidden="true">
+      <span>N°</span><span>Projet</span><span>Statut</span><span>Actions</span>
+    </div>
+    <ol class="admin-members" data-project-list>
+      {{#each projects}}
+        <li class="admin-member admin-project-row{{#unless published}} is-hidden{{/unless}}" id="projet-{{slug}}" data-search-text="{{search}}" data-published="{{#if published}}oui{{else}}non{{/if}}" data-in-progress="{{#if inProgress}}oui{{else}}non{{/if}}">
+          <span class="admin-project-row__number">{{number}}</span>
+          <div class="admin-member__who">
+            <img class="admin-project-thumb" src="{{thumbnail}}" alt="" width="72" height="60" loading="lazy" />
+            <div class="admin-member__text">
+              <a class="admin-member__name" href="{{../routes.projects}}/{{slug}}">{{title}}</a>
+              <span class="admin-member__roles">{{year}}{{#if types}} · {{types}}{{/if}}</span>
+            </div>
+          </div>
+          <div class="admin-project-row__status">
+            {{#if published}}
+              <span class="admin-status admin-status--ok">En ligne</span>
+            {{else}}
+              <span class="admin-status admin-status--muted">Masqué</span>
+            {{/if}}
+            {{#if inProgress}}<span class="admin-status admin-status--progress">En cours</span>{{/if}}
+            {{#if noLocation}}<span class="admin-status admin-status--pending" title="Absent des cartes">Sans position</span>{{/if}}
+          </div>
+          <div class="admin-member__actions">
+            <button class="admin-icon-button" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/deplacer" name="sens" value="haut" title="Monter" aria-label="Monter {{title}}" {{#if first}}disabled{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#up"></use></svg>
+            </button>
+            <button class="admin-icon-button" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/deplacer" name="sens" value="bas" title="Descendre" aria-label="Descendre {{title}}" {{#if last}}disabled{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#down"></use></svg>
+            </button>
+            <button class="admin-icon-button" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/deplacer" name="sens" value="debut" title="Placer en tête de liste" aria-label="Placer {{title}} en tête de liste" {{#if first}}disabled{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#top"></use></svg>
+            </button>
+            {{#if published}}
+              <button class="admin-icon-button" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/publication" name="publie" value="non" title="Masquer du site" aria-label="Masquer {{title}} du site">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#eye"></use></svg>
+              </button>
+              <a class="admin-icon-button" href="{{href}}" target="_blank" rel="noopener" title="Voir sur le site" aria-label="Voir {{title}} sur le site">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>
+              </a>
+            {{else}}
+              <button class="admin-icon-button admin-icon-button--muted" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/publication" name="publie" value="oui" title="Publier sur le site" aria-label="Publier {{title}} sur le site">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#eye-off"></use></svg>
+              </button>
+              <span class="admin-icon-button admin-icon-button--placeholder" aria-hidden="true"></span>
+            {{/if}}
+            <a class="admin-icon-button" href="{{../routes.projects}}/{{slug}}" title="Modifier" aria-label="Modifier {{title}}">
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#edit"></use></svg>
+            </a>
+            <button class="admin-icon-button admin-icon-button--danger" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/supprimer" title="Supprimer" aria-label="Supprimer {{title}}" data-confirm="Supprimer le projet « {{title}} » ? Sa fiche et ses photos importées seront supprimées définitivement.">
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#trash"></use></svg>
+            </button>
+          </div>
+        </li>
+      {{/each}}
+    </ol>
+    <div class="admin-empty" data-project-empty hidden>
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#search"></use></svg>
+      <p>Aucun projet ne correspond à cette recherche.</p>
+    </div>
+  </div>
+  <p class="admin-list__footer admin-muted" data-project-count aria-live="polite"></p>
+</div>

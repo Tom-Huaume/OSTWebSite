@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { APP_CONFIG, AppConfig } from './config/app.config';
 import { MEDIA_URL_PREFIX, legacyMediaFallback } from './shared/media';
-import { UPLOADS_URL_PREFIX } from './team/team-photos';
+import { UPLOADS_URL_PREFIX } from './storage/image-folder';
 
 const ROOT_DIR = join(__dirname, '..');
 const VIEWS_DIR = join(ROOT_DIR, 'views');

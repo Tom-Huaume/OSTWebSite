@@ -185,13 +185,19 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   vaut `storage/` à la racine du site : hors Git et jamais touché par le déploiement. Au premier
   lancement, l'équipe d'origine (`team.content.ts`) sert de contenu initial. Écritures atomiques
   et sérialisées ; fichier validé à chaque lecture et écriture (`team-data.ts`).
-- **Mot de passe** unique, stocké en empreinte scrypt dans `<STORAGE_DIR>/admin.json`, avec une
-  clé aléatoire propre au serveur. Il ne se définit et ne se change qu'avec un code à 8 chiffres
-  envoyé à `ADMIN_EMAIL` (dev@ouest-structures.com par défaut) : valable 15 min, 5 essais, à usage
-  unique, stocké en HMAC. Un changement ferme toutes les sessions.
-- **Session** : cookie signé HMAC, `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, limité à
+- **Comptes** : un compte par adresse e-mail dans `<STORAGE_DIR>/admin.json`. `ADMIN_EMAIL`
+  (dev@ouest-structures.com) est le seul **super admin** : il gère aussi les comptes
+  (`/admin/administrateurs`). Les **administrateurs** gèrent la page Équipe seulement. Un compte
+  ajouté reçoit une invitation et définit son mot de passe par code. Mots de passe en empreinte
+  scrypt, définis ou changés seulement avec un code à 8 chiffres envoyé à l'adresse du compte
+  (15 min, 5 essais, usage unique, stocké en HMAC). Adresse inconnue : même réponse, aucun
+  e-mail (pas d'énumération des comptes). Un changement de mot de passe ou la suppression du
+  compte ferme ses sessions. L'ancien format (mot de passe unique) est repris pour le super admin.
+- **Limites** : 5 connexions par IP et 20 échecs toutes IP par 15 min ; 3 codes par IP par
+  15 min et 10 par heure au total.
+- **Session** : cookie signé HMAC (échéance, version du mot de passe, compte), `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, limité à
   `/admin`, 8 h. **CSRF** : toute requête qui modifie doit porter l'origine du site (`Origin`
-  ou `Referer`). Limites : 5 connexions et 3 demandes de code par IP et par 15 min.
+  ou `Referer`).
 - **Photos** : 5 Mo max, format vérifié sur le contenu (JPEG, PNG, WebP), nom aléatoire ;
   l'ancienne photo importée est supprimée quand elle est remplacée.
 - **Interface** : gabarit dédié (`views/admin/layout.hbs`, `noindex`), tout fonctionne sans

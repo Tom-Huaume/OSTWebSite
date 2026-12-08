@@ -35,6 +35,14 @@ export class SubmissionRateLimiter {
     return true;
   }
 
+  /** Limite atteinte, sans enregistrer de nouvelle tentative. */
+  isLimited(clientId: string): boolean {
+    return (
+      this.recentAttempts(clientId, this.now()).length >=
+      this.options.maxAttempts
+    );
+  }
+
   private recentAttempts(clientId: string, now: number): number[] {
     const since = now - this.options.windowMs;
     return (this.attempts.get(clientId) ?? []).filter((time) => time > since);

@@ -1,22 +1,22 @@
 <section class="project-heading">
   {{#if heroImage}}
-    <img
-      class="project-heading__image"
-      src="{{heroImage.src}}"
-      width="{{heroImage.width}}"
-      height="{{heroImage.height}}"
-      alt=""
-      fetchpriority="high"
-    />
+  <img
+    class="project-heading__image"
+    src="{{heroImage.src}}"
+    width="{{heroImage.width}}"
+    height="{{heroImage.height}}"
+    alt=""
+    fetchpriority="high"
+  />
   {{/if}}
   <div class="container">
     <div class="project-heading__content">
       {{> breadcrumb}}
       <h1 class="project-heading__title">{{title}}</h1>
       {{#if description.length}}
-        <p class="project-heading__text">
-          {{#each description}}{{this}}{{#unless @last}}<br />{{/unless}}{{/each}}
-        </p>
+      <p class="project-heading__text">
+        {{#each description}}{{this}}{{#unless @last}}<br />{{/unless}}{{/each}}
+      </p>
       {{/if}}
     </div>
   </div>
@@ -24,47 +24,46 @@
 
 <main id="contenu" class="project-page">
   {{#if infoColumns.length}}
-    <div class="project-infos">
-      {{#each infoColumns}}
-        <dl class="project-infos__column">
-          {{#each this}}
-            <div class="project-info">
-              <dt class="project-info__title">{{title}}</dt>
-              <dd class="project-info__values">
-                {{#each items}}{{#if href}}<a href="{{href}}">{{label}}</a>{{else}}{{label}}{{/if}}{{#unless @last}} / {{/unless}}{{/each}}
-              </dd>
-            </div>
-          {{/each}}
-        </dl>
+  <div class="project-infos">
+    {{#each infoColumns}}
+    <dl class="project-infos__column">
+      {{#each this}}
+      <div class="project-info">
+        <dt class="project-info__title">{{title}}</dt>
+        <dd class="project-info__values">
+          {{#each items}}{{#if href}}<a href="{{href}}">{{label}}</a
+          >{{else}}{{label}}{{/if}}{{#unless @last}} / {{/unless}}{{/each}}
+        </dd>
+      </div>
       {{/each}}
-    </div>
-  {{/if}}
-
-  {{#if map}}
-    <section class="project-map" aria-label="Situation du projet">
-      <div
-        class="project-map__canvas"
-        data-project-map
-        data-lat="{{map.lat}}"
-        data-lng="{{map.lng}}"
-        data-marker-icon="{{map.markerIcon}}"
-      ></div>
-    </section>
-  {{/if}}
-
-  {{#if gallery.length}}
-    <section class="project-gallery" aria-labelledby="galerie-titre">
-      <h2 id="galerie-titre" class="project-gallery__title"><span>Galerie</span></h2>
-      <ul class="project-gallery__grid">
-        {{#each gallery}}
-          <li class="project-gallery__item">
-            <a href="{{src}}" data-gallery-item>
-              <img src="{{src}}" alt="{{alt}}" loading="lazy" decoding="async" />
-            </a>
-          </li>
-        {{/each}}
-      </ul>
-    </section>
+    </dl>
+    {{/each}}
+  </div>
+  {{/if}} {{#if map}}
+  <section class="project-map" aria-label="Situation du projet">
+    <div
+      class="project-map__canvas"
+      data-project-map
+      data-lat="{{map.lat}}"
+      data-lng="{{map.lng}}"
+      data-marker-icon="{{map.markerIcon}}"
+    ></div>
+  </section>
+  {{/if}} {{#if gallery.length}}
+  <section class="project-gallery" aria-labelledby="galerie-titre">
+    <h2 id="galerie-titre" class="project-gallery__title">
+      <span>Galerie</span>
+    </h2>
+    <ul class="project-gallery__grid">
+      {{#each gallery}}
+      <li class="project-gallery__item">
+        <a href="{{src}}" data-gallery-item>
+          <img src="{{src}}" alt="{{alt}}" loading="lazy" decoding="async" />
+        </a>
+      </li>
+      {{/each}}
+    </ul>
+  </section>
   {{/if}}
 
   <section class="more-projects" aria-labelledby="plus-de-projets">

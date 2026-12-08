@@ -15,8 +15,10 @@ import {
 import type { Request, Response } from 'express';
 import { SubmissionRateLimiter } from '../contact/submission-rate-limiter';
 import { MailerUnavailableError } from '../mail/mailer';
+import { isEmailAddress } from '../shared/email';
 import {
   AdminAuthService,
+  AdminIdentity,
   CODE_TTL_MS,
   PASSWORD_MIN_LENGTH,
   PasswordResetResult,
@@ -32,6 +34,13 @@ import { adminView } from './admin.types';
 
 export const LOGIN_RATE_LIMITER = Symbol('LOGIN_RATE_LIMITER');
 export const CODE_RATE_LIMITER = Symbol('CODE_RATE_LIMITER');
+/**
+ * Limites globales (toutes adresses IP confondues) : une attaque répartie
+ * sur de nombreuses IP reste bornée. Clé unique.
+ */
+export const LOGIN_FAILURES_LIMITER = Symbol('LOGIN_FAILURES_LIMITER');
+export const CODE_GLOBAL_LIMITER = Symbol('CODE_GLOBAL_LIMITER');
+const EVERYONE = 'tous';
 
 const NOTICES: Record<string, string> = {
   deconnecte: 'Vous êtes déconnecté.',
@@ -63,6 +72,10 @@ export class AdminAuthController {
     private readonly loginLimiter: SubmissionRateLimiter,
     @Inject(CODE_RATE_LIMITER)
     private readonly codeLimiter: SubmissionRateLimiter,
+    @Inject(LOGIN_FAILURES_LIMITER)
+    private readonly loginFailures: SubmissionRateLimiter,
+    @Inject(CODE_GLOBAL_LIMITER)
+    private readonly codeGlobalLimiter: SubmissionRateLimiter,
   ) {}
 
   @Get('connexion')
@@ -70,12 +83,13 @@ export class AdminAuthController {
     @Req() request: Request,
     @Res() response: Response,
     @Query('info') info?: string,
+    @Query('email') email?: string,
   ): Promise<void> {
     if (await this.auth.isValidSession(sessionToken(request))) {
       response.redirect(HttpStatus.SEE_OTHER, ADMIN_ROUTES.team);
       return;
     }
-    response.render('admin/login', await this.loginView(null, info));
+    response.render('admin/login', this.loginView(null, info, email ?? ''));
   }
 
   @Post('connexion')
@@ -85,22 +99,34 @@ export class AdminAuthController {
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    if (!this.loginLimiter.tryConsume(clientIp)) {
+    if (
+      this.loginFailures.isLimited(EVERYONE) ||
+      !this.loginLimiter.tryConsume(clientIp)
+    ) {
       response
         .status(HttpStatus.TOO_MANY_REQUESTS)
         .render(
           'admin/login',
-          await this.loginView(
-            'Trop de tentatives : réessayez dans 15 minutes.',
-          ),
+          this.loginView('Trop de tentatives : réessayez dans 15 minutes.'),
         );
       return;
     }
-    const token = await this.auth.login(text(body, 'password'));
+    const token = await this.auth.login(
+      text(body, 'email'),
+      text(body, 'password'),
+    );
     if (!token) {
+      this.loginFailures.tryConsume(EVERYONE);
       response
         .status(HttpStatus.UNAUTHORIZED)
-        .render('admin/login', await this.loginView('Mot de passe incorrect.'));
+        .render(
+          'admin/login',
+          this.loginView(
+            'Adresse e-mail ou mot de passe incorrect.',
+            undefined,
+            text(body, 'email'),
+          ),
+        );
       return;
     }
     setSessionCookie(request, response, token);
@@ -120,63 +146,78 @@ export class AdminAuthController {
   async passwordPage(
     @Req() request: Request,
     @Res() response: Response,
+    @Query('email') email?: string,
   ): Promise<void> {
+    const current = await this.current(request, response);
     response.render(
       'admin/password-request',
-      await this.requestView(request, null),
+      this.requestView(current, current?.email ?? email ?? '', null),
     );
   }
 
   @Post('mot-de-passe/code')
   async sendCode(
+    @Body() body: unknown,
     @Ip() clientIp: string,
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    if (!this.codeLimiter.tryConsume(clientIp)) {
+    const current = await this.current(request, response);
+    // Connecté : le code part toujours à l'adresse du compte connecté.
+    const email = (current?.email ?? text(body, 'email')).trim().slice(0, 254);
+    const fail = (status: HttpStatus, message: string) =>
       response
-        .status(HttpStatus.TOO_MANY_REQUESTS)
+        .status(status)
         .render(
           'admin/password-request',
-          await this.requestView(
-            request,
-            'Trop de demandes : réessayez dans 15 minutes.',
-          ),
+          this.requestView(current, email, message),
         );
+    if (!isEmailAddress(email.toLowerCase())) {
+      fail(HttpStatus.BAD_REQUEST, 'Saisissez une adresse e-mail valide.');
+      return;
+    }
+    if (
+      !this.codeLimiter.tryConsume(clientIp) ||
+      !this.codeGlobalLimiter.tryConsume(EVERYONE)
+    ) {
+      fail(
+        HttpStatus.TOO_MANY_REQUESTS,
+        'Trop de demandes : réessayez dans 15 minutes.',
+      );
       return;
     }
     try {
-      await this.auth.sendCode();
+      await this.auth.sendCode(email);
     } catch (error) {
       const unavailable = error instanceof MailerUnavailableError;
-      if (!unavailable)
+      if (!unavailable) {
         this.logger.error(`Envoi du code impossible : ${String(error)}`);
-      response
-        .status(
-          unavailable ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY,
-        )
-        .render(
-          'admin/password-request',
-          await this.requestView(
-            request,
-            unavailable
-              ? "L'envoi d'e-mails n'est pas configuré sur ce serveur (SMTP_USER / SMTP_PASSWORD)."
-              : "Le code n'a pas pu être envoyé : réessayez dans quelques minutes.",
-          ),
-        );
+      }
+      fail(
+        unavailable ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.BAD_GATEWAY,
+        unavailable
+          ? "L'envoi d'e-mails n'est pas configuré sur ce serveur (SMTP_USER / SMTP_PASSWORD)."
+          : "Le code n'a pas pu être envoyé : réessayez dans quelques minutes.",
+      );
       return;
     }
-    response.redirect(HttpStatus.SEE_OTHER, ADMIN_ROUTES.passwordNew);
+    // Même réponse que l'adresse ait un compte ou non (pas d'énumération).
+    response.redirect(
+      HttpStatus.SEE_OTHER,
+      `${ADMIN_ROUTES.passwordNew}?email=${encodeURIComponent(email)}`,
+    );
   }
 
   @Get('mot-de-passe/nouveau')
   async newPasswordPage(
     @Req() request: Request,
     @Res() response: Response,
+    @Query('email') email?: string,
   ): Promise<void> {
+    const current = await this.current(request, response);
     response.render(
       'admin/password-new',
-      await this.newPasswordView(request, null),
+      this.newPasswordView(current, current?.email ?? email ?? '', null),
     );
   }
 
@@ -186,69 +227,75 @@ export class AdminAuthController {
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
+    const current = await this.current(request, response);
+    const email = (current?.email ?? text(body, 'email')).trim().slice(0, 254);
+    const fail = (message: string) =>
+      response
+        .status(HttpStatus.BAD_REQUEST)
+        .render(
+          'admin/password-new',
+          this.newPasswordView(current, email, message),
+        );
     const password = text(body, 'password');
     if (password !== text(body, 'confirmation')) {
-      response
-        .status(HttpStatus.BAD_REQUEST)
-        .render(
-          'admin/password-new',
-          await this.newPasswordView(
-            request,
-            'Les deux mots de passe sont différents.',
-          ),
-        );
+      fail('Les deux mots de passe sont différents.');
       return;
     }
-    const result = await this.auth.resetPassword(text(body, 'code'), password);
+    const result = await this.auth.resetPassword(
+      email,
+      text(body, 'code'),
+      password,
+    );
     if (result !== 'ok') {
-      response
-        .status(HttpStatus.BAD_REQUEST)
-        .render(
-          'admin/password-new',
-          await this.newPasswordView(request, RESET_ERRORS[result]),
-        );
+      fail(RESET_ERRORS[result]);
       return;
     }
-    this.logger.log('Mot de passe de l’administration modifié.');
+    this.logger.log(
+      `Mot de passe de l’administration modifié (${email.toLowerCase()}).`,
+    );
     clearSessionCookie(response);
     response.redirect(
       HttpStatus.SEE_OTHER,
-      `${ADMIN_ROUTES.login}?info=mot-de-passe`,
+      `${ADMIN_ROUTES.login}?info=mot-de-passe&email=${encodeURIComponent(email)}`,
     );
   }
 
   /* ---------- Vues ---------- */
 
-  private async loginView(error: string | null, info?: string) {
+  private loginView(error: string | null, info?: string, email = '') {
     return adminView('Connexion', false, {
       error,
+      // Adresse réaffichée après une erreur (jamais le mot de passe).
+      email: email.trim().slice(0, 254),
       notice: info ? (NOTICES[info] ?? null) : null,
-      hasPassword: await this.auth.hasPassword(),
       routes: ADMIN_ROUTES,
     });
   }
 
-  private async requestView(request: Request, error: string | null) {
+  private requestView(
+    current: AdminIdentity | null,
+    email: string,
+    error: string | null,
+  ) {
     return adminView(
       'Mot de passe',
-      await this.isLoggedIn(request),
-      {
-        error,
-        email: this.auth.adminEmail,
-        hasPassword: await this.auth.hasPassword(),
-        routes: ADMIN_ROUTES,
-      },
+      current !== null,
+      { error, email: email.slice(0, 254), routes: ADMIN_ROUTES },
       'password',
     );
   }
 
-  private async newPasswordView(request: Request, error: string | null) {
+  private newPasswordView(
+    current: AdminIdentity | null,
+    email: string,
+    error: string | null,
+  ) {
     return adminView(
       'Nouveau mot de passe',
-      await this.isLoggedIn(request),
+      current !== null,
       {
         error,
-        email: this.auth.adminEmail,
+        email: email.slice(0, 254),
         codeMinutes: CODE_TTL_MS / 60000,
         minLength: PASSWORD_MIN_LENGTH,
         routes: ADMIN_ROUTES,
@@ -257,7 +304,13 @@ export class AdminAuthController {
     );
   }
 
-  private isLoggedIn(request: Request): Promise<boolean> {
-    return this.auth.isValidSession(sessionToken(request));
+  /** Compte connecté (exposé au gabarit pour le menu), ou null. */
+  private async current(
+    request: Request,
+    response: Response,
+  ): Promise<AdminIdentity | null> {
+    const account = await this.auth.sessionAccount(sessionToken(request));
+    if (account) response.locals.currentAdmin = account;
+    return account;
   }
 }

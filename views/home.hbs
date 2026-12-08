@@ -2,29 +2,36 @@
 
 <main id="contenu" class="page-content">
   {{#> titleText title=intro.title}}
-    <p>{{intro.text}}</p>
+  <p>{{intro.text}}</p>
   {{/titleText}}
 
   <p class="social-callout">
     Retrouvez nous sur
-    <a class="social-callout__link" href="{{site.linkedinUrl}}" target="_blank" rel="noopener" aria-label="LinkedIn (nouvel onglet)">
-      <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#linkedin"></use></svg>
+    <a
+      class="social-callout__link"
+      href="{{site.linkedinUrl}}"
+      target="_blank"
+      rel="noopener"
+      aria-label="LinkedIn (nouvel onglet)"
+    >
+      <svg class="icon" aria-hidden="true">
+        <use href="/public/images/icons.svg#linkedin"></use>
+      </svg>
     </a>
   </p>
   <hr class="separator" />
 
-  {{#> titleText title=news.title}}
-    {{#each news.paragraphs}}
-      <p>{{this}}</p>
-    {{/each}}
-    <p>{{news.pressIntro}}</p>
-    {{#each news.press}}
-      <p>
-        {{publication}}
-        {{#each articles}}<br /><a href="{{href}}">{{label}}</a>{{/each}}
-      </p>
-    {{/each}}
-    <p><a href="{{news.allPressLink.href}}">{{news.allPressLink.label}}</a></p>
+  {{#> titleText title=news.title}} {{#each news.paragraphs}}
+  <p>{{this}}</p>
+  {{/each}}
+  <p>{{news.pressIntro}}</p>
+  {{#each news.press}}
+  <p>
+    {{publication}} {{#each articles}}<br /><a href="{{href}}">{{label}}</a
+    >{{/each}}
+  </p>
+  {{/each}}
+  <p><a href="{{news.allPressLink.href}}">{{news.allPressLink.label}}</a></p>
   {{/titleText}}
 
   <section class="projects" aria-labelledby="projets-titre">
@@ -34,13 +41,9 @@
         {{> searchButton projects.searchLink modifier="projects__search--top"}}
       </div>
       <ul class="project-grid">
-        {{#each projects.items}}
-          {{> projectCard}}
-        {{/each}}
+        {{#each projects.items}} {{> projectCard}} {{/each}}
       </ul>
-      <div class="projects__bottom">
-        {{> searchButton projects.searchLink}}
-      </div>
+      <div class="projects__bottom">{{> searchButton projects.searchLink}}</div>
     </div>
   </section>
 
@@ -55,18 +58,22 @@
       <div class="keywords__right">
         <div class="keywords__expertise">
           {{#each keywords.sections}}
-            <h3>{{title}}</h3>
-            <p>{{text}}</p>
+          <h3>{{title}}</h3>
+          <p>{{text}}</p>
           {{/each}}
         </div>
         <div class="keywords__associations">
           <h3>{{keywords.associations.title}}</h3>
           <p>
-            {{keywords.associations.intro}}
-            {{#each keywords.associations.links}}<br /><a href="{{url}}">{{label}}</a>{{/each}}
+            {{keywords.associations.intro}} {{#each
+            keywords.associations.links}}<br /><a href="{{url}}">{{label}}</a
+            >{{/each}}
           </p>
           <p>
-            <a class="keywords__badge" href="{{keywords.associations.badge.url}}">
+            <a
+              class="keywords__badge"
+              href="{{keywords.associations.badge.url}}"
+            >
               <img
                 src="{{keywords.associations.badge.image.src}}"
                 width="{{keywords.associations.badge.image.width}}"
@@ -84,5 +91,5 @@
 </main>
 
 {{#if map}}
-  <script src="/public/scripts/home-map.js?v={{assetVersion}}" defer></script>
+<script src="/public/scripts/home-map.js?v={{assetVersion}}" defer></script>
 {{/if}}

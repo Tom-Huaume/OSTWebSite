@@ -2,7 +2,14 @@
   <a href="{{href}}" class="project-card">
     <div class="project-card__image">
       {{#if inProgress}}<span class="project-card__badge">En cours</span>{{/if}}
-      <img src="{{image.src}}" width="{{image.width}}" height="{{image.height}}" alt="" loading="lazy" decoding="async" />
+      <img
+        src="{{image.src}}"
+        width="{{image.width}}"
+        height="{{image.height}}"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
       <h3 class="project-card__title">{{title}}</h3>
     </div>
   </a>

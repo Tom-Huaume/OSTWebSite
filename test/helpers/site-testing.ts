@@ -4,6 +4,7 @@ import { APP_CONFIG, loadAppConfig } from '../../src/config/app.config';
 import { LayoutService } from '../../src/site/layout.service';
 import { LinkResolver } from '../../src/site/link-resolver.service';
 import { PROJECT_CATALOG } from '../../src/projects/project-catalog';
+import { ProjectStore } from '../../src/projects/project.store';
 import { ProjectsService } from '../../src/projects/projects.service';
 import { TeamStore } from '../../src/team/team.store';
 import { fixtureCatalog } from './project-catalog';
@@ -20,6 +21,7 @@ export async function createPageService<T>(
       LayoutService,
       LinkResolver,
       ProjectsService,
+      ProjectStore,
       TeamStore,
       { provide: PROJECT_CATALOG, useValue: fixtureCatalog() },
       {

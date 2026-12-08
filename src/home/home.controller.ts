@@ -8,7 +8,7 @@ export class HomeController {
 
   @Get()
   @Render('home')
-  index(): HomePageViewModel {
+  index(): Promise<HomePageViewModel> {
     return this.homeService.getPage();
   }
 }

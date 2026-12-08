@@ -40,4 +40,16 @@ describe('SubmissionRateLimiter', () => {
     now += 1001;
     expect(limiter.tryConsume('ip')).toBe(true);
   });
+
+  it('isLimited consulte la limite sans consommer de tentative', () => {
+    const limiter = new SubmissionRateLimiter(
+      { maxAttempts: 2, windowMs: 1000 },
+      () => 0,
+    );
+    expect(limiter.isLimited('a')).toBe(false);
+    limiter.tryConsume('a');
+    expect(limiter.isLimited('a')).toBe(false);
+    limiter.tryConsume('a');
+    expect(limiter.isLimited('a')).toBe(true);
+  });
 });

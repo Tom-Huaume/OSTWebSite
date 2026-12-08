@@ -1,24 +1,36 @@
 import { Module } from '@nestjs/common';
 import { SubmissionRateLimiter } from '../contact/submission-rate-limiter';
+import { ProjectsModule } from '../projects/projects.module';
 import { TeamModule } from '../team/team.module';
 import {
   AdminAuthController,
+  CODE_GLOBAL_LIMITER,
   CODE_RATE_LIMITER,
+  LOGIN_FAILURES_LIMITER,
   LOGIN_RATE_LIMITER,
 } from './admin-auth.controller';
+import { AdminAccountsController } from './admin-accounts.controller';
 import { AdminAuthService } from './admin-auth.service';
-import { AdminSessionGuard } from './admin-http';
+import { AdminSessionGuard, SuperAdminGuard } from './admin-http';
+import { AdminProjectsController } from './admin-projects.controller';
 import { AdminTeamController } from './admin-team.controller';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const ONE_HOUR = 60 * 60 * 1000;
 
-/** Espace d'administration (/admin/) : connexion et gestion de l'équipe. */
+/** Espace d'administration (/admin/) : connexion, équipe, projets et comptes. */
 @Module({
-  imports: [TeamModule],
-  controllers: [AdminAuthController, AdminTeamController],
+  imports: [TeamModule, ProjectsModule],
+  controllers: [
+    AdminAuthController,
+    AdminTeamController,
+    AdminAccountsController,
+    AdminProjectsController,
+  ],
   providers: [
     AdminAuthService,
     AdminSessionGuard,
+    SuperAdminGuard,
     {
       provide: LOGIN_RATE_LIMITER,
       useFactory: () =>
@@ -26,6 +38,21 @@ const FIFTEEN_MINUTES = 15 * 60 * 1000;
           maxAttempts: 5,
           windowMs: FIFTEEN_MINUTES,
         }),
+    },
+    {
+      // 20 échecs (toutes IP) par quart d'heure : la connexion se bloque.
+      provide: LOGIN_FAILURES_LIMITER,
+      useFactory: () =>
+        new SubmissionRateLimiter({
+          maxAttempts: 20,
+          windowMs: FIFTEEN_MINUTES,
+        }),
+    },
+    {
+      // 10 codes envoyés par heure au plus : pas d'inondation de la boîte.
+      provide: CODE_GLOBAL_LIMITER,
+      useFactory: () =>
+        new SubmissionRateLimiter({ maxAttempts: 10, windowMs: ONE_HOUR }),
     },
     {
       provide: CODE_RATE_LIMITER,

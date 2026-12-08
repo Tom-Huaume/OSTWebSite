@@ -3,7 +3,7 @@ import { ProjectsService } from './projects.service';
 
 describe('ProjectsService', () => {
   it('construit la page avec facettes, cartes et titre', async () => {
-    const page = (await createPageService(ProjectsService)).getPage({});
+    const page = await (await createPageService(ProjectsService)).getPage({});
 
     expect(page.site.title).toBe('Projets - Ouest structures');
     expect(page.results.total).toBe(4);
@@ -30,7 +30,7 @@ describe('ProjectsService', () => {
 
   it('masque les choix sans résultat, sauf ceux cochés', async () => {
     const service = await createPageService(ProjectsService);
-    const page = service.getPage({ type: 'tertiaire' });
+    const page = await service.getPage({ type: 'tertiaire' });
 
     // Les types restent tous proposés (leur facette ignore son propre choix)…
     expect(page.filters.types.map((t) => t.value)).toContain(
@@ -51,7 +51,9 @@ describe('ProjectsService', () => {
   });
 
   it('propose la recherche de lieu et la carte', async () => {
-    const page = (await createPageService(ProjectsService)).getPage({
+    const page = await (
+      await createPageService(ProjectsService)
+    ).getPage({
       lat: '48.1',
       lng: '-1.6',
       lieu: 'Rennes',
@@ -67,9 +69,9 @@ describe('ProjectsService', () => {
   it('renvoie les marqueurs des projets filtrés ayant une position', async () => {
     const service = await createPageService(ProjectsService);
 
-    expect(service.getMarkers({})).toHaveLength(3);
-    expect(service.getMarkers({ materiau: 'paille' })).toEqual([]);
-    expect(service.getMarkers({ type: 'tertiaire' })[0]).toEqual({
+    expect(await service.getMarkers({})).toHaveLength(3);
+    expect(await service.getMarkers({ materiau: 'paille' })).toEqual([]);
+    expect((await service.getMarkers({ type: 'tertiaire' }))[0]).toEqual({
       lat: 48.1173,
       lng: -1.6778,
       title: 'Féval RENNES (35)',
@@ -79,7 +81,9 @@ describe('ProjectsService', () => {
   });
 
   it('ramène une page trop grande à la dernière page', async () => {
-    const page = (await createPageService(ProjectsService)).getPage({
+    const page = await (
+      await createPageService(ProjectsService)
+    ).getPage({
       page: '99',
     });
 
@@ -87,7 +91,9 @@ describe('ProjectsService', () => {
   });
 
   it('annonce l’absence de résultat', async () => {
-    const page = (await createPageService(ProjectsService)).getPage({
+    const page = await (
+      await createPageService(ProjectsService)
+    ).getPage({
       q: 'introuvable',
     });
 

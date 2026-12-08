@@ -1,18 +1,29 @@
-/** Projet de référence, tel qu'importé du site historique (data/projects.json). */
+/**
+ * Projet de référence. Importé du site historique (data/projects.json), puis
+ * modifiable depuis l'administration (<STORAGE_DIR>/projects.json).
+ *
+ * Les images sont des « références » (voir project-images.ts) : chemin d'un
+ * média du site historique (« 2026/04/photo.jpg ») ou adresse d'une image
+ * locale (« /uploads/projects/… », « /public/images/projects/… »).
+ */
 export interface Project {
   /** Identifiant WordPress d'origine. */
   readonly id: number;
   readonly slug: string;
   readonly title: string;
   readonly inProgress: boolean;
+  /** Masqué du site public quand faux (brouillon, projet retiré). */
+  readonly published: boolean;
   readonly year: number;
   readonly mission: string | null;
   /** Coût de construction, tel qu'affiché (« 41 000 000€ »). */
   readonly cost: string | null;
   readonly description: string;
-  /** Image d'en-tête 1183×622 (chemin relatif au dossier des médias). */
+  /** Vignette 327×271 des listes et de la carte. */
+  readonly thumbnail: string;
+  /** Image d'en-tête 1183×622. */
   readonly heroImage: string | null;
-  /** Photos de la galerie (chemins relatifs au dossier des médias). */
+  /** Photos de la galerie, dans l'ordre d'affichage. */
   readonly gallery: readonly string[];
   /** Slugs des types de projet (voir ProjectCatalog.types). */
   readonly types: readonly string[];
@@ -39,6 +50,8 @@ export interface Choice {
 
 /** Projets dans l'ordre d'affichage (du plus récent au plus ancien). */
 export interface ProjectCatalog {
+  /** Texte d'introduction de la page /projets/. */
+  readonly intro: string;
   readonly types: readonly Choice[];
   readonly materials: readonly Choice[];
   readonly projects: readonly Project[];

@@ -1,13 +1,14 @@
 import { LinkResolver } from '../site/link-resolver.service';
 import { PROJECT_PAGE_PREFIX } from '../site/site-routes';
 import { Image } from '../site/site.types';
+import { imageUrl } from './project-images';
 import { Project } from './project.types';
 import { ProjectCardViewModel } from './projects.view';
 
-/** Vignette importée par `npm run projects:import`. */
-export function projectThumbnail(slug: string): Image {
+/** Vignette 327×271 d'un projet. */
+export function projectThumbnail(project: Project): Image {
   return {
-    src: `/public/images/projects/${slug}.jpg`,
+    src: imageUrl(project.thumbnail),
     width: 327,
     height: 271,
   };
@@ -25,7 +26,7 @@ export function toProjectCard(
   return {
     title: project.title,
     href: links.resolve(projectPath(project.slug)),
-    image: projectThumbnail(project.slug),
+    image: projectThumbnail(project),
     inProgress: project.inProgress,
   };
 }

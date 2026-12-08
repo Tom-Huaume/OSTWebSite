@@ -10,6 +10,10 @@
     </script>
     <link rel="icon" type="image/png" href="/public/images/favicon/favicon.png" />
     <link rel="stylesheet" href="/public/stylesheets/admin.css?v={{assetVersion}}" />
+    {{#if map}}
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous" />
+      <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous" defer></script>
+    {{/if}}
     <script src="/public/scripts/admin.js?v={{assetVersion}}" defer></script>
   </head>
   <body class="admin{{#unless loggedIn}} admin--guest{{/unless}}">
@@ -19,16 +23,28 @@
           <a class="admin-sidebar__brand" href="/admin/">
             <img src="/public/images/logo.png" alt="Ouest Structures" width="150" height="53" />
           </a>
-          <div class="admin-sidebar__hello">
-            <span class="admin-avatar admin-avatar--initials" aria-hidden="true">OS</span>
-            <p>Bonjour !<br /><span>Administration du site</span></p>
+          <div class="admin-account">
+            <span class="admin-avatar admin-avatar--initials" aria-hidden="true">{{currentAdmin.initial}}</span>
+            <div class="admin-account__text">
+              <span class="admin-account__label">Connecté avec</span>
+              <span class="admin-account__email" title="{{currentAdmin.email}}">{{currentAdmin.email}}</span>
+              <span class="admin-role{{#if currentAdmin.isSuper}} admin-role--super{{/if}}">{{#if currentAdmin.isSuper}}Super admin{{else}}Administrateur{{/if}}</span>
+            </div>
           </div>
           <nav class="admin-sidebar__nav" aria-label="Administration">
             <p class="admin-sidebar__heading">Contenu</p>
             <a class="admin-nav-link{{#if nav.team}} is-active{{/if}}" href="/admin/equipe" {{#if nav.team}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#users"></use></svg>Équipe
             </a>
+            <a class="admin-nav-link{{#if nav.projects}} is-active{{/if}}" href="/admin/projets" {{#if nav.projects}}aria-current="page"{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#building"></use></svg>Projets
+            </a>
             <p class="admin-sidebar__heading">Compte</p>
+            {{#if currentAdmin.isSuper}}
+              <a class="admin-nav-link{{#if nav.accounts}} is-active{{/if}}" href="/admin/administrateurs" {{#if nav.accounts}}aria-current="page"{{/if}}>
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#shield"></use></svg>Administrateurs
+              </a>
+            {{/if}}
             <a class="admin-nav-link{{#if nav.password}} is-active{{/if}}" href="/admin/mot-de-passe" {{#if nav.password}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#key"></use></svg>Mot de passe
             </a>
@@ -53,7 +69,7 @@
         <section class="admin-auth__intro">
           <img src="/public/images/logo-white.png" alt="Ouest Structures" width="80" height="120" />
           <h1>Administration du site</h1>
-          <p>Gérez les contenus de www.ouest-structures.com : équipe, photos et disposition.</p>
+          <p>Gérez les contenus de www.ouest-structures.com : équipe, projets, photos et disposition.</p>
           <p class="admin-auth__security">
             <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#shield"></use></svg>
             Accès protégé par mot de passe et vérification par e-mail.
