@@ -13,9 +13,16 @@ export const SITE_ROUTES = {
 
 export type SiteRoute = (typeof SITE_ROUTES)[keyof typeof SITE_ROUTES];
 
-export const MIGRATED_PATHS: ReadonlySet<string> = new Set(
-  Object.values(SITE_ROUTES),
-);
+/**
+ * Pages servies par du code. Compétences et Recrutement sont des pages de
+ * l'éditeur (SitePageStore) : locales tant qu'elles sont publiées.
+ */
+export const MIGRATED_PATHS: ReadonlySet<string> = new Set([
+  SITE_ROUTES.home,
+  SITE_ROUTES.projects,
+  SITE_ROUTES.team,
+  SITE_ROUTES.contact,
+]);
 
 /** Fiches projet (/projet/<slug>/), toutes servies par cette application. */
 export const PROJECT_PAGE_PREFIX = '/projet/';

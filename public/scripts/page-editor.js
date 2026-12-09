@@ -42,11 +42,26 @@
   /* ================= Blocs disponibles ================= */
 
   const RICH_DEFAULT = 'Rédigez votre texte ici.';
+  const DEFAULT_LAYOUT = {
+    width: 'auto',
+    align: 'left',
+    background: 'none',
+    spacing: 'normal',
+  };
+
+  /** Palette, par familles. */
+  const GROUPS = [
+    ['Textes', ['heading', 'text', 'titleText', 'quote', 'faq']],
+    ['Médias', ['image', 'imageText', 'gallery', 'video']],
+    ['Mise en page', ['columns', 'stats', 'callout', 'button', 'spacer']],
+    ['Contenu du site', ['projects']],
+  ];
+
   const BLOCKS = {
     heading: {
       icon: 'heading',
       hint: 'Titre de section',
-      create: () => ({ text: 'Titre de section', level: 2, align: 'left' }),
+      create: () => ({ text: 'Titre de section', level: 2 }),
     },
     text: {
       icon: 'paragraph',
@@ -58,10 +73,26 @@
       hint: 'Grand titre bleu et texte',
       create: () => ({ title: 'Titre', text: RICH_DEFAULT }),
     },
+    quote: {
+      icon: 'quote',
+      hint: 'Témoignage, parole de client',
+      create: () => ({ text: 'Une citation marquante.', author: '', role: '' }),
+    },
+    faq: {
+      icon: 'faq',
+      hint: 'Questions repliables',
+      create: () => ({
+        title: 'Questions fréquentes',
+        items: [
+          { question: 'Première question ?', answer: 'La réponse.' },
+          { question: 'Deuxième question ?', answer: 'La réponse.' },
+        ],
+      }),
+    },
     image: {
       icon: 'image',
       hint: 'Photo avec légende',
-      create: () => ({ image: null, caption: '', width: 'content' }),
+      create: () => ({ image: null, caption: '' }),
     },
     imageText: {
       icon: 'image-text',
@@ -71,7 +102,19 @@
         title: 'Titre',
         text: RICH_DEFAULT,
         imageSide: 'left',
+        imageWidth: 'half',
+        verticalAlign: 'center',
       }),
+    },
+    gallery: {
+      icon: 'gallery',
+      hint: 'Grille de photos',
+      create: () => ({ title: '', images: [] }),
+    },
+    video: {
+      icon: 'video',
+      hint: 'YouTube ou Vimeo',
+      create: () => ({ url: '', caption: '' }),
     },
     columns: {
       icon: 'columns',
@@ -80,10 +123,27 @@
         columns: [1, 2, 3].map((n) => ({ title: `Colonne ${n}`, text: '' })),
       }),
     },
-    gallery: {
-      icon: 'gallery',
-      hint: 'Grille de photos',
-      create: () => ({ title: '', images: [] }),
+    stats: {
+      icon: 'stats',
+      hint: 'Grands chiffres et libellés',
+      create: () => ({
+        items: [
+          { value: '30', label: 'Collaborateurs' },
+          { value: '4', label: 'Agences' },
+          { value: '25', label: "Années d'expérience" },
+        ],
+      }),
+      layout: { align: 'center' },
+    },
+    callout: {
+      icon: 'megaphone',
+      hint: 'Encadré bleu avec bouton',
+      create: () => ({
+        title: 'Un projet ? Parlons-en.',
+        text: '',
+        buttonLabel: 'Nous contacter',
+        buttonUrl: '/contact/',
+      }),
     },
     button: {
       icon: 'button',
@@ -91,8 +151,13 @@
       create: () => ({
         label: 'Nous contacter',
         url: '/contact/',
-        align: 'left',
+        style: 'outline',
       }),
+    },
+    spacer: {
+      icon: 'spacer',
+      hint: 'Espace ou trait de séparation',
+      create: () => ({ size: 'medium', line: true }),
     },
     projects: {
       icon: 'building',
@@ -103,25 +168,16 @@
         projectType: null,
       }),
     },
-    spacer: {
-      icon: 'spacer',
-      hint: 'Espace ou trait de séparation',
-      create: () => ({ size: 'medium', line: true }),
-    },
   };
 
   const newId = () => Math.random().toString(36).slice(2, 10);
   const createBlock = (type) => ({
     type,
     id: newId(),
+    layout: { ...DEFAULT_LAYOUT, ...(BLOCKS[type].layout ?? {}) },
     ...BLOCKS[type].create(),
   });
   const label = (block) => config.labels[block.type] ?? block.type;
-
-  const ALIGN = [
-    ['left', 'Gauche'],
-    ['center', 'Centré'],
-  ];
 
   /** Réglages de chaque bloc, affichés dans la colonne de droite. */
   const FIELDS = {
@@ -136,12 +192,42 @@
           [3, 'Sous-titre'],
         ],
       },
-      { name: 'align', label: 'Alignement', type: 'choice', options: ALIGN },
     ],
     text: [{ name: 'text', label: 'Texte', type: 'rich' }],
     titleText: [
       { name: 'title', label: 'Titre', type: 'text' },
       { name: 'text', label: 'Texte', type: 'rich' },
+    ],
+    quote: [
+      { name: 'text', label: 'Citation', type: 'rich' },
+      {
+        name: 'author',
+        label: 'Auteur',
+        type: 'text',
+        placeholder: 'Prénom Nom',
+      },
+      {
+        name: 'role',
+        label: 'Fonction',
+        type: 'text',
+        placeholder: 'Architecte, maître d’ouvrage…',
+      },
+    ],
+    faq: [
+      { name: 'title', label: 'Titre', type: 'text', hint: 'Facultatif.' },
+      {
+        name: 'items',
+        label: 'Questions',
+        type: 'list',
+        itemLabel: 'Question',
+        min: 1,
+        max: config.limits.maxFaq,
+        create: (n) => ({ question: `Question ${n} ?`, answer: '' }),
+        fields: [
+          { name: 'question', label: 'Question', type: 'text' },
+          { name: 'answer', label: 'Réponse', type: 'rich' },
+        ],
+      },
     ],
     image: [
       { name: 'image', label: 'Image', type: 'image' },
@@ -150,15 +236,6 @@
         label: 'Légende',
         type: 'text',
         hint: "Affichée sous l'image ; décrit aussi l'image pour les lecteurs d'écran.",
-      },
-      {
-        name: 'width',
-        label: 'Largeur',
-        type: 'choice',
-        options: [
-          ['content', 'Colonne de texte'],
-          ['wide', 'Large'],
-        ],
       },
     ],
     imageText: [
@@ -172,13 +249,98 @@
           ['right', 'À droite'],
         ],
       },
+      {
+        name: 'imageWidth',
+        label: "Largeur de l'image",
+        type: 'choice',
+        options: [
+          ['third', '1/3'],
+          ['half', '1/2'],
+          ['twoThirds', '2/3'],
+        ],
+      },
+      {
+        name: 'verticalAlign',
+        label: 'Alignement vertical',
+        type: 'choice',
+        options: [
+          ['top', 'En haut'],
+          ['center', 'Centré'],
+        ],
+      },
       { name: 'title', label: 'Titre', type: 'text' },
       { name: 'text', label: 'Texte', type: 'rich' },
     ],
-    columns: [{ name: 'columns', label: 'Colonnes', type: 'columns' }],
     gallery: [
       { name: 'title', label: 'Titre', type: 'text', hint: 'Facultatif.' },
       { name: 'images', label: 'Photos', type: 'images' },
+    ],
+    video: [
+      {
+        name: 'url',
+        label: 'Lien de la vidéo',
+        type: 'text',
+        placeholder: 'https://www.youtube.com/watch?v=…',
+        hint: 'Lien YouTube ou Vimeo (bouton « Partager » de la vidéo).',
+      },
+      {
+        name: 'caption',
+        label: 'Légende',
+        type: 'text',
+        hint: 'Facultative ; sert aussi de titre au lecteur.',
+      },
+    ],
+    columns: [
+      {
+        name: 'columns',
+        label: 'Colonnes',
+        type: 'list',
+        itemLabel: 'Colonne',
+        min: config.limits.minColumns,
+        max: config.limits.maxColumns,
+        create: (n) => ({ title: `Colonne ${n}`, text: '' }),
+        fields: [
+          { name: 'title', label: 'Titre', type: 'text' },
+          { name: 'text', label: 'Texte', type: 'rich' },
+        ],
+      },
+    ],
+    stats: [
+      {
+        name: 'items',
+        label: 'Chiffres',
+        type: 'list',
+        itemLabel: 'Chiffre',
+        min: config.limits.minStats,
+        max: config.limits.maxStats,
+        create: () => ({ value: '10', label: 'Libellé' }),
+        fields: [
+          { name: 'value', label: 'Chiffre', type: 'text', placeholder: '350' },
+          {
+            name: 'label',
+            label: 'Libellé',
+            type: 'text',
+            placeholder: 'Projets livrés',
+          },
+        ],
+      },
+    ],
+    callout: [
+      { name: 'title', label: 'Titre', type: 'text' },
+      { name: 'text', label: 'Texte', type: 'rich' },
+      {
+        name: 'buttonLabel',
+        label: 'Libellé du bouton',
+        type: 'text',
+        hint: 'Vide : pas de bouton.',
+      },
+      {
+        name: 'buttonUrl',
+        label: 'Lien du bouton',
+        type: 'text',
+        placeholder: '/contact/',
+        hint: 'Page du site (/contact/), adresse complète (https://…), mailto: ou tel:.',
+      },
     ],
     button: [
       { name: 'label', label: 'Libellé', type: 'text' },
@@ -189,7 +351,15 @@
         placeholder: '/contact/',
         hint: 'Page du site (/contact/), adresse complète (https://…), mailto: ou tel:.',
       },
-      { name: 'align', label: 'Alignement', type: 'choice', options: ALIGN },
+      {
+        name: 'style',
+        label: 'Style',
+        type: 'choice',
+        options: [
+          ['outline', 'Contour'],
+          ['filled', 'Plein'],
+        ],
+      },
     ],
     projects: [
       { name: 'title', label: 'Titre', type: 'text' },
@@ -225,6 +395,53 @@
       { name: 'line', label: 'Trait de séparation', type: 'switch' },
     ],
   };
+
+  /** Disposition, commune à tous les blocs. */
+  const LAYOUT_FIELDS = [
+    {
+      name: 'layout.width',
+      label: 'Largeur',
+      type: 'choice',
+      options: [
+        ['auto', 'Auto'],
+        ['narrow', 'Étroite'],
+        ['normal', 'Texte'],
+        ['wide', 'Large'],
+        ['full', 'Pleine'],
+      ],
+    },
+    {
+      name: 'layout.align',
+      label: 'Alignement',
+      type: 'choice',
+      options: [
+        ['left', 'Gauche'],
+        ['center', 'Centré'],
+      ],
+    },
+    {
+      name: 'layout.background',
+      label: 'Fond',
+      type: 'choice',
+      options: [
+        ['none', 'Aucun', '#ffffff'],
+        ['light', 'Gris', '#edf0f4'],
+        ['blue', 'Bleu', '#0086cb'],
+        ['dark', 'Nuit', '#163d76'],
+      ],
+    },
+    {
+      name: 'layout.spacing',
+      label: 'Espace au-dessus',
+      type: 'choice',
+      options: [
+        ['none', 'Aucun'],
+        ['small', 'Petit'],
+        ['normal', 'Normal'],
+        ['large', 'Grand'],
+      ],
+    },
+  ];
 
   /** Réglages de la page (rien de sélectionné, ou clic sur le bandeau). */
   const PAGE_FIELDS = [
@@ -526,26 +743,36 @@
   }
 
   const palette = root.querySelector('[data-pe-palette]');
-  for (const [type, block] of Object.entries(BLOCKS)) {
+  for (const [groupLabel, types] of GROUPS) {
     palette.append(
+      h('h3', { class: 'pe-palette__group' }, groupLabel),
       h(
-        'button',
-        {
-          type: 'button',
-          class: 'pe-palette__item',
-          draggable: 'true',
-          title: `Ajouter : ${config.labels[type]}`,
-          onclick: () => insertBlock(type),
-          ondragstart: (event) => {
-            drag = { type };
-            event.dataTransfer.effectAllowed = 'copy';
-            event.dataTransfer.setData('text/plain', type);
-          },
-          ondragend: endDrag,
-        },
-        h('span', { class: 'pe-palette__icon', html: icon(block.icon) }),
-        h('span', { class: 'pe-palette__label' }, config.labels[type]),
-        h('span', { class: 'pe-palette__hint' }, block.hint),
+        'div',
+        { class: 'pe-palette__grid' },
+        types.map((type) =>
+          h(
+            'button',
+            {
+              type: 'button',
+              class: 'pe-palette__item',
+              draggable: 'true',
+              title: `Ajouter : ${config.labels[type]}`,
+              onclick: () => insertBlock(type),
+              ondragstart: (event) => {
+                drag = { type };
+                event.dataTransfer.effectAllowed = 'copy';
+                event.dataTransfer.setData('text/plain', type);
+              },
+              ondragend: endDrag,
+            },
+            h('span', {
+              class: 'pe-palette__icon',
+              html: icon(BLOCKS[type].icon),
+            }),
+            h('span', { class: 'pe-palette__label' }, config.labels[type]),
+            h('span', { class: 'pe-palette__hint' }, BLOCKS[type].hint),
+          ),
+        ),
       ),
     );
   }
@@ -566,15 +793,18 @@
 
   /** Court extrait du contenu d'un bloc (structure). */
   function excerpt(block) {
+    const list = block.columns ?? block.items;
     const text =
-      block.text ??
-      block.title ??
-      block.label ??
-      block.caption ??
-      block.columns?.map((column) => column.title).join(' · ') ??
-      (block.images ? `${block.images.length} photo(s)` : '') ??
-      '';
-    return String(text)
+      block.text ||
+      block.title ||
+      block.label ||
+      block.caption ||
+      block.url ||
+      list
+        ?.map((item) => item.title ?? item.question ?? item.value)
+        .join(' · ') ||
+      (block.images ? `${block.images.length} photo(s)` : '');
+    return String(text ?? '')
       .replace(/[*#[\]()]/g, '')
       .slice(0, 60);
   }
@@ -748,22 +978,30 @@
         ),
       ),
     );
-    const group = h('section', { class: 'pe-group' });
-    for (const field of FIELDS[block.type]) {
-      group.append(
-        fieldControl(field, block[field.name], (value, opts) =>
-          change(
-            (next) => {
-              const target = next.blocks.find((item) => item.id === block.id);
-              if (target) target[field.name] = value;
-            },
-            { coalesce: `${block.id}.${field.name}`, ...opts },
-          ),
+    const control = (field) =>
+      fieldControl(field, getPath(block, field.name), (value, opts) =>
+        change(
+          (next) => {
+            const target = next.blocks.find((item) => item.id === block.id);
+            if (target) setPath(target, field.name, value);
+          },
+          { coalesce: `${block.id}.${field.name}`, ...opts },
         ),
       );
-    }
+    const content = h(
+      'section',
+      { class: 'pe-group' },
+      FIELDS[block.type].map(control),
+    );
+    const layout = h(
+      'section',
+      { class: 'pe-group' },
+      h('h3', {}, 'Disposition'),
+      LAYOUT_FIELDS.map(control),
+    );
     body.append(
-      group,
+      content,
+      layout,
       h(
         'button',
         {
@@ -912,13 +1150,15 @@
               role: 'group',
               'aria-label': field.label,
             },
-            field.options.map(([optionValue, text]) => {
+            field.options.map(([optionValue, text, color]) => {
               const active = String(value) === String(optionValue);
               return h(
                 'button',
                 {
                   type: 'button',
                   class: `admin-segmented__item${active ? ' is-active' : ''}`,
+                  style: color ? `--swatch: ${color}` : null,
+                  'data-swatch': color ? '' : null,
                   'aria-pressed': String(active),
                   onclick: (event) => {
                     event.currentTarget.parentElement
@@ -943,8 +1183,8 @@
         return wrap(imageField(value, commit), { labelFor: false });
       case 'images':
         return wrap(imagesField(value ?? [], commit), { labelFor: false });
-      case 'columns':
-        return columnsField(value ?? [], commit);
+      case 'list':
+        return listField(field, value ?? [], commit);
       default:
         return h('p', {}, `Champ inconnu : ${field.type}`);
     }
@@ -1094,11 +1334,29 @@
     return blob ? new File([blob], 'image.jpg', { type: 'image/jpeg' }) : file;
   }
 
+  /** Image dans un format accepté par le serveur (JPEG, PNG ou WebP). */
+  async function convert(file) {
+    if (/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, 'image/png'),
+    );
+    if (!blob) throw new Error('Format non reconnu : JPEG, PNG ou WebP.');
+    return new File([blob], 'image.png', { type: 'image/png' });
+  }
+
   async function upload(file) {
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      throw new Error('Format non reconnu : JPEG, PNG ou WebP.');
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Ce fichier n’est pas une image.');
     }
-    const ready = await shrink(file).catch(() => file);
+    const usable = await convert(file).catch(() => {
+      throw new Error('Format non reconnu : JPEG, PNG ou WebP.');
+    });
+    const ready = await shrink(usable).catch(() => usable);
     if (ready.size > config.maxImageMb * 1024 * 1024) {
       throw new Error(`Image trop lourde (${config.maxImageMb} Mo maximum).`);
     }
@@ -1166,7 +1424,7 @@
           ? h('img', { class: 'pe-image__preview', src, alt: '' })
           : h('div', {
               class: 'pe-image__empty',
-              html: `${icon('image')}<span>Glissez une image ici</span>`,
+              html: `${icon('image')}<span>Glissez ou collez (Ctrl+V) une image ici</span>`,
             }),
         h(
           'div',
@@ -1312,65 +1570,77 @@
     return box;
   }
 
-  /* ---------- Colonnes ---------- */
+  /* ---------- Listes (colonnes, chiffres clés, questions) ---------- */
 
-  function columnsField(columns, commit) {
-    let list = structuredClone(columns);
+  function listField(field, items, commit) {
+    let list = structuredClone(items);
     const box = h('div', { class: 'pe-columns' });
+    const save = () => commit(structuredClone(list));
 
     function render() {
       box.replaceChildren(
-        ...list.map((column, index) =>
+        h('span', { class: 'admin-field__label' }, field.label),
+        ...list.map((item, index) =>
           h(
             'fieldset',
             { class: 'pe-column' },
             h(
               'legend',
               {},
-              `Colonne ${index + 1}`,
-              list.length > config.limits.minColumns
-                ? h('button', {
-                    type: 'button',
-                    class: 'pe-tool pe-tool--small pe-tool--danger',
-                    title: 'Retirer la colonne',
-                    'aria-label': `Retirer la colonne ${index + 1}`,
-                    html: icon('trash'),
-                    onclick: () => {
-                      list.splice(index, 1);
-                      commit(structuredClone(list));
-                      render();
-                    },
-                  })
-                : null,
+              `${field.itemLabel} ${index + 1}`,
+              h(
+                'span',
+                { class: 'pe-column__tools' },
+                h('button', {
+                  type: 'button',
+                  class: 'pe-tool pe-tool--small',
+                  title: 'Monter',
+                  'aria-label': `Monter ${field.itemLabel.toLowerCase()} ${index + 1}`,
+                  disabled: index === 0,
+                  html: icon('up'),
+                  onclick: () => {
+                    [list[index - 1], list[index]] = [
+                      list[index],
+                      list[index - 1],
+                    ];
+                    save();
+                    render();
+                  },
+                }),
+                list.length > field.min
+                  ? h('button', {
+                      type: 'button',
+                      class: 'pe-tool pe-tool--small pe-tool--danger',
+                      title: 'Retirer',
+                      'aria-label': `Retirer ${field.itemLabel.toLowerCase()} ${index + 1}`,
+                      html: icon('trash'),
+                      onclick: () => {
+                        list.splice(index, 1);
+                        save();
+                        render();
+                      },
+                    })
+                  : null,
+              ),
             ),
-            fieldControl(
-              { label: 'Titre', type: 'text' },
-              column.title,
-              (value) => {
-                list[index].title = value;
-                commit(structuredClone(list));
-              },
-            ),
-            fieldControl(
-              { label: 'Texte', type: 'rich' },
-              column.text,
-              (value) => {
-                list[index].text = value;
-                commit(structuredClone(list));
-              },
+            field.fields.map((sub) =>
+              fieldControl(sub, item[sub.name], (value) => {
+                list[index][sub.name] = value;
+                save();
+              }),
             ),
           ),
         ),
-        list.length < config.limits.maxColumns
+        list.length < field.max
           ? h('button', {
               type: 'button',
               class: 'pe-images__add',
               onclick: () => {
-                list.push({ title: `Colonne ${list.length + 1}`, text: '' });
-                commit(structuredClone(list));
+                list.push(field.create(list.length + 1));
+                save();
                 render();
               },
-              html: `${icon('plus')}<span>Ajouter une colonne</span>`,
+              html: `${icon('plus')}<span>Ajouter : ${field.itemLabel.toLowerCase()}</span>`,
             })
           : null,
       );
@@ -1526,6 +1796,7 @@
       inspector.querySelector('input, textarea, select')?.focus(),
     );
     doc.addEventListener('submit', (event) => event.preventDefault());
+    doc.addEventListener('paste', onPaste);
     doc.addEventListener('keydown', shortcuts);
     // Images chargées ou fenêtre redimensionnée : barre d'outils repositionnée.
     doc.addEventListener('load', () => placeToolbar(), true);
@@ -1771,6 +2042,69 @@
   }
 
   document.addEventListener('keydown', shortcuts);
+
+  /* ================= Coller une image (Ctrl+V) ================= */
+
+  /** Image du presse-papiers (copie d'image, capture d'écran, fichier). */
+  function clipboardImage(event) {
+    const items = [...(event.clipboardData?.items ?? [])];
+    const item = items.find(
+      (entry) => entry.kind === 'file' && entry.type.startsWith('image/'),
+    );
+    return item?.getAsFile() ?? null;
+  }
+
+  /**
+   * L'image va dans le bloc sélectionné qui en accepte une (image, image +
+   * texte, galerie) ou dans le bandeau avec photo ; sinon un bloc Image est
+   * ajouté après la sélection.
+   */
+  async function onPaste(event) {
+    const file = clipboardImage(event);
+    if (!file) return;
+    // Texte collé dans un champ : comportement normal.
+    const hasText = event.clipboardData.types.includes('text/plain');
+    if (isTyping(event.target) && hasText) return;
+    event.preventDefault();
+    const block = selectedId ? findBlock(selectedId) : null;
+    toast('Import de l’image collée…');
+    let src;
+    try {
+      src = await upload(file);
+    } catch (error) {
+      toast(error.message, true);
+      return;
+    }
+    if (block && (block.type === 'image' || block.type === 'imageText')) {
+      change(
+        (next) => {
+          next.blocks.find((item) => item.id === block.id).image = src;
+        },
+        { structure: true },
+      );
+      toast(`Image placée dans le bloc « ${label(block)} ».`);
+    } else if (block?.type === 'gallery') {
+      change(
+        (next) => {
+          next.blocks.find((item) => item.id === block.id).images.push(src);
+        },
+        { structure: true },
+      );
+      toast('Photo ajoutée à la galerie.');
+    } else if (!block && page.heading.style === 'image') {
+      change((next) => (next.heading.image = src), { structure: true });
+      toast('Photo du bandeau remplacée.');
+    } else {
+      const image = { ...createBlock('image'), image: src };
+      change((next) => next.blocks.splice(insertionIndex(next), 0, image), {
+        structure: true,
+      });
+      select(image.id, { scroll: true });
+      toast('Bloc Image ajouté avec l’image collée.');
+    }
+  }
+
+  document.addEventListener('paste', onPaste);
 
   /* ================= Démarrage ================= */
 

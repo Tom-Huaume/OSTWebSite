@@ -25,12 +25,12 @@
 
   <main id="contenu" class="page-content site-page__content">
     {{#each page.blocks}}
-      <div class="site-block site-block--{{type}}" {{#if @root.page.canvas}}data-block-id="{{id}}" data-block-label="{{label}}"{{/if}}>
+      <div class="site-block site-block--{{type}} {{layoutClass}}" {{#if @root.page.canvas}}data-block-id="{{id}}" data-block-label="{{label}}"{{/if}}>
         {{#if kind.heading}}
           {{#if h3}}
-            <h3 class="site-heading{{#if center}} site-heading--center{{/if}}">{{{html}}}</h3>
+            <h3 class="site-heading">{{{html}}}</h3>
           {{else}}
-            <h2 class="site-heading{{#if center}} site-heading--center{{/if}}">{{{html}}}</h2>
+            <h2 class="site-heading">{{{html}}}</h2>
           {{/if}}
         {{/if}}
         {{#if kind.text}}
@@ -45,7 +45,7 @@
           </section>
         {{/if}}
         {{#if kind.image}}
-          <figure class="site-image{{#if wide}} site-image--wide{{/if}}">
+          <figure class="site-image">
             {{#if image}}
               <img src="{{image}}" alt="{{caption}}" loading="lazy" decoding="async" />
             {{else}}
@@ -55,7 +55,7 @@
           </figure>
         {{/if}}
         {{#if kind.imageText}}
-          <section class="site-media{{#if imageRight}} site-media--right{{/if}}">
+          <section class="site-media site-media--{{imageWidth}}{{#if imageRight}} site-media--right{{/if}}{{#if top}} site-media--top{{/if}}">
             <div class="site-media__image">
               {{#if image}}
                 <img src="{{image}}" alt="" loading="lazy" decoding="async" />
@@ -98,8 +98,8 @@
           </section>
         {{/if}}
         {{#if kind.button}}
-          <p class="site-button{{#if center}} site-button--center{{/if}}">
-            <a class="btn" href="{{href}}" {{#if external}}target="_blank" rel="noopener"{{/if}}>{{{labelHtml}}}</a>
+          <p class="site-button">
+            <a class="btn{{#if filled}} btn--filled{{/if}}" href="{{href}}" {{#if external}}target="_blank" rel="noopener"{{/if}}>{{{labelHtml}}}</a>
           </p>
         {{/if}}
         {{#if kind.projects}}
@@ -116,6 +116,58 @@
               <p class="site-button site-button--center">
                 <a class="btn" href="{{moreHref}}">Voir tous les projets</a>
               </p>
+            {{/if}}
+          </section>
+        {{/if}}
+        {{#if kind.video}}
+          <figure class="site-video">
+            {{#if embedUrl}}
+              <div class="site-video__frame">
+                <iframe src="{{embedUrl}}" title="{{title}}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" {{#if inert}}tabindex="-1" style="pointer-events: none"{{/if}}></iframe>
+              </div>
+            {{else}}
+              <span class="site-block__image-placeholder">Collez un lien YouTube ou Vimeo</span>
+            {{/if}}
+            {{#if caption}}<figcaption class="site-image__caption">{{caption}}</figcaption>{{/if}}
+          </figure>
+        {{/if}}
+        {{#if kind.quote}}
+          <figure class="site-quote">
+            <blockquote class="site-quote__text prose site-text">{{{html}}}</blockquote>
+            {{#if author}}
+              <figcaption class="site-quote__author"><strong>{{author}}</strong>{{#if role}}<span>{{role}}</span>{{/if}}</figcaption>
+            {{/if}}
+          </figure>
+        {{/if}}
+        {{#if kind.stats}}
+          <ul class="site-stats" style="--columns: {{count}}">
+            {{#each items}}
+              <li class="site-stats__item">
+                <strong class="site-stats__value">{{{valueHtml}}}</strong>
+                <span class="site-stats__label">{{{labelHtml}}}</span>
+              </li>
+            {{/each}}
+          </ul>
+        {{/if}}
+        {{#if kind.faq}}
+          <section class="site-faq">
+            {{#if title}}<h2 class="site-heading">{{title}}</h2>{{/if}}
+            {{#each items}}
+              <details class="site-faq__item" {{#if open}}open{{/if}}>
+                <summary class="site-faq__question">{{{questionHtml}}}</summary>
+                <div class="site-faq__answer prose site-text">{{{html}}}</div>
+              </details>
+            {{/each}}
+          </section>
+        {{/if}}
+        {{#if kind.callout}}
+          <section class="site-callout">
+            <div class="site-callout__text">
+              <h2 class="site-callout__title">{{{titleHtml}}}</h2>
+              {{#if html}}<div class="prose site-text">{{{html}}}</div>{{/if}}
+            </div>
+            {{#if button}}
+              <a class="btn btn--white" href="{{button.href}}" {{#if button.external}}target="_blank" rel="noopener"{{/if}}>{{button.label}}</a>
             {{/if}}
           </section>
         {{/if}}

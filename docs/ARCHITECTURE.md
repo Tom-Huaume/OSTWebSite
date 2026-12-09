@@ -9,10 +9,12 @@ Navigateur ──HTTP──▶ NestJS (Express)
                       │                     GET /projets/carte.json (marqueurs filtrés)
                       │     └─ ProjectsService ─ PROJECT_CATALOG (data/projects.json)
                       ├─ TeamController     GET /equipe/       → team.hbs
-                      ├─ PagesController    GET /competences/, /recrutement/ → skills.hbs, careers.hbs
                       ├─ ContactController  GET|POST /contact/ → contact.hbs
                       │     └─ ContactService ─ Mailer (SMTP nodemailer) + limite d'envois
+                      ├─ Admin* controllers  /admin/… (équipe, projets, pages, comptes)
                       ├─ SiteModule : LayoutService (habillage commun) + LinkResolver
+                      ├─ SitePagesController GET /<slug>/ → site-page.hbs (pages de l'éditeur,
+                      │                     dont /competences/ et /recrutement/ ; déclaré en dernier)
                       └─ Fichiers statiques /public/* (CSS, JS, images, données JSON)
 ```
 
@@ -99,10 +101,10 @@ courante, fil d'Ariane, pied de page). `SITE_ROUTES` liste les pages servies ici
 en déduit si un lien reste local ou part vers le site historique. Migrer une page = l'ajouter à
 `SITE_ROUTES` ; aucun contenu à modifier.
 
-### D11 — Pages de texte écrites dans leur vue
-Compétences et Recrutement ne sont que du texte mis en forme. Un modèle de blocs typés
-(paragraphe, liste, gras…) aurait ajouté du code sans bénéfice : le texte est rédigé dans la vue,
-toujours échappé, sans HTML injecté.
+### D11 — Pages de texte (remplacée par D22)
+Compétences et Recrutement étaient rédigées dans leur vue. Depuis l'éditeur de pages (D22),
+ce sont des pages de l'éditeur, créées une fois au démarrage avec le même contenu
+(`default-pages.ts`, clé dans `imported` : jamais recréées si on les supprime).
 
 ### D12 — Formulaire de contact : SMTP via nodemailer
 Alternatives écartées : lien `mailto:` (perte du formulaire), service d'e-mail HTTP tiers (compte
@@ -226,10 +228,19 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
 
 ### D22 — Pages créées avec un éditeur par blocs (/admin/pages)
 
-- **Choix** : éditeur par **blocs du site** (titre, texte, titre + texte, image, image + texte,
-  colonnes, galerie, bouton, sélection de projets, espace) plutôt qu'un canvas libre
+- **Choix** : éditeur par **blocs du site** (titre, texte, titre + texte, citation, questions /
+  réponses, image, image + texte, galerie, vidéo YouTube/Vimeo, colonnes, chiffres clés,
+  bandeau d'appel, bouton, sélection de projets, espace) plutôt qu'un canvas libre
   (GrapesJS) ou un placement au pixel : la charte et l'affichage mobile sont garantis, et aucun
   HTML libre n'est stocké.
+- **Disposition** commune à tous les blocs : largeur (auto, étroite, texte, large, pleine),
+  alignement, fond pleine largeur (aucun, gris, bleu, bleu nuit) et espace au-dessus ; image +
+  texte : proportion (1/3, 1/2, 2/3) et alignement vertical. Classes `site-block--…`.
+- **Vidéo** : seuls les liens YouTube et Vimeo sont acceptés ; lecteur `youtube-nocookie.com`
+  (pas de cookie avant lecture) ou Vimeo avec `dnt=1`. Pas d'import de fichier vidéo (poids).
+- **Coller une image** (Ctrl+V, dans l'éditeur ou le canvas) : dans le bloc sélectionné qui en
+  accepte une (image, image + texte, galerie, bandeau avec photo), sinon nouveau bloc Image.
+- **Compétences et Recrutement** sont des pages de l'éditeur (voir D11).
 - **Stockage** : `<STORAGE_DIR>/pages.json` (pages, bandeau, blocs), lu au démarrage
   (`SitePageStore`, module global) : le menu et la résolution des liens en disposent sans attente.
 - **Adresses** : `/<slug>/`, contrôleur déclaré en dernier (`SitePagesModule` à la fin des

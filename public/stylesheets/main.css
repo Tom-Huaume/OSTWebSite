@@ -2719,10 +2719,6 @@ a:focus-visible .btn--white {
   margin: 0;
 }
 
-.page-content > .site-block--image:has(.site-image--wide) {
-  max-width: var(--content-wide-width);
-}
-
 .site-image img {
   display: block;
   width: 100%;
@@ -2756,10 +2752,40 @@ a:focus-visible .btn--white {
   height: auto;
 }
 
+/* Proportions image / texte, image à gauche ou à droite. */
+.site-media--half {
+  --media-image: 1fr;
+  --media-text: 1fr;
+}
+
+.site-media--third {
+  --media-image: 1fr;
+  --media-text: 2fr;
+}
+
+.site-media--twoThirds {
+  --media-image: 2fr;
+  --media-text: 1fr;
+}
+
+.site-media--top {
+  align-items: start;
+}
+
 @media (min-width: 768px) {
   .site-media {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, var(--media-image)) minmax(
+        0,
+        var(--media-text)
+      );
     gap: 5rem;
+  }
+
+  .site-media--right {
+    grid-template-columns: minmax(0, var(--media-text)) minmax(
+        0,
+        var(--media-image)
+      );
   }
 
   .site-media--right .site-media__image {
@@ -2809,6 +2835,22 @@ a:focus-visible .btn--white {
   text-align: center;
 }
 
+/* Bouton plein : bleu, devient bleu nuit au survol. */
+.btn--filled {
+  border-color: var(--color-secondary);
+  background: var(--color-secondary);
+  color: var(--color-white);
+}
+
+.btn--filled::after {
+  background: var(--color-tertiary);
+}
+
+.btn--filled:hover,
+.btn--filled:focus-visible {
+  border-color: var(--color-tertiary);
+}
+
 /* Projets */
 .site-projects .site-heading {
   margin-bottom: 2rem;
@@ -2840,6 +2882,313 @@ a:focus-visible .btn--white {
   content: '';
   width: 100%;
   border-top: 1px solid var(--color-medium-grey);
+}
+
+/* Vidéo (16:9) */
+.site-video {
+  margin: 0;
+}
+
+.site-video__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+
+.site-video__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Citation */
+.site-quote {
+  margin: 0;
+  padding: 1rem 0 1rem 3rem;
+  border-left: 3px solid var(--color-secondary);
+}
+
+.site-quote__text {
+  margin: 0;
+  color: var(--color-dark-grey);
+  font-size: 2.2rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.site-quote__author {
+  display: grid;
+  margin-top: 1.6rem;
+  font-size: 1.5rem;
+}
+
+.site-quote__author strong {
+  color: var(--color-tertiary);
+}
+
+.site-block--center .site-quote {
+  padding-left: 0;
+  border-left: 0;
+}
+
+/* Chiffres clés */
+.site-stats {
+  display: grid;
+  gap: 3rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .site-stats {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  }
+}
+
+.site-stats__value {
+  display: block;
+  color: var(--color-secondary);
+  font-size: 5.2rem;
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.site-stats__label {
+  display: block;
+  margin-top: 0.8rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Questions / réponses */
+.site-faq .site-heading {
+  margin-bottom: 2rem;
+}
+
+.site-faq__item {
+  border-bottom: 1px solid var(--color-medium-grey);
+}
+
+.site-faq__question {
+  position: relative;
+  padding: 1.8rem 4rem 1.8rem 0;
+  color: var(--color-dark-grey);
+  font-size: 1.8rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.site-faq__question::-webkit-details-marker {
+  display: none;
+}
+
+.site-faq__question::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  width: 0.7em;
+  height: 0.7em;
+  border-right: 2px solid var(--color-secondary);
+  border-bottom: 2px solid var(--color-secondary);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.site-faq__item[open] .site-faq__question::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+
+.site-faq__answer {
+  padding-bottom: 1.8rem;
+}
+
+/* Bandeau d'appel */
+.site-callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem 4rem;
+  padding: 4rem;
+  background: var(--color-secondary);
+  color: var(--color-white);
+}
+
+.page-content .site-callout__title {
+  margin: 0;
+  color: var(--color-white);
+  font-size: 2.8rem;
+  font-weight: 400;
+}
+
+.site-callout .site-text {
+  margin-top: 1rem;
+  color: var(--color-white);
+}
+
+.site-callout__text {
+  flex: 1 1 40rem;
+}
+
+.site-block--center .site-callout {
+  flex-direction: column;
+  text-align: center;
+}
+
+/* Sous-titre de petit niveau dans un texte (### …). */
+.page-content .site-text h4 {
+  margin: 1.2em 0 0.3em;
+  color: var(--color-primary);
+  font-size: 2.1rem;
+  font-weight: 400;
+}
+
+/* ---------- Disposition des blocs (largeur, alignement, fond, espace) ---------- */
+.page-content > .site-block--video,
+.page-content > .site-block--stats,
+.page-content > .site-block--callout {
+  max-width: var(--content-wide-width);
+}
+
+.page-content > .site-block--w-narrow {
+  max-width: 640px;
+}
+
+.page-content > .site-block--w-normal {
+  max-width: var(--content-width);
+}
+
+.page-content > .site-block--w-wide {
+  max-width: var(--content-wide-width);
+}
+
+.page-content > .site-block--w-full {
+  max-width: none;
+}
+
+.site-block--center {
+  text-align: center;
+}
+
+.site-block--center .prose ul,
+.site-block--center .prose ol {
+  display: inline-block;
+  text-align: left;
+}
+
+.site-block + .site-block--space-none {
+  margin-top: 0;
+}
+
+.site-block + .site-block--space-small {
+  margin-top: 2rem;
+}
+
+.site-block + .site-block--space-large {
+  margin-top: 8rem;
+}
+
+/* Fond sur toute la largeur de l'écran, contenu à la largeur du bloc. */
+.site-block--bg {
+  padding-block: 5rem;
+  background: var(--block-bg);
+  box-shadow: 0 0 0 100vmax var(--block-bg);
+  clip-path: inset(0 -100vmax);
+}
+
+.site-block--bg-light {
+  --block-bg: var(--color-medium-grey);
+}
+
+.site-block--bg-blue {
+  --block-bg: var(--color-secondary);
+}
+
+.site-block--bg-dark {
+  --block-bg: var(--color-tertiary);
+}
+
+.site-block--bg-blue,
+.site-block--bg-dark,
+.site-block--bg-blue .site-text,
+.site-block--bg-dark .site-text,
+.page-content
+  .site-block--bg-blue
+  :is(
+    h2,
+    h3,
+    h4,
+    .site-heading,
+    .site-columns__title,
+    .site-quote__text,
+    .site-quote__author strong,
+    .site-faq__question,
+    .site-stats__value,
+    .site-image__caption
+  ),
+.page-content
+  .site-block--bg-dark
+  :is(
+    h2,
+    h3,
+    h4,
+    .site-heading,
+    .site-columns__title,
+    .site-quote__text,
+    .site-quote__author strong,
+    .site-faq__question,
+    .site-stats__value,
+    .site-image__caption
+  ) {
+  color: var(--color-white);
+}
+
+.site-block--bg-blue a:not(.btn),
+.site-block--bg-dark a:not(.btn) {
+  color: var(--color-white);
+  text-decoration: underline;
+}
+
+.site-block--bg-blue .prose li::before,
+.site-block--bg-dark .prose li::before,
+.site-block--bg-blue .site-faq__question::after,
+.site-block--bg-dark .site-faq__question::after {
+  border-color: var(--color-white);
+}
+
+.site-block--bg-blue .site-columns__item,
+.site-block--bg-dark .site-columns__item,
+.site-block--bg-blue .site-quote,
+.site-block--bg-dark .site-quote {
+  border-color: var(--color-white);
+}
+
+.site-block--bg-blue .btn,
+.site-block--bg-dark .btn {
+  border-color: var(--color-white);
+  background: transparent;
+  color: var(--color-white);
+}
+
+.site-block--bg-blue .btn::after,
+.site-block--bg-dark .btn::after {
+  background: var(--color-white);
+}
+
+.site-block--bg-blue .btn:hover,
+.site-block--bg-dark .btn:hover {
+  color: var(--color-tertiary);
+}
+
+.site-block--bg-blue .site-callout {
+  background: var(--color-tertiary);
 }
 
 /* Éléments visibles seulement dans l'éditeur de pages. */

@@ -2658,10 +2658,60 @@ body.admin--fullscreen {
   background: var(--admin-row);
 }
 
-.pe-palette {
+.pe-palette__group {
+  margin: 1.1rem 0 0.5rem;
+  color: var(--admin-muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pe-palette__group:first-child {
+  margin-top: 0;
+}
+
+.pe-palette__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
+}
+
+.pe-hint kbd {
+  padding: 0 0.3rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 4px;
+  background: var(--admin-row);
+  font: inherit;
+  font-size: 0.72rem;
+}
+
+/* Choix serré (largeur, fond…) : texte plus petit, passage à la ligne. */
+.pe-choice {
+  flex-wrap: wrap;
+}
+
+.pe-choice .admin-segmented__item {
+  padding-inline: 0.4rem;
+  font-size: 0.78rem;
+}
+
+/* Pastille de couleur (fond du bloc). */
+.admin-segmented__item[data-swatch]::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgb(29 43 79 / 20%);
+  border-radius: 50%;
+  background: var(--swatch);
+}
+
+.pe-column__tools {
+  display: inline-flex;
+  margin-left: auto;
+}
+
+.pe-column legend {
+  width: 100%;
 }
 
 .pe-palette__item {
@@ -3108,7 +3158,7 @@ body.admin--fullscreen {
     grid-template-columns: 220px minmax(0, 1fr) 300px;
   }
 
-  .pe-palette {
+  .pe-palette__grid {
     grid-template-columns: 1fr;
   }
 

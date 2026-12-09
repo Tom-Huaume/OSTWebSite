@@ -3,13 +3,17 @@ import { isMediaPath } from '../shared/media';
 import { SITE_ROUTES } from '../site/site-routes';
 import { isSafeUrl } from './rich-text';
 import {
+  BlockLayout,
   BlockType,
   Column,
+  FaqItem,
   PageBlock,
+  Stat,
   PageHeading,
   SitePage,
   SitePages,
 } from './site-page.types';
+import { parseVideoUrl } from './video';
 
 /** Contenu refusé (message affiché tel quel à l'administrateur). */
 export class PageDataError extends Error {
@@ -34,16 +38,20 @@ export const PAGE_LIMITS = {
   maxProjects: 12,
   intro: 600,
   url: 500,
+  minStats: 2,
+  maxStats: 4,
+  maxFaq: 20,
 } as const;
 
 /**
  * Adresses déjà prises par le site (pages, dossiers de fichiers, administration)
- * : une page créée ne peut pas les masquer.
+ * : une page créée ne peut pas les masquer. Compétences et Recrutement sont
+ * elles-mêmes des pages de l'éditeur (voir default-pages.ts).
  */
 export const RESERVED_PAGE_SLUGS: ReadonlySet<string> = new Set([
-  ...Object.values(SITE_ROUTES)
-    .map((path) => path.replace(/\//g, ''))
-    .filter(Boolean),
+  ...[SITE_ROUTES.projects, SITE_ROUTES.team, SITE_ROUTES.contact].map((path) =>
+    path.replace(/\//g, ''),
+  ),
   'projet',
   'admin',
   'public',
@@ -149,10 +157,44 @@ export const BLOCK_LABELS: Record<BlockType, string> = {
   imageText: 'Image + texte',
   columns: 'Colonnes',
   gallery: 'Galerie',
+  video: 'Vidéo',
+  quote: 'Citation',
+  stats: 'Chiffres clés',
+  faq: 'Questions / réponses',
+  callout: "Bandeau d'appel",
   button: 'Bouton',
   projects: 'Projets',
   spacer: 'Espace',
 };
+
+const WIDTHS = ['auto', 'narrow', 'normal', 'wide', 'full'] as const;
+const BACKGROUNDS = ['none', 'light', 'blue', 'dark'] as const;
+const SPACINGS = ['none', 'small', 'normal', 'large'] as const;
+
+/**
+ * Disposition d'un bloc. Reprend les anciens réglages propres à certains blocs
+ * (alignement d'un titre ou d'un bouton, largeur d'une image).
+ */
+function parseLayout(item: Json): BlockLayout {
+  const raw =
+    typeof item.layout === 'object' && item.layout !== null
+      ? (item.layout as Json)
+      : {};
+  return {
+    width: choice(raw.width, WIDTHS, item.width === 'wide' ? 'wide' : 'auto'),
+    align: choice(
+      raw.align,
+      ['left', 'center'],
+      item.align === 'center' ? 'center' : 'left',
+    ),
+    background: choice(raw.background, BACKGROUNDS, 'none'),
+    spacing: choice(raw.spacing, SPACINGS, 'normal'),
+  };
+}
+
+function list(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
 
 export const BLOCK_TYPES = Object.keys(BLOCK_LABELS) as BlockType[];
 
@@ -164,6 +206,7 @@ function parseBlock(value: unknown, index: number): PageBlock {
   }
   const label = `${BLOCK_LABELS[type]} (bloc ${index + 1})`;
   const id = blockId(item.id);
+  const layout = parseLayout(item);
   const short = (v: unknown, name: string) =>
     text(v, PAGE_LIMITS.shortText, `${label}, ${name}`);
   const long = (v: unknown, name: string) =>
@@ -174,16 +217,17 @@ function parseBlock(value: unknown, index: number): PageBlock {
       return {
         type,
         id,
+        layout,
         text: short(item.text, 'texte'),
         level: item.level === 3 ? 3 : 2,
-        align: choice(item.align, ['left', 'center'], 'left'),
       };
     case 'text':
-      return { type, id, text: long(item.text, 'texte') };
+      return { type, id, layout, text: long(item.text, 'texte') };
     case 'titleText':
       return {
         type,
         id,
+        layout,
         title: short(item.title, 'titre'),
         text: long(item.text, 'texte'),
       };
@@ -191,18 +235,25 @@ function parseBlock(value: unknown, index: number): PageBlock {
       return {
         type,
         id,
+        layout,
         image: image(item.image, label),
         caption: short(item.caption, 'légende'),
-        width: choice(item.width, ['content', 'wide'], 'content'),
       };
     case 'imageText':
       return {
         type,
         id,
+        layout,
         image: image(item.image, label),
         title: short(item.title, 'titre'),
         text: long(item.text, 'texte'),
         imageSide: choice(item.imageSide, ['left', 'right'], 'left'),
+        imageWidth: choice(
+          item.imageWidth,
+          ['third', 'half', 'twoThirds'],
+          'half',
+        ),
+        verticalAlign: choice(item.verticalAlign, ['top', 'center'], 'center'),
       };
     case 'columns': {
       const raw = Array.isArray(item.columns) ? item.columns : [];
@@ -221,7 +272,7 @@ function parseBlock(value: unknown, index: number): PageBlock {
           `${label} : de ${PAGE_LIMITS.minColumns} à ${PAGE_LIMITS.maxColumns} colonnes`,
         );
       }
-      return { type, id, columns };
+      return { type, id, layout, columns };
     }
     case 'gallery': {
       const raw = Array.isArray(item.images) ? item.images : [];
@@ -233,6 +284,7 @@ function parseBlock(value: unknown, index: number): PageBlock {
       return {
         type,
         id,
+        layout,
         title: short(item.title, 'titre'),
         images: raw
           .map((src, i) => image(src, `${label}, photo ${i + 1}`) as string)
@@ -243,15 +295,17 @@ function parseBlock(value: unknown, index: number): PageBlock {
       return {
         type,
         id,
+        layout,
         label: short(item.label, 'libellé'),
         url: url(item.url, `${label}, lien`),
-        align: choice(item.align, ['left', 'center'], 'left'),
+        style: choice(item.style, ['outline', 'filled'], 'outline'),
       };
     case 'projects': {
       const count = Number(item.count);
       return {
         type,
         id,
+        layout,
         title: short(item.title, 'titre'),
         count: Number.isInteger(count)
           ? Math.min(
@@ -269,8 +323,76 @@ function parseBlock(value: unknown, index: number): PageBlock {
       return {
         type,
         id,
+        layout,
         size: choice(item.size, ['small', 'medium', 'large'], 'medium'),
         line: item.line === true,
+      };
+    case 'video': {
+      const link = text(item.url, PAGE_LIMITS.url, `${label}, lien`);
+      if (link && !parseVideoUrl(link)) {
+        throw new PageDataError(
+          `${label} : lien non reconnu (YouTube ou Vimeo, ex. https://www.youtube.com/watch?v=…)`,
+        );
+      }
+      return {
+        type,
+        id,
+        layout,
+        url: link,
+        caption: short(item.caption, 'légende'),
+      };
+    }
+    case 'quote':
+      return {
+        type,
+        id,
+        layout,
+        text: long(item.text, 'citation'),
+        author: short(item.author, 'auteur'),
+        role: short(item.role, 'fonction'),
+      };
+    case 'stats': {
+      const items: Stat[] = list(item.items).map((value, i) => {
+        const stat = object(value, `${label}, chiffre ${i + 1}`);
+        return {
+          value: text(stat.value, 30, `${label}, chiffre ${i + 1}`),
+          label: short(stat.label, `chiffre ${i + 1}, libellé`),
+        };
+      });
+      if (
+        items.length < PAGE_LIMITS.minStats ||
+        items.length > PAGE_LIMITS.maxStats
+      ) {
+        throw new PageDataError(
+          `${label} : de ${PAGE_LIMITS.minStats} à ${PAGE_LIMITS.maxStats} chiffres`,
+        );
+      }
+      return { type, id, layout, items };
+    }
+    case 'faq': {
+      const items: FaqItem[] = list(item.items).map((value, i) => {
+        const entry = object(value, `${label}, question ${i + 1}`);
+        return {
+          question: short(entry.question, `question ${i + 1}`),
+          answer: long(entry.answer, `réponse ${i + 1}`),
+        };
+      });
+      if (items.length === 0 || items.length > PAGE_LIMITS.maxFaq) {
+        throw new PageDataError(
+          `${label} : de 1 à ${PAGE_LIMITS.maxFaq} questions`,
+        );
+      }
+      return { type, id, layout, title: short(item.title, 'titre'), items };
+    }
+    case 'callout':
+      return {
+        type,
+        id,
+        layout,
+        title: short(item.title, 'titre'),
+        text: long(item.text, 'texte'),
+        buttonLabel: short(item.buttonLabel, 'libellé du bouton'),
+        buttonUrl: url(item.buttonUrl, `${label}, lien du bouton`),
       };
   }
 }
@@ -355,7 +477,10 @@ export function parseSitePages(json: unknown): SitePages {
     };
   });
   checkUniqueSlugs(pages);
-  return { pages };
+  const imported = list(root.imported).filter(
+    (key): key is string => typeof key === 'string',
+  );
+  return { pages, imported };
 }
 
 function checkUniqueSlugs(pages: readonly SitePage[]): void {
@@ -384,12 +509,20 @@ function indexOf(data: SitePages, id: string): number {
 
 const now = () => new Date().toISOString();
 
+export const DEFAULT_LAYOUT: BlockLayout = {
+  width: 'auto',
+  align: 'left',
+  background: 'none',
+  spacing: 'normal',
+};
+
 /** Contenu de départ d'une nouvelle page. */
 export function starterBlocks(): PageBlock[] {
   return [
     {
       type: 'titleText',
       id: newBlockId(),
+      layout: DEFAULT_LAYOUT,
       title: 'Titre',
       text: 'Présentez ici le sujet de la page.',
     },
@@ -403,7 +536,7 @@ export function addPage(
   const page: SitePage = { id: newBlockId(), ...content, updatedAt: now() };
   const pages = [...data.pages, page];
   checkUniqueSlugs(pages);
-  return { data: { pages }, page };
+  return { data: { ...data, pages }, page };
 }
 
 /**
@@ -424,7 +557,7 @@ export function updatePage(
   const pages = [...data.pages];
   pages[index] = { id, ...content, updatedAt: now() };
   checkUniqueSlugs(pages);
-  return { pages };
+  return { ...data, pages };
 }
 
 export class PageConflictError extends PageDataError {
@@ -444,7 +577,7 @@ export function setPagePublished(
   const index = indexOf(data, id);
   const pages = [...data.pages];
   pages[index] = { ...pages[index], published, updatedAt: now() };
-  return { pages };
+  return { ...data, pages };
 }
 
 export function movePage(data: SitePages, id: string, step: -1 | 1): SitePages {
@@ -453,12 +586,12 @@ export function movePage(data: SitePages, id: string, step: -1 | 1): SitePages {
   if (target < 0 || target >= data.pages.length) return data;
   const pages = [...data.pages];
   [pages[index], pages[target]] = [pages[target], pages[index]];
-  return { pages };
+  return { ...data, pages };
 }
 
 export function removePage(data: SitePages, id: string): SitePages {
   const index = indexOf(data, id);
-  return { pages: data.pages.filter((_, i) => i !== index) };
+  return { ...data, pages: data.pages.filter((_, i) => i !== index) };
 }
 
 /** Copie non publiée, à l'adresse libre suivante (« …-copie », « …-copie-2 »). */
@@ -484,7 +617,7 @@ export function duplicatePage(
   const index = data.pages.indexOf(source);
   const pages = [...data.pages];
   pages.splice(index + 1, 0, copy);
-  return { data: { pages }, page: copy };
+  return { data: { ...data, pages }, page: copy };
 }
 
 /** Images importées utilisées par une page (bandeau compris). */

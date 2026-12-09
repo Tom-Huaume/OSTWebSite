@@ -4,11 +4,11 @@ import { SiteContent } from './site.types';
 export const SITE_CONTENT: SiteContent = {
   name: 'Ouest structures',
   linkedinUrl: 'https://www.linkedin.com/company/oueststructures/',
+  // Les pages de l'éditeur affichées au menu (dont Compétences et
+  // Recrutement) s'insèrent avant « Contact » (LayoutService).
   navigation: [
     { label: 'Projets', path: '/projets/' },
     { label: 'Equipe', path: '/equipe/' },
-    { label: 'Compétences', path: '/competences/' },
-    { label: 'Recrutement', path: '/recrutement/' },
     { label: 'Contact', path: '/contact/' },
   ],
   footer: {

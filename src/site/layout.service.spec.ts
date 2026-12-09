@@ -1,6 +1,8 @@
 import { loadAppConfig } from '../config/app.config';
 import { publicFileExists } from '../../test/helpers/public-files';
 import { LayoutService } from './layout.service';
+import { DEFAULT_PAGES, withDefaultPages } from '../site-pages/default-pages';
+import { SitePageStore } from '../site-pages/site-page.store';
 import { LinkResolver } from './link-resolver.service';
 import { SITE_ROUTES } from './site-routes';
 
@@ -19,6 +21,32 @@ describe('LayoutService', () => {
       href: '/projets/',
       isCurrent: false,
     });
+  });
+
+  it('insère les pages de l’éditeur affichées au menu avant Contact', () => {
+    const data = withDefaultPages({ pages: [], imported: [] }, '2026-01-01');
+    expect(data.imported).toEqual(DEFAULT_PAGES.map((page) => page.key));
+    const store = {
+      snapshot: () => data,
+      publishedPage: (slug: string) =>
+        data.pages.find((page) => page.slug === slug) ?? null,
+    } as unknown as SitePageStore;
+    const links = new LinkResolver(config, store);
+    const { navigation } = new LayoutService(config, links, store).forSitePage(
+      '/competences/',
+      'Compétences',
+    );
+
+    expect(navigation.map((item) => item.label)).toEqual([
+      'Projets',
+      'Equipe',
+      'Compétences',
+      'Recrutement',
+      'Contact',
+    ]);
+    expect(navigation.find((item) => item.isCurrent)?.href).toBe(
+      '/competences/',
+    );
   });
 
   it('construit le titre et le fil d’Ariane des pages intérieures', () => {

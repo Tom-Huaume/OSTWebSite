@@ -3,44 +3,58 @@
  * <STORAGE_DIR>/pages.json et servies à la racine du site (/<slug>/).
  */
 
-export interface HeadingBlock {
-  readonly type: 'heading';
+/**
+ * Disposition, commune à tous les blocs. `auto` : largeur naturelle du bloc
+ * (colonne de texte pour un texte, large pour une galerie…).
+ */
+export interface BlockLayout {
+  readonly width: 'auto' | 'narrow' | 'normal' | 'wide' | 'full';
+  readonly align: 'left' | 'center';
+  /** Fond du bloc, sur toute la largeur de l'écran. */
+  readonly background: 'none' | 'light' | 'blue' | 'dark';
+  /** Espace au-dessus du bloc. */
+  readonly spacing: 'none' | 'small' | 'normal' | 'large';
+}
+
+interface BaseBlock {
   readonly id: string;
+  readonly layout: BlockLayout;
+}
+
+export interface HeadingBlock extends BaseBlock {
+  readonly type: 'heading';
   readonly text: string;
   readonly level: 2 | 3;
-  readonly align: 'left' | 'center';
 }
 
 /** Texte mis en forme (syntaxe de rich-text.ts). */
-export interface TextBlock {
+export interface TextBlock extends BaseBlock {
   readonly type: 'text';
-  readonly id: string;
   readonly text: string;
 }
 
 /** Grand titre bleu à gauche, texte à droite (motif des pages du site). */
-export interface TitleTextBlock {
+export interface TitleTextBlock extends BaseBlock {
   readonly type: 'titleText';
-  readonly id: string;
   readonly title: string;
   readonly text: string;
 }
 
-export interface ImageBlock {
+export interface ImageBlock extends BaseBlock {
   readonly type: 'image';
-  readonly id: string;
   readonly image: string | null;
   readonly caption: string;
-  readonly width: 'content' | 'wide';
 }
 
-export interface ImageTextBlock {
+export interface ImageTextBlock extends BaseBlock {
   readonly type: 'imageText';
-  readonly id: string;
   readonly image: string | null;
   readonly title: string;
   readonly text: string;
   readonly imageSide: 'left' | 'right';
+  /** Part de la largeur occupée par l'image. */
+  readonly imageWidth: 'third' | 'half' | 'twoThirds';
+  readonly verticalAlign: 'top' | 'center';
 }
 
 export interface Column {
@@ -48,42 +62,83 @@ export interface Column {
   readonly text: string;
 }
 
-export interface ColumnsBlock {
+export interface ColumnsBlock extends BaseBlock {
   readonly type: 'columns';
-  readonly id: string;
   readonly columns: readonly Column[];
 }
 
-export interface GalleryBlock {
+export interface GalleryBlock extends BaseBlock {
   readonly type: 'gallery';
-  readonly id: string;
   readonly title: string;
   readonly images: readonly string[];
 }
 
-export interface ButtonBlock {
+export interface ButtonBlock extends BaseBlock {
   readonly type: 'button';
-  readonly id: string;
   readonly label: string;
   readonly url: string;
-  readonly align: 'left' | 'center';
+  readonly style: 'outline' | 'filled';
 }
 
 /** Sélection automatique de projets du catalogue. */
-export interface ProjectsBlock {
+export interface ProjectsBlock extends BaseBlock {
   readonly type: 'projects';
-  readonly id: string;
   readonly title: string;
   readonly count: number;
   /** Slug d'un type de projet ; null : tous les projets. */
   readonly projectType: string | null;
 }
 
-export interface SpacerBlock {
+export interface SpacerBlock extends BaseBlock {
   readonly type: 'spacer';
-  readonly id: string;
   readonly size: 'small' | 'medium' | 'large';
   readonly line: boolean;
+}
+
+/** Vidéo YouTube ou Vimeo (lecteur intégré, sans cookie pour YouTube). */
+export interface VideoBlock extends BaseBlock {
+  readonly type: 'video';
+  readonly url: string;
+  readonly caption: string;
+}
+
+export interface QuoteBlock extends BaseBlock {
+  readonly type: 'quote';
+  readonly text: string;
+  readonly author: string;
+  readonly role: string;
+}
+
+export interface Stat {
+  readonly value: string;
+  readonly label: string;
+}
+
+/** Chiffres clés (« 30 collaborateurs », « 4 agences »…). */
+export interface StatsBlock extends BaseBlock {
+  readonly type: 'stats';
+  readonly items: readonly Stat[];
+}
+
+export interface FaqItem {
+  readonly question: string;
+  readonly answer: string;
+}
+
+/** Questions / réponses repliables. */
+export interface FaqBlock extends BaseBlock {
+  readonly type: 'faq';
+  readonly title: string;
+  readonly items: readonly FaqItem[];
+}
+
+/** Bandeau d'appel à l'action : titre, texte et bouton. */
+export interface CalloutBlock extends BaseBlock {
+  readonly type: 'callout';
+  readonly title: string;
+  readonly text: string;
+  readonly buttonLabel: string;
+  readonly buttonUrl: string;
 }
 
 export type PageBlock =
@@ -96,7 +151,12 @@ export type PageBlock =
   | GalleryBlock
   | ButtonBlock
   | ProjectsBlock
-  | SpacerBlock;
+  | SpacerBlock
+  | VideoBlock
+  | QuoteBlock
+  | StatsBlock
+  | FaqBlock
+  | CalloutBlock;
 
 export type BlockType = PageBlock['type'];
 
@@ -126,4 +186,9 @@ export interface SitePage {
 /** Pages dans l'ordre de la liste (et du menu). */
 export interface SitePages {
   readonly pages: readonly SitePage[];
+  /**
+   * Pages du site d'origine déjà reprises dans l'éditeur (Compétences,
+   * Recrutement) : jamais recréées, même supprimées ensuite.
+   */
+  readonly imported: readonly string[];
 }

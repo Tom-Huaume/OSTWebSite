@@ -2,10 +2,11 @@ import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { join } from 'path';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
 import { SerialQueue, readJsonFile, writeJsonFile } from '../storage/json-file';
+import { withDefaultPages } from './default-pages';
 import { parseSitePages } from './site-page-data';
 import { SitePage, SitePages } from './site-page.types';
 
-const EMPTY: SitePages = { pages: [] };
+const EMPTY: SitePages = { pages: [], imported: [] };
 
 /**
  * Pages créées dans l'administration, enregistrées dans
@@ -33,7 +34,11 @@ export class SitePageStore implements OnModuleInit {
     return this.queue.run(async () => {
       if (this.loaded) return this.cache;
       const json = await readJsonFile(this.file);
-      this.cache = json === null ? EMPTY : parseSitePages(json);
+      const stored = json === null ? EMPTY : parseSitePages(json);
+      // Pages du site d'origine (Compétences, Recrutement) reprises une fois.
+      const complete = withDefaultPages(stored, new Date().toISOString());
+      if (complete !== stored) await writeJsonFile(this.file, complete);
+      this.cache = complete;
       this.loaded = true;
       return this.cache;
     });

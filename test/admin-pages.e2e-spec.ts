@@ -185,6 +185,69 @@ describe('Pages créées avec l’éditeur (e2e)', () => {
     expect(nav.indexOf('Engagements')).toBeLessThan(nav.indexOf('>Contact<'));
   });
 
+  it('reprend Compétences et Recrutement comme pages modifiables', async () => {
+    const list = await agent.get('/admin/pages').expect(200);
+    expect(list.text).toContain('/competences/');
+    expect(list.text).toContain('/recrutement/');
+
+    const { page, version } = await editorState('competences');
+    await post('/admin/pages/competences/enregistrer')
+      .send({ version, page: { ...page, menuLabel: 'Savoir-faire' } })
+      .expect(200);
+    const home = await agent.get('/').expect(200);
+    expect(home.text).toContain('>Savoir-faire<');
+  });
+
+  it('affiche vidéo, citation, chiffres, questions, bandeau et disposition', async () => {
+    const id = await createPage();
+    const { page, version } = await editorState(id);
+    await post(`/admin/pages/${id}/enregistrer`)
+      .send({
+        version,
+        page: {
+          ...page,
+          published: true,
+          blocks: [
+            {
+              type: 'video',
+              url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+              caption: 'Chantier',
+              layout: { width: 'wide', background: 'dark', spacing: 'large' },
+            },
+            { type: 'quote', text: 'Une équipe réactive.', author: 'Client' },
+            {
+              type: 'stats',
+              items: [
+                { value: '30', label: 'Collaborateurs' },
+                { value: '4', label: 'Agences' },
+              ],
+              layout: { align: 'center' },
+            },
+            { type: 'faq', items: [{ question: 'Où ?', answer: 'Rennes' }] },
+            {
+              type: 'callout',
+              title: 'Un projet ?',
+              buttonLabel: 'Écrire',
+              buttonUrl: '/contact/',
+            },
+          ],
+        },
+      })
+      .expect(200);
+
+    const { text } = await agent.get('/nos-engagements/').expect(200);
+    expect(text).toContain(
+      'src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel&#x3D;0"',
+    );
+    expect(text).toContain(
+      'site-block--w-wide site-block--bg site-block--bg-dark site-block--space-large',
+    );
+    expect(text).toContain('site-block--center');
+    expect(text).toContain('Une équipe réactive.');
+    expect(text).toContain('<details class="site-faq__item" >');
+    expect(text).toContain('class="btn btn--white" href="/contact/"');
+  });
+
   it('refuse d’écraser une modification faite entre-temps', async () => {
     const id = await createPage();
     const { page, version } = await editorState(id);

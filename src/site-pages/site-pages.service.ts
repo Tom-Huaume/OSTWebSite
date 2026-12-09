@@ -9,13 +9,16 @@ import { SITE_ROUTES } from '../site/site-routes';
 import { LayoutViewModel } from '../site/site.types';
 import { escapeHtml, isExternalUrl, renderRichText } from './rich-text';
 import { BLOCK_LABELS, PageContent } from './site-page-data';
-import { PageBlock } from './site-page.types';
+import { BlockLayout, PageBlock } from './site-page.types';
+import { parseVideoUrl } from './video';
 
 /** Bloc prêt pour la vue : un drapeau par type (`kind.text`…) et du HTML sûr. */
 export interface BlockViewModel {
   readonly id: string;
   readonly type: PageBlock['type'];
   readonly label: string;
+  /** Classes de disposition (largeur, alignement, fond, espacement). */
+  readonly layoutClass: string;
   readonly kind: Partial<Record<PageBlock['type'], true>>;
   readonly [field: string]: unknown;
 }
@@ -41,6 +44,20 @@ export interface SitePageViewModel {
 /** Texte d'exemple affiché dans l'éditeur à la place d'un champ vide. */
 const PLACEHOLDER = (text: string) =>
   `<span class="site-block__placeholder">${escapeHtml(text)}</span>`;
+
+/** Classes CSS de la disposition ; rien pour les valeurs par défaut. */
+export function layoutClass(layout: BlockLayout): string {
+  return [
+    layout.width !== 'auto' ? `site-block--w-${layout.width}` : '',
+    layout.align === 'center' ? 'site-block--center' : '',
+    layout.background !== 'none'
+      ? `site-block--bg site-block--bg-${layout.background}`
+      : '',
+    layout.spacing !== 'normal' ? `site-block--space-${layout.spacing}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
 
 @Injectable()
 export class SitePagesService {
@@ -104,6 +121,7 @@ export class SitePagesService {
       id: block.id,
       type: block.type,
       label: BLOCK_LABELS[block.type],
+      layoutClass: layoutClass(block.layout),
       kind: { [block.type]: true },
     };
 
@@ -114,7 +132,6 @@ export class SitePagesService {
           ...base,
           html: plain(block.text, 'Titre de section'),
           h3: block.level === 3,
-          center: block.align === 'center',
         };
       case 'text':
         if (!block.text && !canvas) return null;
@@ -132,7 +149,6 @@ export class SitePagesService {
           ...base,
           image: block.image,
           caption: block.caption,
-          wide: block.width === 'wide',
         };
       case 'imageText':
         if (!block.image && !block.title && !block.text && !canvas) return null;
@@ -142,6 +158,8 @@ export class SitePagesService {
           titleHtml: block.title ? escapeHtml(block.title) : '',
           html: rich(block.text, 'Votre texte…'),
           imageRight: block.imageSide === 'right',
+          imageWidth: block.imageWidth,
+          top: block.verticalAlign === 'top',
         };
       case 'columns':
         return {
@@ -170,7 +188,7 @@ export class SitePagesService {
           labelHtml: plain(block.label, 'Libellé du bouton'),
           href: block.url ? this.links.resolve(block.url) : '#',
           external: isExternalUrl(block.url),
-          center: block.align === 'center',
+          filled: block.style === 'filled',
         };
       case 'projects': {
         const cards = await this.projectCards(block.count, block.projectType);
@@ -187,6 +205,60 @@ export class SitePagesService {
       }
       case 'spacer':
         return { ...base, size: block.size, line: block.line };
+      case 'video': {
+        const video = block.url ? parseVideoUrl(block.url) : null;
+        if (!video && !canvas) return null;
+        return {
+          ...base,
+          embedUrl: video?.embedUrl ?? null,
+          caption: block.caption,
+          title: block.caption || 'Vidéo',
+          // Dans l'éditeur, le lecteur ne capte pas les clics (sélection du bloc).
+          inert: canvas,
+        };
+      }
+      case 'quote':
+        if (!block.text && !canvas) return null;
+        return {
+          ...base,
+          html: rich(block.text, 'La citation…'),
+          author: block.author,
+          role: block.role,
+        };
+      case 'stats':
+        return {
+          ...base,
+          count: block.items.length,
+          items: block.items.map((item) => ({
+            valueHtml: plain(item.value, '00'),
+            labelHtml: plain(item.label, 'Libellé'),
+          })),
+        };
+      case 'faq':
+        return {
+          ...base,
+          title: block.title,
+          items: block.items.map((item, index) => ({
+            questionHtml: plain(item.question, `Question ${index + 1}`),
+            html: rich(item.answer, 'La réponse…'),
+            // Dans l'éditeur, les réponses restent visibles.
+            open: canvas,
+          })),
+        };
+      case 'callout':
+        return {
+          ...base,
+          titleHtml: plain(block.title, 'Titre du bandeau'),
+          html: block.text ? renderRichText(block.text) : '',
+          button:
+            block.buttonLabel && block.buttonUrl
+              ? {
+                  label: block.buttonLabel,
+                  href: this.links.resolve(block.buttonUrl),
+                  external: isExternalUrl(block.buttonUrl),
+                }
+              : null,
+        };
     }
   }
 

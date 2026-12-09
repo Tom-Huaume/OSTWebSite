@@ -12,6 +12,7 @@ import {
   updatePage,
 } from './site-page-data';
 import { SitePages } from './site-page.types';
+import { withDefaultPages } from './default-pages';
 
 const content = (overrides: Record<string, unknown> = {}) =>
   parsePageContent({
@@ -30,8 +31,18 @@ describe('pages créées : validation', () => {
         { type: 'projects', count: 99, projectType: '' },
       ],
     });
+    // Ancien alignement du titre repris dans la disposition.
     expect(page.blocks[0]).toEqual(
-      expect.objectContaining({ text: 'Titre', level: 3, align: 'center' }),
+      expect.objectContaining({
+        text: 'Titre',
+        level: 3,
+        layout: {
+          width: 'auto',
+          align: 'center',
+          background: 'none',
+          spacing: 'normal',
+        },
+      }),
     );
     expect(page.blocks[1]).toEqual(
       expect.objectContaining({ text: 'Ligne\nsuivante' }),
@@ -90,8 +101,82 @@ describe('pages créées : validation', () => {
   });
 });
 
+describe('pages créées : nouveaux blocs et disposition', () => {
+  it('valide la disposition et reprend la largeur d’une ancienne image', () => {
+    const page = content({
+      blocks: [
+        { type: 'image', width: 'wide' },
+        {
+          type: 'text',
+          text: 'x',
+          layout: {
+            width: 'full',
+            background: 'dark',
+            spacing: 'large',
+            align: 'x',
+          },
+        },
+      ],
+    });
+    expect(page.blocks[0].layout.width).toBe('wide');
+    expect(page.blocks[1].layout).toEqual({
+      width: 'full',
+      align: 'left',
+      background: 'dark',
+      spacing: 'large',
+    });
+  });
+
+  it('accepte vidéo, citation, chiffres, questions et bandeau', () => {
+    const page = content({
+      blocks: [
+        { type: 'video', url: 'https://youtu.be/dQw4w9WgXcQ' },
+        { type: 'quote', text: 'Bravo', author: 'A. B.' },
+        {
+          type: 'stats',
+          items: [
+            { value: '30', label: 'Collaborateurs' },
+            { value: '4', label: 'Agences' },
+          ],
+        },
+        { type: 'faq', items: [{ question: 'Où ?', answer: 'Rennes' }] },
+        {
+          type: 'callout',
+          title: 'Un projet ?',
+          buttonLabel: 'Écrire',
+          buttonUrl: '/contact/',
+        },
+      ],
+    });
+    expect(page.blocks.map((block) => block.type)).toEqual([
+      'video',
+      'quote',
+      'stats',
+      'faq',
+      'callout',
+    ]);
+  });
+
+  it('refuse un lien vidéo inconnu et des listes hors limites', () => {
+    expect(() =>
+      content({ blocks: [{ type: 'video', url: 'https://pirate.example/v' }] }),
+    ).toThrow(/YouTube ou Vimeo/);
+    expect(() =>
+      content({ blocks: [{ type: 'stats', items: [{ value: '1' }] }] }),
+    ).toThrow(/chiffres/);
+    expect(() => content({ blocks: [{ type: 'faq', items: [] }] })).toThrow(
+      /questions/,
+    );
+    expect(() =>
+      content({
+        blocks: [{ type: 'callout', buttonUrl: 'javascript:alert(1)' }],
+      }),
+    ).toThrow(/adresse invalide/);
+  });
+});
+
 describe('pages créées : modifications', () => {
-  const empty: SitePages = { pages: [] };
+  const empty: SitePages = { pages: [], imported: [] };
 
   it('ajoute, modifie, déplace, duplique et supprime', () => {
     const first = addPage(empty, content());
@@ -151,5 +236,34 @@ describe('pages créées : modifications', () => {
       ],
     });
     expect(pageImages(page)).toEqual([uploaded, uploaded]);
+  });
+});
+
+describe('pages par défaut (Compétences, Recrutement)', () => {
+  it('les crée une seule fois, en tête, sans écraser une adresse prise', () => {
+    const once = withDefaultPages({ pages: [], imported: [] }, '2026-01-01');
+    expect(once.pages.map((page) => page.slug)).toEqual([
+      'competences',
+      'recrutement',
+    ]);
+    expect(withDefaultPages(once, '2026-01-02')).toBe(once);
+
+    // Supprimées ensuite : jamais recréées.
+    const removed = { ...once, pages: [] };
+    expect(withDefaultPages(removed, '2026-01-03').pages).toEqual([]);
+
+    const taken = addPage(
+      { pages: [], imported: [] },
+      content({ slug: 'competences', title: 'Ma page' }),
+    ).data;
+    const merged = withDefaultPages(taken, '2026-01-01');
+    expect(merged.pages.map((page) => page.title)).toEqual([
+      'Recrutement',
+      'Ma page',
+    ]);
+    // Le contenu reste valide.
+    expect(() =>
+      parseSitePages(JSON.parse(JSON.stringify(once))),
+    ).not.toThrow();
   });
 });
