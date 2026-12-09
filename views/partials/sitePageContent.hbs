@@ -1,0 +1,133 @@
+{{!-- Page créée dans l'administration : bandeau puis blocs. Partagé par le site
+      public et l'éditeur (page.canvas : repères data-block-* et textes d'exemple). --}}
+<div class="site-page" {{#if page.canvas}}data-canvas-root{{/if}}>
+  <div {{#if page.canvas}}data-block-id="page" data-block-label="Bandeau de la page"{{/if}}>
+    {{#if page.heading.image}}
+      <section class="image-heading">
+        <img class="image-heading__image" src="{{page.heading.image}}" alt="" fetchpriority="high" decoding="async" />
+        <div class="container">
+          <div class="image-heading__content">
+            {{> breadcrumb}}
+            <h1 class="image-heading__title">{{page.title}}</h1>
+            {{#if page.heading.intro}}<p class="image-heading__intro">{{page.heading.intro}}</p>{{/if}}
+          </div>
+        </div>
+      </section>
+    {{else}}
+      <section class="page-heading">
+        <div class="container">
+          {{> breadcrumb}}
+          <h1 class="page-heading__title">{{page.title}}</h1>
+        </div>
+      </section>
+    {{/if}}
+  </div>
+
+  <main id="contenu" class="page-content site-page__content">
+    {{#each page.blocks}}
+      <div class="site-block site-block--{{type}}" {{#if @root.page.canvas}}data-block-id="{{id}}" data-block-label="{{label}}"{{/if}}>
+        {{#if kind.heading}}
+          {{#if h3}}
+            <h3 class="site-heading{{#if center}} site-heading--center{{/if}}">{{{html}}}</h3>
+          {{else}}
+            <h2 class="site-heading{{#if center}} site-heading--center{{/if}}">{{{html}}}</h2>
+          {{/if}}
+        {{/if}}
+        {{#if kind.text}}
+          <div class="prose site-text">{{{html}}}</div>
+        {{/if}}
+        {{#if kind.titleText}}
+          <section class="title-text">
+            <div class="row">
+              <div class="title-text__title"><h2>{{{titleHtml}}}</h2></div>
+              <div class="title-text__text prose site-text">{{{html}}}</div>
+            </div>
+          </section>
+        {{/if}}
+        {{#if kind.image}}
+          <figure class="site-image{{#if wide}} site-image--wide{{/if}}">
+            {{#if image}}
+              <img src="{{image}}" alt="{{caption}}" loading="lazy" decoding="async" />
+            {{else}}
+              <span class="site-block__image-placeholder">Image à choisir</span>
+            {{/if}}
+            {{#if caption}}<figcaption class="site-image__caption">{{caption}}</figcaption>{{/if}}
+          </figure>
+        {{/if}}
+        {{#if kind.imageText}}
+          <section class="site-media{{#if imageRight}} site-media--right{{/if}}">
+            <div class="site-media__image">
+              {{#if image}}
+                <img src="{{image}}" alt="" loading="lazy" decoding="async" />
+              {{else}}
+                <span class="site-block__image-placeholder">Image à choisir</span>
+              {{/if}}
+            </div>
+            <div class="site-media__text">
+              {{#if titleHtml}}<h2 class="site-heading">{{{titleHtml}}}</h2>{{/if}}
+              <div class="prose site-text">{{{html}}}</div>
+            </div>
+          </section>
+        {{/if}}
+        {{#if kind.columns}}
+          <div class="site-columns" style="--columns: {{count}}">
+            {{#each columns}}
+              <div class="site-columns__item">
+                <h3 class="site-columns__title">{{{titleHtml}}}</h3>
+                <div class="prose site-text">{{{html}}}</div>
+              </div>
+            {{/each}}
+          </div>
+        {{/if}}
+        {{#if kind.gallery}}
+          <section class="project-gallery site-gallery">
+            {{#if title}}<h2 class="project-gallery__title"><span>{{title}}</span></h2>{{/if}}
+            {{#if empty}}
+              <span class="site-block__image-placeholder">Photos à ajouter</span>
+            {{else}}
+              <ul class="project-gallery__grid">
+                {{#each images}}
+                  <li class="project-gallery__item">
+                    <a href="{{src}}" data-gallery-item>
+                      <img src="{{src}}" alt="{{alt}}" loading="lazy" decoding="async" />
+                    </a>
+                  </li>
+                {{/each}}
+              </ul>
+            {{/if}}
+          </section>
+        {{/if}}
+        {{#if kind.button}}
+          <p class="site-button{{#if center}} site-button--center{{/if}}">
+            <a class="btn" href="{{href}}" {{#if external}}target="_blank" rel="noopener"{{/if}}>{{{labelHtml}}}</a>
+          </p>
+        {{/if}}
+        {{#if kind.projects}}
+          <section class="site-projects">
+            {{#if title}}<h2 class="site-heading">{{title}}</h2>{{/if}}
+            {{#if empty}}
+              <span class="site-block__image-placeholder">Aucun projet publié pour ce type</span>
+            {{else}}
+              <ul class="project-grid site-projects__grid">
+                {{#each cards}}
+                  {{> projectCard}}
+                {{/each}}
+              </ul>
+              <p class="site-button site-button--center">
+                <a class="btn" href="{{moreHref}}">Voir tous les projets</a>
+              </p>
+            {{/if}}
+          </section>
+        {{/if}}
+        {{#if kind.spacer}}
+          <div class="site-spacer site-spacer--{{size}}{{#if line}} site-spacer--line{{/if}}" aria-hidden="true"></div>
+        {{/if}}
+      </div>
+    {{/each}}
+    {{#if page.canvas}}
+      {{#if page.empty}}
+        <div class="site-block__empty" data-canvas-empty>Glissez un bloc ici depuis la colonne de gauche.</div>
+      {{/if}}
+    {{/if}}
+  </main>
+</div>

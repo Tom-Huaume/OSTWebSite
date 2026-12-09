@@ -1,0 +1,83 @@
+<header class="admin-topbar">
+  <div>
+    <h1>Pages</h1>
+    <p class="admin-muted">Pages créées avec l'éditeur par blocs, servies à l'adresse <code>/adresse-de-la-page/</code>.</p>
+  </div>
+  <div class="admin-topbar__actions">
+    <details class="admin-popover admin-popover--right" {{#if openForm}}open{{/if}}>
+      <summary class="admin-button admin-button--primary">
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#plus"></use></svg>Nouvelle page
+      </summary>
+      <form method="post" action="{{routes.pages}}" class="admin-popover__body admin-form">
+        <label class="admin-field">
+          <span class="admin-field__label">Titre de la page *</span>
+          <input type="text" name="title" value="{{form.title}}" maxlength="{{limits.title}}" placeholder="Ex. Nos engagements" required data-slug-source />
+        </label>
+        <label class="admin-field">
+          <span class="admin-field__label">Adresse</span>
+          <span class="admin-prefixed">
+            <span class="admin-prefixed__prefix">/</span>
+            <input type="text" name="slug" value="{{form.slug}}" maxlength="{{limits.slug}}" spellcheck="false" autocomplete="off" placeholder="nos-engagements" data-slug />
+          </span>
+          <span class="admin-field__hint">Remplie à partir du titre ; modifiable ensuite dans l'éditeur.</span>
+        </label>
+        <button class="admin-button admin-button--primary" type="submit">Créer et ouvrir l'éditeur</button>
+      </form>
+    </details>
+  </div>
+</header>
+
+<div class="admin-panel">
+  {{#if count}}
+    <form id="actions-page" method="post" hidden></form>
+    <div class="admin-list admin-pages">
+      <div class="admin-list__head admin-page-row" aria-hidden="true">
+        <span>Page</span><span>Statut</span><span>Menu</span><span>Modifiée</span><span>Actions</span>
+      </div>
+      <ol class="admin-members">
+        {{#each pages}}
+          <li class="admin-member admin-page-row{{#unless published}} is-hidden{{/unless}}">
+            <div class="admin-member__who">
+              <span class="admin-page-icon" aria-hidden="true"><svg><use href="/public/images/admin-icons.svg#page"></use></svg></span>
+              <div class="admin-member__text">
+                <a class="admin-member__name" href="{{../routes.pages}}/{{id}}">{{title}}</a>
+                <span class="admin-member__roles">{{path}} · {{blockLabel}}</span>
+              </div>
+            </div>
+            <span>{{#if published}}<span class="admin-status admin-status--ok">En ligne</span>{{else}}<span class="admin-status admin-status--muted">Brouillon</span>{{/if}}</span>
+            <span class="admin-muted admin-page-row__menu">{{#if showInMenu}}{{menuLabel}}{{else}}—{{/if}}</span>
+            <span class="admin-muted admin-page-row__date">{{updatedAt}}</span>
+            <div class="admin-member__actions">
+              <button class="admin-icon-button" form="actions-page" formaction="{{../routes.pages}}/{{id}}/deplacer" name="sens" value="haut" title="Monter (ordre du menu)" aria-label="Monter {{title}}" {{#if first}}disabled{{/if}}>
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#up"></use></svg>
+              </button>
+              <button class="admin-icon-button" form="actions-page" formaction="{{../routes.pages}}/{{id}}/deplacer" name="sens" value="bas" title="Descendre (ordre du menu)" aria-label="Descendre {{title}}" {{#if last}}disabled{{/if}}>
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#down"></use></svg>
+              </button>
+              <button class="admin-icon-button{{#unless published}} admin-icon-button--muted{{/unless}}" form="actions-page" formaction="{{../routes.pages}}/{{id}}/publication" name="publiee" value="{{#if published}}non{{else}}oui{{/if}}" title="{{#if published}}Masquer du site{{else}}Publier sur le site{{/if}}" aria-label="{{#if published}}Masquer{{else}}Publier{{/if}} {{title}}">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#{{#if published}}eye{{else}}eye-off{{/if}}"></use></svg>
+              </button>
+              <a class="admin-icon-button" href="{{#if published}}{{path}}{{else}}{{../routes.pages}}/{{id}}/apercu{{/if}}" target="_blank" rel="noopener" title="{{#if published}}Voir sur le site{{else}}Aperçu{{/if}}" aria-label="Voir {{title}}">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>
+              </a>
+              <button class="admin-icon-button" form="actions-page" formaction="{{../routes.pages}}/{{id}}/dupliquer" title="Dupliquer" aria-label="Dupliquer {{title}}">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#copy"></use></svg>
+              </button>
+              <a class="admin-icon-button admin-icon-button--primary" href="{{../routes.pages}}/{{id}}" title="Ouvrir l'éditeur" aria-label="Éditer {{title}}">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#edit"></use></svg>
+              </a>
+              <button class="admin-icon-button admin-icon-button--danger" form="actions-page" formaction="{{../routes.pages}}/{{id}}/supprimer" title="Supprimer" aria-label="Supprimer {{title}}" data-confirm="Supprimer la page « {{title}} » ? Son adresse ne répondra plus et ses images importées seront supprimées.">
+                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#trash"></use></svg>
+              </button>
+            </div>
+          </li>
+        {{/each}}
+      </ol>
+    </div>
+  {{else}}
+    <div class="admin-empty admin-pages__empty">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#page"></use></svg>
+      <p><strong>Aucune page pour l'instant.</strong><br />Créez une page, puis composez-la en glissant des blocs : textes, images, colonnes, galerie, projets…</p>
+    </div>
+  {{/if}}
+</div>

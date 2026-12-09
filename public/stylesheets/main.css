@@ -2649,3 +2649,219 @@ a:focus-visible .btn--white {
     display: none;
   }
 }
+
+/* ---------- Pages créées dans l'administration (blocs) ---------- */
+.site-page__content {
+  padding-bottom: 6rem;
+}
+
+.site-block + .site-block {
+  margin-top: 4rem;
+}
+
+/* Le motif titre / texte a ses propres marges (et son trait en bas). */
+.site-block + .site-block--titleText {
+  margin-top: 0;
+}
+
+.site-block--titleText .title-text {
+  padding-top: 6rem;
+}
+
+.site-page__content > .site-block--titleText:first-child .title-text {
+  padding-top: 0;
+}
+
+.site-block--spacer + .site-block,
+.site-block + .site-block--spacer {
+  margin-top: 0;
+}
+
+.page-content .site-heading {
+  margin: 0;
+  color: var(--color-dark-grey);
+  font-size: 2.8rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.page-content h3.site-heading {
+  font-size: 2.2rem;
+}
+
+.site-heading--center {
+  text-align: center;
+}
+
+.site-text > :last-child {
+  margin-bottom: 0;
+}
+
+.prose.site-text > :first-child {
+  margin-top: 0;
+}
+
+.prose ol {
+  margin-block: 1.6rem;
+  padding: 0 0 0 4rem;
+}
+
+.prose ol li::before {
+  content: none;
+}
+
+.prose em {
+  font-style: italic;
+}
+
+/* Image */
+.site-image {
+  margin: 0;
+}
+
+.page-content > .site-block--image:has(.site-image--wide) {
+  max-width: var(--content-wide-width);
+}
+
+.site-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.site-image__caption {
+  margin-top: 0.8rem;
+  color: var(--color-text-muted);
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+/* Image + texte */
+.page-content > .site-block--imageText,
+.page-content > .site-block--columns,
+.page-content > .site-block--projects,
+.page-content > .site-block--gallery {
+  max-width: var(--content-wide-width);
+}
+
+.site-media {
+  display: grid;
+  gap: 3rem;
+  align-items: center;
+}
+
+.site-media__image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (min-width: 768px) {
+  .site-media {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5rem;
+  }
+
+  .site-media--right .site-media__image {
+    order: 2;
+  }
+}
+
+.site-media__text .site-heading {
+  margin-bottom: 1.6rem;
+}
+
+/* Colonnes */
+.site-columns {
+  display: grid;
+  gap: 3rem;
+}
+
+@media (min-width: 768px) {
+  .site-columns {
+    grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 992px) {
+  .site-columns {
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  }
+}
+
+.site-columns__item {
+  padding-top: 2rem;
+  border-top: 2px solid var(--color-secondary);
+}
+
+.page-content .site-columns__title {
+  margin: 0 0 1.2rem;
+  color: var(--color-tertiary);
+  font-size: 2rem;
+}
+
+/* Bouton */
+.site-button {
+  margin: 0;
+}
+
+.site-button--center {
+  text-align: center;
+}
+
+/* Projets */
+.site-projects .site-heading {
+  margin-bottom: 2rem;
+}
+
+.site-projects__grid + .site-button {
+  margin-top: 2rem;
+}
+
+/* Espace */
+.site-spacer--small {
+  height: 2rem;
+}
+
+.site-spacer--medium {
+  height: 5rem;
+}
+
+.site-spacer--large {
+  height: 9rem;
+}
+
+.site-spacer--line {
+  display: flex;
+  align-items: center;
+}
+
+.site-spacer--line::after {
+  content: '';
+  width: 100%;
+  border-top: 1px solid var(--color-medium-grey);
+}
+
+/* Éléments visibles seulement dans l'éditeur de pages. */
+.site-block__placeholder {
+  color: #b0b6c0;
+  font-style: italic;
+}
+
+.site-block__image-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  border: 2px dashed #cfd6e2;
+  background: var(--color-light-grey);
+  color: #9aa3b2;
+  font-size: 1.5rem;
+}
+
+.site-block__empty {
+  padding: 6rem 2rem;
+  border: 2px dashed #cfd6e2;
+  color: #9aa3b2;
+  font-size: 1.6rem;
+  text-align: center;
+}

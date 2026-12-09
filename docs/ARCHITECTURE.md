@@ -210,6 +210,46 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   téléphone, 3 au plus entre 992 et 1199 px. L'ancien réglage global (`columns`) est repris
   automatiquement à la lecture.
 
+### D21 — Administration des projets (/admin/projets)
+
+- **Catalogue modifiable** : `<STORAGE_DIR>/projects.json`, créé au premier lancement à partir
+  de `data/projects.json` (import du site historique, qui ne sert plus que de point de départ).
+  Champs propres à l'administration : `published` (projet masqué du site), `thumbnail`,
+  `intro` (texte de la page Projets). Écritures atomiques et sérialisées, comme l'équipe.
+- **Images** : référence de média historique (« 2026/04/photo.jpg », servie sous `/medias/`) ou
+  image importée (`/uploads/projects/<uuid>.jpg`, dans `<STORAGE_DIR>/uploads/projects/`). Seules
+  les images importées sont supprimées avec leur projet ; les médias historiques ne le sont jamais.
+- **Liste** : recherche, filtres et pagination dans le navigateur sur la liste complète ;
+  déplacer / masquer sans rechargement (requête JSON → 204), formulaire classique sans JavaScript.
+- **Catégories** : renommer garde le slug (liens de recherche stables) ; supprimer retire la
+  catégorie des projets.
+
+### D22 — Pages créées avec un éditeur par blocs (/admin/pages)
+
+- **Choix** : éditeur par **blocs du site** (titre, texte, titre + texte, image, image + texte,
+  colonnes, galerie, bouton, sélection de projets, espace) plutôt qu'un canvas libre
+  (GrapesJS) ou un placement au pixel : la charte et l'affichage mobile sont garantis, et aucun
+  HTML libre n'est stocké.
+- **Stockage** : `<STORAGE_DIR>/pages.json` (pages, bandeau, blocs), lu au démarrage
+  (`SitePageStore`, module global) : le menu et la résolution des liens en disposent sans attente.
+- **Adresses** : `/<slug>/`, contrôleur déclaré en dernier (`SitePagesModule` à la fin des
+  imports) ; les adresses du site (`projets`, `contact`, `admin`, `public`, `medias`…) sont
+  réservées. Une page publiée devient locale pour `LinkResolver` (elle peut remplacer une page
+  du site historique, ex. `/mentions-legales/`).
+- **Menu** : pages publiées avec « Afficher dans le menu », avant « Contact », dans l'ordre de
+  la liste.
+- **Texte** : syntaxe réduite (`**gras**`, `*italique*`, `[lien](url)`, listes, `## sous-titre`),
+  rendue par `rich-text.ts` après échappement complet ; liens limités à `https://`, `/…`,
+  `mailto:`, `tel:`, `#`.
+- **Canvas** : l'éditeur affiche dans une iframe (même origine) la page rendue par le serveur
+  avec le vrai gabarit ; chaque modification est re-rendue (`POST …/rendu`), donc l'aperçu est
+  exactement le site publié. Rendu à la largeur réelle (1280 px en « Ordinateur ») puis mis à
+  l'échelle. Rien n'est enregistré avant « Enregistrer » ; enregistrement refusé (409) si la page
+  a été modifiée par ailleurs depuis son ouverture.
+- **Images** : `<STORAGE_DIR>/uploads/pages/`, réduites à 2400 px par le navigateur ; une image
+  importée qui ne sert plus à aucune page est supprimée à l'enregistrement ou à la suppression.
+  Une image importée puis abandonnée sans enregistrer reste sur le disque.
+
 ## Écarts connus avec le site d'origine
 
 - Recrutement : l'adresse e-mail n'est plus masquée par du JavaScript (ROT13) ; les adresses

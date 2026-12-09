@@ -1,0 +1,54 @@
+{{!-- Éditeur de page par blocs (public/scripts/page-editor.js). La page est
+      rendue par le serveur dans le canvas, avec les styles du site. --}}
+<div class="pe" data-page-editor data-page="{{pageJson}}" data-config="{{configJson}}">
+  <header class="pe-bar">
+    <a class="pe-bar__back" href="{{routes.pages}}" title="Retour aux pages" data-pe-back>
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#back"></use></svg>
+      <span class="visually-hidden">Retour aux pages</span>
+    </a>
+    <div class="pe-bar__title">
+      <strong data-pe-title>{{page.title}}</strong>
+      <span class="pe-badge" data-pe-status></span>
+    </div>
+    <div class="pe-devices" role="group" aria-label="Taille d'écran">
+      <button type="button" class="pe-tool is-active" data-device="desktop" aria-pressed="true" title="Ordinateur"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#desktop"></use></svg><span class="visually-hidden">Ordinateur</span></button>
+      <button type="button" class="pe-tool" data-device="tablet" aria-pressed="false" title="Tablette"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#tablet"></use></svg><span class="visually-hidden">Tablette</span></button>
+      <button type="button" class="pe-tool" data-device="mobile" aria-pressed="false" title="Mobile"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#phone"></use></svg><span class="visually-hidden">Mobile</span></button>
+    </div>
+    <div class="pe-bar__actions">
+      <button type="button" class="pe-tool" data-pe-undo title="Annuler (Ctrl+Z)" disabled><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#undo"></use></svg><span class="visually-hidden">Annuler</span></button>
+      <button type="button" class="pe-tool" data-pe-redo title="Rétablir (Ctrl+Y)" disabled><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#redo"></use></svg><span class="visually-hidden">Rétablir</span></button>
+      <span class="pe-save-state" data-pe-save-state aria-live="polite"></span>
+      <a class="admin-button admin-button--light admin-button--small" href="#" target="_blank" rel="noopener" data-pe-preview>
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>Aperçu
+      </a>
+      <button type="button" class="admin-button admin-button--primary admin-button--small" data-pe-save>
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#check"></use></svg>Enregistrer
+      </button>
+    </div>
+  </header>
+
+  <aside class="pe-left" aria-label="Blocs">
+    <div class="pe-tabs" role="tablist">
+      <button type="button" class="pe-tabs__tab is-active" role="tab" aria-selected="true" data-pe-tab="blocs">Blocs</button>
+      <button type="button" class="pe-tabs__tab" role="tab" aria-selected="false" data-pe-tab="structure">Structure</button>
+    </div>
+    <div class="pe-panel" data-pe-panel="blocs">
+      <p class="pe-hint">Glissez un bloc sur la page, ou cliquez pour l'ajouter après le bloc sélectionné.</p>
+      <div class="pe-palette" data-pe-palette></div>
+    </div>
+    <div class="pe-panel" data-pe-panel="structure" hidden>
+      <p class="pe-hint">Glissez pour réordonner. Cliquez pour sélectionner.</p>
+      <ol class="pe-structure" data-pe-structure></ol>
+    </div>
+  </aside>
+
+  <main class="pe-stage" data-pe-stage>
+    <div class="pe-frame" data-pe-frame data-size="desktop">
+      <iframe class="pe-canvas" title="Aperçu de la page" data-pe-canvas></iframe>
+    </div>
+  </main>
+
+  <aside class="pe-right" aria-label="Réglages" data-pe-inspector></aside>
+</div>
+<noscript><p class="admin-toast admin-toast--error">L'éditeur de pages nécessite JavaScript.</p></noscript>

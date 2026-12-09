@@ -15,9 +15,17 @@
       <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous" defer></script>
     {{/if}}
     <script src="/public/scripts/admin.js?v={{assetVersion}}" defer></script>
+    {{#if fullscreen}}
+      <script src="/public/scripts/page-editor.js?v={{assetVersion}}" defer></script>
+    {{/if}}
   </head>
-  <body class="admin{{#unless loggedIn}} admin--guest{{/unless}}">
-    {{#if loggedIn}}
+  <body class="admin{{#unless loggedIn}} admin--guest{{/unless}}{{#if fullscreen}} admin--fullscreen{{/if}}">
+    {{#if fullscreen}}
+      {{!-- Éditeur de page : tout l'écran, sans menu latéral. --}}
+      {{#if notice}}<p class="admin-toast admin-toast--success" role="status">{{notice}}</p>{{/if}}
+      {{#if error}}<p class="admin-toast admin-toast--error" role="alert">{{error}}</p>{{/if}}
+      {{{body}}}
+    {{else if loggedIn}}
       <div class="admin-shell">
         <aside class="admin-sidebar">
           <a class="admin-sidebar__brand" href="/admin/">
@@ -38,6 +46,9 @@
             </a>
             <a class="admin-nav-link{{#if nav.projects}} is-active{{/if}}" href="/admin/projets" {{#if nav.projects}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#building"></use></svg>Projets
+            </a>
+            <a class="admin-nav-link{{#if nav.pages}} is-active{{/if}}" href="/admin/pages" {{#if nav.pages}}aria-current="page"{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#page"></use></svg>Pages
             </a>
             <p class="admin-sidebar__heading">Compte</p>
             {{#if currentAdmin.isSuper}}

@@ -1,5 +1,11 @@
 /** Rubrique active du menu latéral. */
-export type AdminNav = 'team' | 'projects' | 'password' | 'accounts' | null;
+export type AdminNav =
+  | 'team'
+  | 'projects'
+  | 'pages'
+  | 'password'
+  | 'accounts'
+  | null;
 
 /** Habillage commun des pages d'administration (gabarit views/admin/layout.hbs). */
 export interface AdminViewModel {
@@ -11,6 +17,7 @@ export interface AdminViewModel {
   readonly nav: {
     readonly team: boolean;
     readonly projects: boolean;
+    readonly pages: boolean;
     readonly password: boolean;
     readonly accounts: boolean;
   };
@@ -31,6 +38,7 @@ export function adminView<T extends object>(
     nav: {
       team: nav === 'team',
       projects: nav === 'projects',
+      pages: nav === 'pages',
       password: nav === 'password',
       accounts: nav === 'accounts',
     },
