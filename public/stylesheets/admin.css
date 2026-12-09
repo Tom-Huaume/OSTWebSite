@@ -1592,6 +1592,15 @@ input:-webkit-autofill:focus {
   color: var(--admin-muted);
 }
 
+.admin-icon-button.is-unavailable {
+  visibility: hidden;
+}
+
+.admin-project-row.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
 .admin-project-row.is-highlighted {
   box-shadow: inset 0 0 0 2px var(--admin-primary);
 }
@@ -1623,18 +1632,102 @@ input:-webkit-autofill:focus {
   color: var(--admin-primary);
 }
 
-.admin-icon-button--placeholder {
-  visibility: hidden;
+/* ---------- Pagination ---------- */
+.admin-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem 1.5rem;
+  border-top: 1px solid var(--admin-border);
 }
 
-.admin-list__footer {
+.admin-pager__summary {
   margin: 0;
-  padding: 0 1.5rem 1.25rem;
-  font-size: 0.85rem;
+  color: var(--admin-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.admin-list__footer:empty {
-  display: none;
+.admin-pager__pages {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.admin-pager__button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.admin-pager__button:hover:not(:disabled) {
+  background: var(--admin-light);
+  color: var(--admin-navy);
+}
+
+.admin-pager__button.is-current {
+  background: var(--admin-primary);
+  color: #fff;
+}
+
+.admin-pager__button--arrow {
+  border-color: var(--admin-border);
+  color: var(--admin-muted);
+}
+
+.admin-pager__button--arrow svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-pager__button--next svg {
+  transform: rotate(180deg);
+}
+
+.admin-pager__button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.admin-pager__gap {
+  min-width: 24px;
+  color: var(--admin-muted);
+  text-align: center;
+}
+
+.admin-pager__size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--admin-muted);
+  font-size: 0.875rem;
+}
+
+.admin-pager__size select {
+  width: auto;
+  padding: 0.4rem 2rem 0.4rem 0.7rem;
+}
+
+@media (max-width: 699px) {
+  .admin-pager {
+    justify-content: center;
+  }
 }
 
 /* ---------- Réglages : introduction et catégories ---------- */

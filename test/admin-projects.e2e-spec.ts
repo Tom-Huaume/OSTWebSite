@@ -147,6 +147,22 @@ describe('Administration des projets (e2e)', () => {
     await agent.get('/admin/projets/maison-paille-cesson-35').expect(404);
   });
 
+  it('répond sans redirection aux actions lancées par la liste (JSON)', async () => {
+    await post('/admin/projets/velodrome-loudeac-35/deplacer')
+      .send({ sens: 'haut' })
+      .expect(204);
+    await post('/admin/projets/velodrome-loudeac-35/publication')
+      .send({ publie: 'non' })
+      .expect(204);
+
+    const { text } = await agent.get('/admin/projets').expect(200);
+    expect(text.indexOf('projet-velodrome-loudeac-35')).toBeLessThan(
+      text.indexOf('projet-feval-rennes-35'),
+    );
+    expect(text).toContain('Masqués <span data-count="masque">1</span>');
+    await agent.get('/projet/velodrome-loudeac-35/').expect(404);
+  });
+
   it('gère l’introduction et les catégories', async () => {
     await post('/admin/projets/reglages/introduction')
       .type('form')

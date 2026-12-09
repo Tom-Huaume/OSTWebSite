@@ -7,6 +7,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   Res,
   UploadedFiles,
   UseFilters,
@@ -14,7 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { projectPath } from '../projects/project-card';
 import {
   ChoiceKind,
@@ -438,12 +439,14 @@ export class AdminProjectsController {
   async move(
     @Param('slug') slug: string,
     @Body() body: unknown,
+    @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
     const target = MOVES[text(body, 'sens')];
     if (!target) throw new NotFoundException();
     this.require(await this.store.get(), slug);
     await this.store.update((catalog) => moveProject(catalog, slug, target));
+    if (this.answerScript(request, response)) return;
     response.redirect(
       HttpStatus.SEE_OTHER,
       `${ADMIN_ROUTES.projects}?ok=deplace#projet-${slug}`,
@@ -454,6 +457,7 @@ export class AdminProjectsController {
   async publish(
     @Param('slug') slug: string,
     @Body() body: unknown,
+    @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
     const published = text(body, 'publie') === 'oui';
@@ -461,6 +465,7 @@ export class AdminProjectsController {
     await this.store.update((catalog) =>
       setPublished(catalog, slug, published),
     );
+    if (this.answerScript(request, response)) return;
     response.redirect(
       HttpStatus.SEE_OTHER,
       `${ADMIN_ROUTES.projects}?ok=${published ? 'publie' : 'masque'}#projet-${slug}`,
@@ -468,6 +473,16 @@ export class AdminProjectsController {
   }
 
   /* ---------- Outils ---------- */
+
+  /**
+   * Action lancée par admin.js (JSON) : 204 sans rechargement de la liste,
+   * qui reste à sa position. Sans JavaScript : redirection classique.
+   */
+  private answerScript(request: Request, response: Response): boolean {
+    if (!request.is('application/json')) return false;
+    response.status(HttpStatus.NO_CONTENT).end();
+    return true;
+  }
 
   private require(catalog: ProjectCatalog, slug: string): Project {
     const project = findProject(catalog, slug);

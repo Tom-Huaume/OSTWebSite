@@ -766,7 +766,13 @@
 
   /* ================= Projets ================= */
 
-  /* ---------- Liste : recherche instantanée et filtre de statut ---------- */
+  /* ---------- Liste : recherche, filtre de statut et pagination ---------- */
+  /*
+   * Tous les projets sont dans la page : recherche et filtres portent sur la
+   * liste complète, la pagination n'affiche que la page en cours. Page et
+   * taille de page sont gardées le temps de la session (retour après une
+   * action) ; un projet ciblé (#projet-…) ouvre la page qui le contient.
+   */
   const projectList = document.querySelector('[data-project-list]');
   if (projectList) {
     const searchInput = document.querySelector('[data-project-search]');
@@ -774,9 +780,37 @@
       ...document.querySelectorAll('[data-project-filter]'),
     ];
     const emptyState = document.querySelector('[data-project-empty]');
-    const countOutput = document.querySelector('[data-project-count]');
+    const pager = document.querySelector('[data-project-pager]');
+    const pagerSummary = pager.querySelector('[data-pager-summary]');
+    const pagerPages = pager.querySelector('[data-pager-pages]');
+    const pageSizeSelect = pager.querySelector('[data-pager-size]');
     const rows = [...projectList.children];
+    const STORAGE_KEY = 'ost-admin-projets';
     let status = 'tous';
+    let page = 1;
+
+    const saved = (() => {
+      try {
+        return JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? '{}');
+      } catch {
+        return {};
+      }
+    })();
+    if ([...pageSizeSelect.options].some((o) => o.value === saved.size)) {
+      pageSizeSelect.value = saved.size;
+    }
+    const pageSize = () => Number(pageSizeSelect.value);
+
+    function remember() {
+      try {
+        sessionStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({ page, size: pageSizeSelect.value }),
+        );
+      } catch {
+        // Stockage indisponible (navigation privée) : rien à garder.
+      }
+    }
 
     const matchesStatus = (row) =>
       status === 'tous' ||
@@ -785,28 +819,231 @@
       (status === 'en-cours' && row.dataset.inProgress === 'oui');
 
     const normalize = (text) =>
-      text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
 
-    function applyProjectFilters() {
+    function matchingRows() {
       const words = normalize(searchInput.value).split(/\s+/).filter(Boolean);
-      let shown = 0;
-      for (const row of rows) {
+      return rows.filter((row) => {
         const text = (row.dataset.normalized ??= normalize(
           row.dataset.searchText,
         ));
-        const visible =
-          matchesStatus(row) && words.every((word) => text.includes(word));
-        row.hidden = !visible;
-        if (visible) shown += 1;
-      }
-      emptyState.hidden = shown > 0;
-      countOutput.textContent =
-        shown === rows.length
-          ? ''
-          : `${shown} projet${shown > 1 ? 's' : ''} affiché${shown > 1 ? 's' : ''} sur ${rows.length}.`;
+        return matchesStatus(row) && words.every((word) => text.includes(word));
+      });
     }
 
-    searchInput.addEventListener('input', applyProjectFilters);
+    /** Numéros affichés : 1 … 4 5 6 … 14 (null = points de suspension). */
+    function pageNumbers(current, total) {
+      const wanted = new Set([1, total, current - 1, current, current + 1]);
+      const numbers = [...wanted]
+        .filter((n) => n >= 1 && n <= total)
+        .sort((a, b) => a - b);
+      return numbers.flatMap((n, i) =>
+        i > 0 && n - numbers[i - 1] > 1 ? [null, n] : [n],
+      );
+    }
+
+    function pagerButton(label, target, options = {}) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `admin-pager__button${options.className ?? ''}`;
+      button.innerHTML = label;
+      if (options.ariaLabel)
+        button.setAttribute('aria-label', options.ariaLabel);
+      if (options.current) button.setAttribute('aria-current', 'page');
+      button.disabled = Boolean(options.disabled);
+      button.addEventListener('click', () => {
+        // La barre de pagination reste sous la souris : pas de saut de page.
+        const before = pager.getBoundingClientRect().top;
+        goTo(target);
+        window.scrollBy({
+          top: pager.getBoundingClientRect().top - before,
+          behavior: 'instant',
+        });
+      });
+      return button;
+    }
+
+    function render() {
+      const matches = matchingRows();
+      const size = pageSize();
+      const totalPages = Math.max(1, Math.ceil(matches.length / size));
+      page = Math.min(Math.max(1, page), totalPages);
+      const start = (page - 1) * size;
+      const shown = new Set(matches.slice(start, start + size));
+      for (const row of rows) row.hidden = !shown.has(row);
+
+      emptyState.hidden = matches.length > 0;
+      pager.hidden = matches.length === 0;
+      const filtered =
+        matches.length === rows.length ? '' : ` (filtrés sur ${rows.length})`;
+      pagerSummary.textContent = `${start + 1}–${start + shown.size} sur ${matches.length} projet${matches.length > 1 ? 's' : ''}${filtered}`;
+
+      const icon = (name) =>
+        `<svg aria-hidden="true"><use href="/public/images/admin-icons.svg#${name}"></use></svg>`;
+      pagerPages.replaceChildren(
+        pagerButton(icon('back'), page - 1, {
+          className: ' admin-pager__button--arrow',
+          ariaLabel: 'Page précédente',
+          disabled: page === 1,
+        }),
+        ...pageNumbers(page, totalPages).map((n) => {
+          if (n === null) {
+            const gap = document.createElement('span');
+            gap.className = 'admin-pager__gap';
+            gap.textContent = '…';
+            return gap;
+          }
+          return pagerButton(String(n), n, {
+            className: n === page ? ' is-current' : '',
+            ariaLabel: `Page ${n}`,
+            current: n === page,
+          });
+        }),
+        pagerButton(icon('back'), page + 1, {
+          className: ' admin-pager__button--arrow admin-pager__button--next',
+          ariaLabel: 'Page suivante',
+          disabled: page === totalPages,
+        }),
+      );
+      remember();
+    }
+
+    function goTo(target) {
+      page = target;
+      render();
+    }
+
+    /* Actions sans rechargement : déplacer, masquer ou publier. */
+    const countOutputs = Object.fromEntries(
+      [...document.querySelectorAll('[data-count]')].map((el) => [
+        el.dataset.count,
+        el,
+      ]),
+    );
+
+    function refreshRows() {
+      rows.forEach((row, index) => {
+        row.querySelector('[data-row-number]').textContent = String(index + 1);
+        const first = index === 0;
+        row.querySelector('[name="sens"][value="haut"]').disabled = first;
+        row.querySelector('[name="sens"][value="debut"]').disabled = first;
+        row.querySelector('[name="sens"][value="bas"]').disabled =
+          index === rows.length - 1;
+      });
+      const published = rows.filter((r) => r.dataset.published === 'oui');
+      countOutputs.tous.textContent = String(rows.length);
+      countOutputs.publie.textContent = String(published.length);
+      countOutputs.masque.textContent = String(rows.length - published.length);
+    }
+
+    function highlight(row) {
+      rows.forEach((other) => other.classList.remove('is-highlighted'));
+      row.classList.add('is-highlighted');
+    }
+
+    function moveRow(row, direction) {
+      const from = rows.indexOf(row);
+      const to = {
+        haut: from - 1,
+        bas: from + 1,
+        debut: 0,
+        fin: rows.length - 1,
+      }[direction];
+      // La page ne défile pas : seul le projet change de place.
+      rows.splice(from, 1);
+      rows.splice(to, 0, row);
+      projectList.insertBefore(row, rows[to + 1] ?? null);
+      refreshRows();
+      render();
+      highlight(row);
+      const title = row.querySelector('.admin-member__name').textContent;
+      if (row.hidden) {
+        const rowPage = Math.floor(to / pageSize()) + 1;
+        showStatus(`« ${title} » est maintenant en page ${rowPage}.`, false);
+      } else if (direction === 'debut') {
+        showStatus(`« ${title} » est maintenant en tête de liste.`, false);
+      } else {
+        showStatus('Ordre enregistré.', false);
+      }
+    }
+
+    function togglePublished(row, button) {
+      const published = button.value === 'oui';
+      const title = row.querySelector('.admin-member__name').textContent;
+      row.dataset.published = published ? 'oui' : 'non';
+      row.classList.toggle('is-hidden', !published);
+      const status = row.querySelector('[data-publish-status]');
+      status.className = `admin-status ${published ? 'admin-status--ok' : 'admin-status--muted'}`;
+      status.textContent = published ? 'En ligne' : 'Masqué';
+      button.value = published ? 'non' : 'oui';
+      button.title = published ? 'Masquer du site' : 'Publier sur le site';
+      button.setAttribute(
+        'aria-label',
+        `${published ? 'Masquer' : 'Publier'} ${title}`,
+      );
+      button.classList.toggle('admin-icon-button--muted', !published);
+      button
+        .querySelector('use')
+        .setAttribute(
+          'href',
+          `/public/images/admin-icons.svg#${published ? 'eye' : 'eye-off'}`,
+        );
+      const link = row.querySelector('[data-public-link]');
+      link.classList.toggle('is-unavailable', !published);
+      if (published) {
+        link.removeAttribute('aria-hidden');
+        link.removeAttribute('tabindex');
+      } else {
+        link.setAttribute('aria-hidden', 'true');
+        link.tabIndex = -1;
+      }
+      refreshRows();
+      highlight(row);
+      showStatus(
+        published ? 'Projet publié sur le site.' : 'Projet masqué du site.',
+        false,
+      );
+    }
+
+    projectList.addEventListener('click', async (event) => {
+      const button = event.target.closest('button[formaction]');
+      if (!button || !['sens', 'publie'].includes(button.name)) return;
+      // La suppression (confirmation) garde l'envoi classique du formulaire.
+      event.preventDefault();
+      const row = button.closest('.admin-project-row');
+      if (row.classList.contains('is-busy')) return;
+      row.classList.add('is-busy');
+      try {
+        const response = await fetch(button.formAction, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [button.name]: button.value }),
+        });
+        if (response.status === 401) {
+          window.location.assign('/admin/connexion');
+          return;
+        }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (button.name === 'sens') moveRow(row, button.value);
+        else togglePublished(row, button);
+      } catch (error) {
+        console.error('[projets]', error);
+        showStatus(
+          "L'action n'a pas pu être enregistrée : la page va être rechargée.",
+          true,
+        );
+        setTimeout(() => window.location.reload(), 2000);
+      } finally {
+        row.classList.remove('is-busy');
+      }
+    });
+
+    // Toute nouvelle recherche repart de la première page.
+    searchInput.addEventListener('input', () => goTo(1));
+    pageSizeSelect.addEventListener('change', () => goTo(1));
     filterButtons.forEach((button) =>
       button.addEventListener('click', () => {
         status = button.dataset.projectFilter;
@@ -815,18 +1052,22 @@
           other.classList.toggle('is-active', active);
           other.setAttribute('aria-pressed', String(active));
         });
-        applyProjectFilters();
+        goTo(1);
       }),
     );
-    // Projet ciblé après une action (#projet-…) : mis en évidence.
+
+    // Projet ciblé après une action (#projet-…) : sa page, mis en évidence.
     const target = window.location.hash
       ? document.getElementById(
           decodeURIComponent(window.location.hash.slice(1)),
         )
       : null;
     if (target?.parentElement === projectList) {
+      goTo(Math.floor(rows.indexOf(target) / pageSize()) + 1);
       target.classList.add('is-highlighted');
       target.scrollIntoView({ block: 'center' });
+    } else {
+      goTo(Number(saved.page) || 1);
     }
   }
 
@@ -847,7 +1088,7 @@
     const slugify = (text) =>
       text
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/œ/gi, 'oe')
         .replace(/æ/gi, 'ae')
         .toLowerCase()

@@ -25,9 +25,9 @@
       <input type="search" placeholder="Titre, ville, architecte, maître d'ouvrage, année…" data-project-search />
     </label>
     <div class="admin-segmented" role="group" aria-label="Afficher">
-      <button type="button" class="admin-segmented__item is-active" aria-pressed="true" data-project-filter="tous">Tous <span>{{counts.all}}</span></button>
-      <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="publie">En ligne <span>{{counts.published}}</span></button>
-      <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="masque">Masqués <span>{{counts.hidden}}</span></button>
+      <button type="button" class="admin-segmented__item is-active" aria-pressed="true" data-project-filter="tous">Tous <span data-count="tous">{{counts.all}}</span></button>
+      <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="publie">En ligne <span data-count="publie">{{counts.published}}</span></button>
+      <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="masque">Masqués <span data-count="masque">{{counts.hidden}}</span></button>
       <button type="button" class="admin-segmented__item" aria-pressed="false" data-project-filter="en-cours">En cours <span>{{counts.inProgress}}</span></button>
     </div>
   </div>
@@ -42,7 +42,7 @@
     <ol class="admin-members" data-project-list>
       {{#each projects}}
         <li class="admin-member admin-project-row{{#unless published}} is-hidden{{/unless}}" id="projet-{{slug}}" data-search-text="{{search}}" data-published="{{#if published}}oui{{else}}non{{/if}}" data-in-progress="{{#if inProgress}}oui{{else}}non{{/if}}">
-          <span class="admin-project-row__number">{{number}}</span>
+          <span class="admin-project-row__number" data-row-number>{{number}}</span>
           <div class="admin-member__who">
             <img class="admin-project-thumb" src="{{thumbnail}}" alt="" width="72" height="60" loading="lazy" />
             <div class="admin-member__text">
@@ -52,9 +52,9 @@
           </div>
           <div class="admin-project-row__status">
             {{#if published}}
-              <span class="admin-status admin-status--ok">En ligne</span>
+              <span class="admin-status admin-status--ok" data-publish-status>En ligne</span>
             {{else}}
-              <span class="admin-status admin-status--muted">Masqué</span>
+              <span class="admin-status admin-status--muted" data-publish-status>Masqué</span>
             {{/if}}
             {{#if inProgress}}<span class="admin-status admin-status--progress">En cours</span>{{/if}}
             {{#if noLocation}}<span class="admin-status admin-status--pending" title="Absent des cartes">Sans position</span>{{/if}}
@@ -69,19 +69,13 @@
             <button class="admin-icon-button" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/deplacer" name="sens" value="debut" title="Placer en tête de liste" aria-label="Placer {{title}} en tête de liste" {{#if first}}disabled{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#top"></use></svg>
             </button>
-            {{#if published}}
-              <button class="admin-icon-button" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/publication" name="publie" value="non" title="Masquer du site" aria-label="Masquer {{title}} du site">
-                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#eye"></use></svg>
-              </button>
-              <a class="admin-icon-button" href="{{href}}" target="_blank" rel="noopener" title="Voir sur le site" aria-label="Voir {{title}} sur le site">
-                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>
-              </a>
-            {{else}}
-              <button class="admin-icon-button admin-icon-button--muted" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/publication" name="publie" value="oui" title="Publier sur le site" aria-label="Publier {{title}} sur le site">
-                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#eye-off"></use></svg>
-              </button>
-              <span class="admin-icon-button admin-icon-button--placeholder" aria-hidden="true"></span>
-            {{/if}}
+            <button class="admin-icon-button{{#unless published}} admin-icon-button--muted{{/unless}}" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/publication" name="publie" value="{{#if published}}non{{else}}oui{{/if}}" title="{{#if published}}Masquer du site{{else}}Publier sur le site{{/if}}" aria-label="{{#if published}}Masquer{{else}}Publier{{/if}} {{title}}" data-publish-toggle>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#{{#if published}}eye{{else}}eye-off{{/if}}"></use></svg>
+            </button>
+            {{!-- Toujours présent (masqué hors ligne) : la publication bascule sans recharger. --}}
+            <a class="admin-icon-button{{#unless published}} is-unavailable{{/unless}}" href="{{href}}" target="_blank" rel="noopener" title="Voir sur le site" aria-label="Voir {{title}} sur le site" {{#unless published}}aria-hidden="true" tabindex="-1"{{/unless}} data-public-link>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>
+            </a>
             <a class="admin-icon-button" href="{{../routes.projects}}/{{slug}}" title="Modifier" aria-label="Modifier {{title}}">
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#edit"></use></svg>
             </a>
@@ -97,5 +91,17 @@
       <p>Aucun projet ne correspond à cette recherche.</p>
     </div>
   </div>
-  <p class="admin-list__footer admin-muted" data-project-count aria-live="polite"></p>
+  {{!-- Pagination (admin.js) : sans JavaScript, tous les projets restent affichés. --}}
+  <nav class="admin-pager" aria-label="Pagination des projets" data-project-pager hidden>
+    <p class="admin-pager__summary" aria-live="polite" data-pager-summary></p>
+    <div class="admin-pager__pages" data-pager-pages></div>
+    <label class="admin-pager__size">
+      <span>Par page</span>
+      <select data-pager-size>
+        <option value="25" selected>25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </label>
+  </nav>
 </div>
