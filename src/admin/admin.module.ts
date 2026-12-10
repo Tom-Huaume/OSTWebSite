@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { SubmissionRateLimiter } from '../contact/submission-rate-limiter';
 import { ProjectsModule } from '../projects/projects.module';
+import { ContactModule } from '../contact/contact.module';
+import { HomeModule } from '../home/home.module';
 import { SitePagesModule } from '../site-pages/site-pages.module';
 import { TeamModule } from '../team/team.module';
 import {
@@ -15,6 +17,7 @@ import { AdminAuthService } from './admin-auth.service';
 import { AdminSessionGuard, SuperAdminGuard } from './admin-http';
 import { AdminPagesController } from './admin-pages.controller';
 import { AdminProjectsController } from './admin-projects.controller';
+import { AdminSiteController } from './admin-site.controller';
 import { AdminTeamController } from './admin-team.controller';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
@@ -22,13 +25,20 @@ const ONE_HOUR = 60 * 60 * 1000;
 
 /** Espace d'administration (/admin/) : connexion, équipe, projets et comptes. */
 @Module({
-  imports: [TeamModule, ProjectsModule, SitePagesModule],
+  imports: [
+    TeamModule,
+    ProjectsModule,
+    SitePagesModule,
+    HomeModule,
+    ContactModule,
+  ],
   controllers: [
     AdminAuthController,
     AdminTeamController,
     AdminAccountsController,
     AdminProjectsController,
     AdminPagesController,
+    AdminSiteController,
   ],
   providers: [
     AdminAuthService,

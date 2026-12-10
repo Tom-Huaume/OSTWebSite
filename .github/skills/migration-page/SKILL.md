@@ -34,7 +34,7 @@ Dans un navigateur sur la page d'origine :
 
 - Une vue `views/<page>.hbs` composée de partials `views/partials/` (réutiliser l'existant :
   `titleText`, `projectCard`, `searchButton`…). Noms de partials en camelCase.
-- Styles ajoutés à `public/stylesheets/main.css` dans une section dédiée, avec les jetons `:root`.
+- Styles ajoutés à `public/site/css/main.css` dans une section dédiée, avec les variables de `public/site/css/tokens.css` (aucune couleur ni durée en dur).
 - Pictogrammes : ajouter un `<symbol>` à `public/images/icons.svg`.
 
 ## 5. Données et images

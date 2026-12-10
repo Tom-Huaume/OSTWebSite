@@ -1,7 +1,7 @@
 <header class="site-header">
   <div class="site-header__inner">
     <a href="{{site.homeUrl}}" class="site-header__logo">
-      <img src="/public/images/logo.png" alt="Ouest Structures" width="177" height="62" />
+      <img src="{{site.theme.logoSrc}}" alt="Ouest Structures" width="177" height="62" data-site-logo />
     </a>
     <nav class="main-nav" aria-label="Navigation principale">
       <ul class="main-nav__list">
@@ -22,7 +22,7 @@
   <dialog id="mobile-menu" class="mobile-menu" aria-label="Menu">
     <div class="mobile-menu__heading">
       <a href="{{site.homeUrl}}">
-        <img src="/public/images/logo.png" alt="Ouest Structures" width="177" height="62" />
+        <img src="{{site.theme.logoSrc}}" alt="Ouest Structures" width="177" height="62" data-site-logo />
       </a>
       <button class="mobile-menu__close" type="button" data-menu-close aria-label="Fermer le menu">
         <svg class="icon" aria-hidden="true"><use href="/public/images/icons.svg#close"></use></svg>

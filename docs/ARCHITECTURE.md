@@ -15,7 +15,8 @@ Navigateur ──HTTP──▶ NestJS (Express)
                       ├─ SiteModule : LayoutService (habillage commun) + LinkResolver
                       ├─ SitePagesController GET /<slug>/ → site-page.hbs (pages de l'éditeur,
                       │                     dont /competences/ et /recrutement/ ; déclaré en dernier)
-                      └─ Fichiers statiques /public/* (CSS, JS, images, données JSON)
+                      └─ Fichiers statiques /public/* : site/ (front public), admin/ (front de
+                         l'administration), images/, data/
 ```
 
 | Couche | Emplacement | Responsabilité |
@@ -26,8 +27,9 @@ Navigateur ──HTTP──▶ NestJS (Express)
 | Modèle de vue | `src/*/*.service.ts` | Assembler `site` (habillage) + données de la page |
 | Contrôleur | `src/*/*.controller.ts` | Associer la route à la vue, sans logique |
 | Rendu | `views/` | `layout.hbs`, une vue par page, un partial par bloc visuel |
-| Comportement | `public/scripts/` | JS natif : carrousel, menu mobile, cookies, retour en haut, carte |
-| Style | `public/stylesheets/main.css` | Jetons de design (`:root`) puis composants, par page |
+| Front du site | `public/site/` | `css/tokens.css` (toutes les variables globales), `css/main.css` (composants, par page), `js/` (JS natif : carrousel, menu mobile, cookies, cartes) |
+| Front de l'administration | `public/admin/` | `css/admin.css`, `js/` (listes, éditeur de pages, réglages) |
+| Images et données | `public/images/`, `public/data/` | Fichiers communs (adresses enregistrées dans les données : non déplacés) |
 | Démarrage | `src/app.setup.ts` | Configuration HTTP partagée par `main.ts` et les tests e2e |
 
 ## Décisions techniques
@@ -62,7 +64,7 @@ OpenStreetMap, sans clé, sans limite de vues et sans cookie (pas de consentemen
 carte). MapLibre GL 5 est chargé depuis jsDelivr, version épinglée et empreinte SRI, uniquement
 sur les pages qui ont une carte : aucune dépendance npm ajoutée.
 
-Reproduction de la carte d'origine (`public/scripts/project-maps.js`) :
+Reproduction de la carte d'origine (`public/site/js/project-maps.js`) :
 - style Positron adapté à la palette « Blue water » de l'original (terre #f2f2f2, eau #46bcec,
   libellés #444, points d'intérêt, transports en commun et relief masqués) ;
 - mêmes pictogrammes (marqueur 24 px, pastille de groupe 32 px sans compteur), regroupement
@@ -142,12 +144,12 @@ la page fonctionne sans JavaScript, chaque recherche est partageable et indexabl
 que FacetWP : « ou » entre les cases d'un filtre, « et » entre filtres, choix sans résultat
 masqués (chaque facette est comptée en ignorant son propre choix). Les anciens paramètres
 `fwp_projet_type`, `fwp_projet_materiaux`, `fwp_projet_annee`, `fwp_projet_recherche` et
-`fwp_paged` restent acceptés. `public/scripts/projects.js` remplace seulement le formulaire et les
+`fwp_paged` restent acceptés. `public/site/js/projects.js` remplace seulement le formulaire et les
 résultats après chaque changement (fetch de la même URL), gère l'historique et garde le focus.
 La carte charge `/projets/carte.json` (mêmes paramètres) à la demande.
 
 ### D16 — Module de carte partagé et recherche de lieu
-`public/scripts/project-maps.js` télécharge et adapte le style une seule fois, puis crée les
+`public/site/js/project-maps.js` télécharge et adapte le style une seule fois, puis crée les
 cartes de l'accueil et de la page Projets (`window.OstMaps`). La recherche de lieu du filtre
 « Géographie » interroge la Géoplateforme de l'IGN (`data.geopf.fr/geocodage`, service public
 gratuit et sans clé) : communes et voies françaises, liste de suggestions accessible au clavier
@@ -260,6 +262,53 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
 - **Images** : `<STORAGE_DIR>/uploads/pages/`, réduites à 2400 px par le navigateur ; une image
   importée qui ne sert plus à aucune page est supprimée à l'enregistrement ou à la suppression.
   Une image importée puis abandonnée sans enregistrer reste sur le disque.
+
+### D23 — Réglages des pages Accueil et Contact (/admin/site/…)
+
+- **Pourquoi pas l'éditeur par blocs** : ces deux pages ont des composants propres (diaporama,
+  carte, liste des derniers projets, formulaire). Elles se règlent par **sections** (formulaire
+  décrit par `site-settings.schema.ts`, construit par `public/admin/js/site-settings.js`) avec un
+  **aperçu en direct** rendu par le serveur avec le vrai gabarit (`POST …/apercu`).
+- **Stockage** : `<STORAGE_DIR>/site-settings.json` (`home`, `contact`, `versions`), lu au
+  démarrage (`SiteSettingsStore`, module global) ; sans fichier, contenu d'origine
+  (`HOME_CONTENT`, agences de `SITE_CONTENT`). Enregistrement refusé (409) si la page a été
+  modifiée par ailleurs depuis son ouverture.
+- **Accueil** : référencement, diaporama (photos importées dans `uploads/site/`, supprimées quand
+  elles ne servent plus), présentation, actualités et presse, projets récents, carte, « En
+  quelques mots » ; chaque section peut être masquée (`show.*`). Carte masquée : ni MapLibre ni
+  `home-map.js` ne sont chargés.
+- **Contact** : titre, texte d'introduction (syntaxe de `rich-text.ts`), message après envoi,
+  destinataire des messages (vide : `CONTACT_RECIPIENT`), agences. Les agences alimentent aussi le
+  **pied de page de tout le site** ; elles s'affichent au choix sous le formulaire.
+
+### D24 — Apparence du site (/admin/site/apparence) et variables CSS globales
+
+- **Front / back** : le serveur (`src/`) ne contient que du TypeScript ; tout le front est dans
+  `public/`, séparé en `public/site/` (site public) et `public/admin/` (administration), chacun
+  avec `css/` et `js/`. Les vues Handlebars (`views/`, `views/admin/`) restent le seul point de
+  contact entre les deux.
+- **Un seul endroit pour les variables** : `public/site/css/tokens.css` déclare toutes les
+  variables globales (couleurs, typographie, formes, animations, mise en page, logo du pied de
+  page) avec les valeurs d'origine. `main.css` n'a plus de valeur de charte en dur : il n'utilise
+  que ces variables (durées : `calc(… * var(--motion))`, voiles : `color-mix()` sur la couleur
+  d'accent, taille du texte : `--font-scale`).
+- **Réglages** : menu **Site › Apparence** (tous les administrateurs) ; `theme` dans
+  `site-settings.json` (même stockage, même contrôle de version que D23). `theme.ts` valide
+  (couleurs `#rrggbb`, nombres bornés, listes fermées, images `/public/images/…` ou
+  `/uploads/site/<uuid>`) puis génère un bloc `:root{…}` inséré après `tokens.css`
+  (`<style id="theme">`, triple accolade possible car aucune valeur saisie n'est recopiée telle
+  quelle). Sans réglage, le bloc est vide.
+- **Ce qui se règle** : 12 couleurs, police (Quasimoda via Adobe Fonts, chargée seulement si
+  choisie, ou polices de l'appareil), taille, graisses, interligne, capitales et espacement des
+  lettres, arrondis (boutons, images, champs), contour des boutons, ombres, vitesse des
+  animations, effet de survol des boutons, zoom des vignettes, voile de l'équipe, largeurs,
+  marge haute, hauteur du logo, logos (en-tête, pied de page) et icône d'onglet.
+- **Aperçu** : une vraie page du site (choix dans la barre) chargée dans l'éditeur ; à chaque
+  modification le serveur renvoie le CSS généré, injecté dans la page avec le logo, sans
+  rechargement.
+- **Ajouter un réglage** : variable dans `tokens.css` et son usage dans `main.css`, champ dans
+  `ThemeSettings`/`parseTheme`/`themeCss` (`theme.ts`) et dans le schéma `THEME`
+  (`site-settings.schema.ts`).
 
 ## Écarts connus avec le site d'origine
 

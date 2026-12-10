@@ -27,6 +27,19 @@
   </div>
 </header>
 
+<div class="admin-fixed-pages">
+  <a class="admin-panel admin-fixed-page" href="{{routes.site}}/accueil">
+    <span class="admin-page-icon" aria-hidden="true"><svg><use href="/public/images/admin-icons.svg#home"></use></svg></span>
+    <span><strong>Page d'accueil</strong><span class="admin-muted">Diaporama, présentation, actualités, sections affichées</span></span>
+    <span class="admin-button admin-button--light admin-button--small">Paramétrer</span>
+  </a>
+  <a class="admin-panel admin-fixed-page" href="{{routes.site}}/contact">
+    <span class="admin-page-icon" aria-hidden="true"><svg><use href="/public/images/admin-icons.svg#mail"></use></svg></span>
+    <span><strong>Page Contact</strong><span class="admin-muted">Textes, destinataire des messages, agences</span></span>
+    <span class="admin-button admin-button--light admin-button--small">Paramétrer</span>
+  </a>
+</div>
+
 <div class="admin-panel">
   {{#if count}}
     <form id="actions-page" method="post" hidden></form>

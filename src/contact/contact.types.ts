@@ -1,4 +1,5 @@
 import { LayoutViewModel } from '../site/site.types';
+import { ContactOffice } from '../site-settings/site-settings.types';
 import { ContactFormErrors, ContactFormValues } from './contact-form';
 
 export type SubmissionOutcome =
@@ -18,6 +19,10 @@ export interface ContactPageViewModel {
   /** Habillage commun (clé « layout » réservée par hbs). */
   readonly site: LayoutViewModel;
   readonly title: string;
+  /** Texte d'introduction (HTML sûr, déjà échappé). */
+  readonly introHtml: string;
+  /** Agences affichées sous le formulaire (vide : masquées). */
+  readonly offices: readonly ContactOffice[];
   /** Message envoyé : la confirmation remplace le formulaire. */
   readonly sent: boolean;
   readonly confirmation: string;

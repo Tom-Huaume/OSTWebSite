@@ -27,6 +27,7 @@ export const ADMIN_ROUTES = {
   accounts: '/admin/administrateurs',
   projects: '/admin/projets',
   pages: '/admin/pages',
+  site: '/admin/site',
   projectSettings: '/admin/projets/reglages',
 } as const;
 

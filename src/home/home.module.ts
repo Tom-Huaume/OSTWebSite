@@ -7,5 +7,6 @@ import { HomeService } from './home.service';
   imports: [ProjectsModule],
   controllers: [HomeController],
   providers: [HomeService],
+  exports: [HomeService],
 })
 export class HomeModule {}

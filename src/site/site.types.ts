@@ -62,4 +62,18 @@ export interface LayoutViewModel {
   readonly cookieNotice: string;
   /** Bandeau de référencement en bas de page (accueil uniquement). */
   readonly seoHeading: string | null;
+  readonly theme: ThemeViewModel;
+}
+
+/** Apparence réglée dans l'administration (menu Apparence). */
+export interface ThemeViewModel {
+  /** Bloc :root qui redéfinit les variables de tokens.css (vide : rien de réglé). */
+  readonly css: string;
+  readonly logoSrc: string;
+  readonly faviconSrc: string;
+  /** L'icône d'origine existe en plusieurs tailles ; une icône importée, non. */
+  readonly customFavicon: boolean;
+  readonly browserColor: string;
+  /** Police Typekit (Quasimoda) chargée seulement si elle est choisie. */
+  readonly loadTypekit: boolean;
 }

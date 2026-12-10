@@ -52,14 +52,14 @@ describe('Site (e2e)', () => {
         'data-locations-url="/public/data/project-locations.json"',
       );
       expect(response.text).toContain('maplibre-gl@5.24.1/dist/maplibre-gl.js');
-      expect(response.text).toContain('/public/scripts/project-maps.js');
-      expect(response.text).toContain('/public/scripts/home-map.js');
+      expect(response.text).toContain('/public/site/js/project-maps.js');
+      expect(response.text).toContain('/public/site/js/home-map.js');
       expect(response.text).not.toContain('maps.googleapis.com');
       // Adresses versionnées : jamais d'ancienne version en cache.
       expect(response.text).toMatch(
-        /\/public\/stylesheets\/main\.css\?v=[\w-]+"/,
+        /\/public\/site\/css\/main\.css\?v=[\w-]+"/,
       );
-      expect(response.text).toMatch(/\/public\/scripts\/site\.js\?v=[\w-]+"/);
+      expect(response.text).toMatch(/\/public\/site\/js\/site\.js\?v=[\w-]+"/);
     });
 
     it('sert les fichiers statiques', async () => {
@@ -71,10 +71,10 @@ describe('Site (e2e)', () => {
         (response.body as { locations: unknown[] }).locations.length,
       ).toBeGreaterThan(0);
       await request(app.getHttpServer())
-        .get('/public/stylesheets/main.css')
+        .get('/public/site/css/main.css')
         .expect(200);
       await request(app.getHttpServer())
-        .get('/public/scripts/site.js')
+        .get('/public/site/js/site.js')
         .expect(200);
     });
 

@@ -182,6 +182,7 @@ export class AdminPagesController {
         {
           // Plein écran : pas de menu latéral, script de l'éditeur.
           fullscreen: true,
+          editorScript: 'page-editor',
           routes: ADMIN_ROUTES,
           page: { id: page.id, title: page.title },
           pageJson: JSON.stringify(this.editable(page)),

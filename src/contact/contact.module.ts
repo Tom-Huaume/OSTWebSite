@@ -14,5 +14,6 @@ const RATE_LIMIT = { maxAttempts: 5, windowMs: 15 * 60 * 1000 } as const;
       useFactory: () => new SubmissionRateLimiter(RATE_LIMIT),
     },
   ],
+  exports: [ContactService],
 })
 export class ContactModule {}

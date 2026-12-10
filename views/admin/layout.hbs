@@ -9,14 +9,14 @@
       document.documentElement.classList.add('js');
     </script>
     <link rel="icon" type="image/png" href="/public/images/favicon/favicon.png" />
-    <link rel="stylesheet" href="/public/stylesheets/admin.css?v={{assetVersion}}" />
+    <link rel="stylesheet" href="/public/admin/css/admin.css?v={{assetVersion}}" />
     {{#if map}}
       <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK" crossorigin="anonymous" />
       <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous" defer></script>
     {{/if}}
-    <script src="/public/scripts/admin.js?v={{assetVersion}}" defer></script>
-    {{#if fullscreen}}
-      <script src="/public/scripts/page-editor.js?v={{assetVersion}}" defer></script>
+    <script src="/public/admin/js/admin.js?v={{assetVersion}}" defer></script>
+    {{#if editorScript}}
+      <script src="/public/admin/js/{{editorScript}}.js?v={{assetVersion}}" defer></script>
     {{/if}}
   </head>
   <body class="admin{{#unless loggedIn}} admin--guest{{/unless}}{{#if fullscreen}} admin--fullscreen{{/if}}">
@@ -41,6 +41,9 @@
           </div>
           <nav class="admin-sidebar__nav" aria-label="Administration">
             <p class="admin-sidebar__heading">Contenu</p>
+            <a class="admin-nav-link{{#if nav.home}} is-active{{/if}}" href="/admin/site/accueil" {{#if nav.home}}aria-current="page"{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#home"></use></svg>Accueil
+            </a>
             <a class="admin-nav-link{{#if nav.team}} is-active{{/if}}" href="/admin/equipe" {{#if nav.team}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#users"></use></svg>Équipe
             </a>
@@ -49,6 +52,13 @@
             </a>
             <a class="admin-nav-link{{#if nav.pages}} is-active{{/if}}" href="/admin/pages" {{#if nav.pages}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#page"></use></svg>Pages
+            </a>
+            <a class="admin-nav-link{{#if nav.contact}} is-active{{/if}}" href="/admin/site/contact" {{#if nav.contact}}aria-current="page"{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#mail"></use></svg>Contact
+            </a>
+            <p class="admin-sidebar__heading">Site</p>
+            <a class="admin-nav-link{{#if nav.theme}} is-active{{/if}}" href="/admin/site/apparence" {{#if nav.theme}}aria-current="page"{{/if}}>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#palette"></use></svg>Apparence
             </a>
             <p class="admin-sidebar__heading">Compte</p>
             {{#if currentAdmin.isSuper}}

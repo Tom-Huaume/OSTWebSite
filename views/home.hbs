@@ -1,6 +1,9 @@
-{{> heroSlider}}
+{{#if show.slider}}
+  {{> heroSlider}}
+{{/if}}
 
 <main id="contenu" class="page-content">
+  {{#if show.intro}}
   {{#> titleText title=intro.title}}
     <p>{{intro.text}}</p>
   {{/titleText}}
@@ -12,7 +15,9 @@
     </a>
   </p>
   <hr class="separator" />
+  {{/if}}
 
+  {{#if show.news}}
   {{#> titleText title=news.title}}
     {{#each news.paragraphs}}
       <p>{{this}}</p>
@@ -24,9 +29,11 @@
         {{#each articles}}<br /><a href="{{href}}">{{label}}</a>{{/each}}
       </p>
     {{/each}}
-    <p><a href="{{news.allPressLink.href}}">{{news.allPressLink.label}}</a></p>
+    {{#if news.allPressLink.label}}<p><a href="{{news.allPressLink.href}}">{{news.allPressLink.label}}</a></p>{{/if}}
   {{/titleText}}
+  {{/if}}
 
+  {{#if show.projects}}
   <section class="projects" aria-labelledby="projets-titre">
     <div class="container">
       <div class="projects__top">
@@ -43,9 +50,13 @@
       </div>
     </div>
   </section>
+  {{/if}}
 
-  {{> projectsMap}}
+  {{#if show.map}}
+    {{> projectsMap}}
+  {{/if}}
 
+  {{#if show.keywords}}
   <section class="keywords" aria-labelledby="mots-titre">
     <div class="row">
       <div class="keywords__left">
@@ -65,6 +76,7 @@
             {{keywords.associations.intro}}
             {{#each keywords.associations.links}}<br /><a href="{{url}}">{{label}}</a>{{/each}}
           </p>
+          {{#if keywords.associations.badge.label}}
           <p>
             <a class="keywords__badge" href="{{keywords.associations.badge.url}}">
               <img
@@ -77,12 +89,14 @@
               <span>{{keywords.associations.badge.label}}</span>
             </a>
           </p>
+          {{/if}}
         </div>
       </div>
     </div>
   </section>
+  {{/if}}
 </main>
 
 {{#if map}}
-  <script src="/public/scripts/home-map.js?v={{assetVersion}}" defer></script>
+  <script src="/public/site/js/home-map.js?v={{assetVersion}}" defer></script>
 {{/if}}

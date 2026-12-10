@@ -1,0 +1,48 @@
+{{!-- Réglages de l'accueil, de la page Contact ou de l'apparence du site
+      (public/admin/js/site-settings.js) : formulaire par sections et aperçu
+      en direct de la vraie page. --}}
+<div class="pe se" data-site-settings data-value="{{valueJson}}" data-config="{{configJson}}">
+  <header class="pe-bar">
+    <a class="pe-bar__back" href="{{back.url}}" title="{{back.label}}">
+      <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#back"></use></svg>
+      <span class="visually-hidden">{{back.label}}</span>
+    </a>
+    <div class="pe-bar__title">
+      <strong>{{title}}</strong>
+      <span class="pe-badge is-live">En ligne</span>
+    </div>
+    {{#if previewPages}}
+      <label class="se-preview-page">
+        <span class="visually-hidden">Page affichée dans l'aperçu</span>
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#eye"></use></svg>
+        <select data-se-page>
+          {{#each previewPages}}<option value="{{url}}">{{label}}</option>{{/each}}
+        </select>
+      </label>
+    {{/if}}
+    <div class="pe-devices" role="group" aria-label="Taille d'écran">
+      <button type="button" class="pe-tool is-active" data-device="desktop" aria-pressed="true" title="Ordinateur"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#desktop"></use></svg><span class="visually-hidden">Ordinateur</span></button>
+      <button type="button" class="pe-tool" data-device="tablet" aria-pressed="false" title="Tablette"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#tablet"></use></svg><span class="visually-hidden">Tablette</span></button>
+      <button type="button" class="pe-tool" data-device="mobile" aria-pressed="false" title="Mobile"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#phone"></use></svg><span class="visually-hidden">Mobile</span></button>
+    </div>
+    <div class="pe-bar__actions">
+      <button type="button" class="pe-tool" data-se-undo title="Annuler (Ctrl+Z)" disabled><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#undo"></use></svg><span class="visually-hidden">Annuler</span></button>
+      <span class="pe-save-state" data-se-save-state aria-live="polite"></span>
+      <a class="admin-button admin-button--light admin-button--small" href="{{publicUrl}}" target="_blank" rel="noopener">
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>{{publicLabel}}
+      </a>
+      <button type="button" class="admin-button admin-button--primary admin-button--small" data-se-save disabled>
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#check"></use></svg>Enregistrer
+      </button>
+    </div>
+  </header>
+
+  <aside class="se-form" aria-label="Réglages" data-se-form></aside>
+
+  <main class="pe-stage se-stage" data-pe-stage>
+    <div class="pe-frame" data-pe-frame data-size="desktop">
+      <iframe class="pe-canvas" title="Aperçu de la page" data-se-preview></iframe>
+    </div>
+  </main>
+</div>
+<noscript><p class="admin-toast admin-toast--error">Ces réglages nécessitent JavaScript.</p></noscript>

@@ -3,6 +3,9 @@ export type AdminNav =
   | 'team'
   | 'projects'
   | 'pages'
+  | 'home'
+  | 'contact'
+  | 'theme'
   | 'password'
   | 'accounts'
   | null;
@@ -18,6 +21,9 @@ export interface AdminViewModel {
     readonly team: boolean;
     readonly projects: boolean;
     readonly pages: boolean;
+    readonly home: boolean;
+    readonly contact: boolean;
+    readonly theme: boolean;
     readonly password: boolean;
     readonly accounts: boolean;
   };
@@ -39,6 +45,9 @@ export function adminView<T extends object>(
       team: nav === 'team',
       projects: nav === 'projects',
       pages: nav === 'pages',
+      home: nav === 'home',
+      contact: nav === 'contact',
+      theme: nav === 'theme',
       password: nav === 'password',
       accounts: nav === 'accounts',
     },

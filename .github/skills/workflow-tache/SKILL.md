@@ -12,8 +12,8 @@ Applique les règles de `AGENTS.md`. Ce déroulé est obligatoire ; ne saute auc
 - Lire les fichiers concernés **et** ceux qui en dépendent (`grep` sur les noms exportés, les
   partials, les classes CSS).
 - Situer la tâche dans l'architecture (`docs/ARCHITECTURE.md`) : contenu (`*.content.ts`),
-  modèle de vue (service), rendu (`views/`), style (`public/stylesheets/main.css`), comportement
-  navigateur (`public/scripts/`), configuration (`src/config/`).
+  modèle de vue (service), rendu (`views/`), style (`public/site/css/tokens.css` + `main.css`), comportement
+  navigateur (`public/site/js/`, `public/admin/js/`), configuration (`src/config/`).
 - Relever les problèmes existants rencontrés (ne pas les corriger en douce : les signaler).
 
 ## 2. Définir la solution

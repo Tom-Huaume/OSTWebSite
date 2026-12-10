@@ -9,6 +9,7 @@ import { MailModule } from './mail/mail.module';
 import { ProjectsModule } from './projects/projects.module';
 import { SiteModule } from './site/site.module';
 import { SitePageStoreModule } from './site-pages/site-page-store.module';
+import { SiteSettingsModule } from './site-settings/site-settings.module';
 import { SitePagesModule } from './site-pages/site-pages.module';
 import { TeamModule } from './team/team.module';
 
@@ -17,6 +18,7 @@ import { TeamModule } from './team/team.module';
     ConfigModule,
     MailModule,
     SitePageStoreModule,
+    SiteSettingsModule,
     SiteModule,
     HomeModule,
     ProjectsModule,

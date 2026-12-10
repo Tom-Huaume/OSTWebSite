@@ -82,5 +82,14 @@ export interface HomePageViewModel {
     readonly items: readonly ProjectCardViewModel[];
   };
   readonly keywords: HomeContent['keywords'];
-  readonly map: MapViewModel;
+  readonly map: MapViewModel | null;
+  /** Sections affichées (réglages de l'accueil). */
+  readonly show: {
+    readonly slider: boolean;
+    readonly intro: boolean;
+    readonly news: boolean;
+    readonly projects: boolean;
+    readonly map: boolean;
+    readonly keywords: boolean;
+  };
 }

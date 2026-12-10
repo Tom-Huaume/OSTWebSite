@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
 import { LayoutService } from '../site/layout.service';
 import { SITE_ROUTES } from '../site/site-routes';
@@ -17,13 +17,12 @@ import {
 } from './contact.types';
 import { MAILER, Mailer, MailerUnavailableError } from '../mail/mailer';
 import { SubmissionRateLimiter } from './submission-rate-limiter';
+import { renderRichText } from '../site-pages/rich-text';
+import { DEFAULT_CONTACT } from '../site-settings/site-settings-data';
+import { SiteSettingsStore } from '../site-settings/site-settings.store';
+import { ContactSettings } from '../site-settings/site-settings.types';
 
 export const CONTACT_RATE_LIMITER = Symbol('CONTACT_RATE_LIMITER');
-
-const PAGE_TITLE = 'Contact';
-
-const CONFIRMATION =
-  'Merci de nous avoir contactés ! Nous vous contacterons très bientôt.';
 
 @Injectable()
 export class ContactService {
@@ -35,7 +34,18 @@ export class ContactService {
     @Inject(CONTACT_RATE_LIMITER)
     private readonly rateLimiter: SubmissionRateLimiter,
     private readonly layout: LayoutService,
+    @Optional() private readonly settings?: SiteSettingsStore,
   ) {}
+
+  /** Réglages enregistrés dans l'administration (titre, textes, agences…). */
+  private contact(): ContactSettings {
+    return this.settings?.snapshot().contact ?? DEFAULT_CONTACT;
+  }
+
+  /** Destinataire : celui des réglages, sinon CONTACT_RECIPIENT. */
+  private recipient(): string {
+    return this.contact().recipient || this.config.contactRecipient;
+  }
 
   /** Traite une soumission du formulaire (corps de requête non fiable). */
   async submit(body: unknown, clientId: string): Promise<SubmissionOutcome> {
@@ -56,7 +66,7 @@ export class ContactService {
 
     try {
       await this.mailer.send({
-        to: this.config.contactRecipient,
+        to: this.recipient(),
         replyTo: form.values.email,
         subject: `Contact site web – ${displayName(form.values)}`,
         text: composeMessage(form.values),
@@ -75,17 +85,25 @@ export class ContactService {
     }
   }
 
-  /** Page affichée : formulaire vierge, confirmation ou formulaire en erreur. */
-  getPage(state: {
-    readonly sent: boolean;
-    readonly outcome?: FailedOutcome;
-  }): ContactPageViewModel {
+  /**
+   * Page affichée : formulaire vierge, confirmation ou formulaire en erreur.
+   * `settings` : réglages non enregistrés (aperçu de l'administration).
+   */
+  getPage(
+    state: {
+      readonly sent: boolean;
+      readonly outcome?: FailedOutcome;
+    },
+    settings: ContactSettings = this.contact(),
+  ): ContactPageViewModel {
     const outcome = state.sent ? undefined : state.outcome;
     return {
-      site: this.layout.forPage(SITE_ROUTES.contact, PAGE_TITLE),
-      title: PAGE_TITLE,
+      site: this.layout.forPage(SITE_ROUTES.contact, settings.title),
+      title: settings.title,
+      introHtml: settings.intro ? renderRichText(settings.intro) : '',
+      offices: settings.showOffices ? settings.offices : [],
       sent: state.sent,
-      confirmation: CONFIRMATION,
+      confirmation: settings.confirmation,
       alert: outcome ? this.alertFor(outcome) : null,
       values: outcome?.values ?? EMPTY_CONTACT_FORM,
       errors: outcome?.status === 'invalid' ? outcome.errors : {},
@@ -102,7 +120,7 @@ export class ContactService {
         return 'Vous avez envoyé plusieurs messages récemment. Merci de réessayer dans quelques minutes.';
       case 'unavailable':
       case 'failed':
-        return `Votre message n’a pas pu être envoyé. Écrivez-nous directement à ${this.config.contactRecipient}.`;
+        return `Votre message n’a pas pu être envoyé. Écrivez-nous directement à ${this.recipient()}.`;
     }
   }
 }

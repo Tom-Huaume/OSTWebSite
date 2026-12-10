@@ -1,6 +1,13 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
 import { SitePageStore } from '../site-pages/site-page.store';
+import { SiteSettingsStore } from '../site-settings/site-settings.store';
+import {
+  DEFAULT_THEME,
+  THEME_DEFAULT_IMAGES,
+  ThemeSettings,
+  themeCss,
+} from '../site-settings/theme';
 import { LinkResolver } from './link-resolver.service';
 import { SITE_CONTENT } from './site.content';
 import { SITE_ROUTES, SiteRoute } from './site-routes';
@@ -9,6 +16,7 @@ import {
   Link,
   LayoutViewModel,
   SiteContent,
+  ThemeViewModel,
 } from './site.types';
 
 interface LayoutOptions {
@@ -26,6 +34,7 @@ export class LayoutService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     private readonly links: LinkResolver,
     @Optional() private readonly sitePages?: SitePageStore,
+    @Optional() private readonly settings?: SiteSettingsStore,
   ) {}
 
   private readonly content: SiteContent = SITE_CONTENT;
@@ -119,10 +128,29 @@ export class LayoutService {
       breadcrumb: options.breadcrumb,
       footer: {
         ...footer,
+        // Agences modifiables (réglages de la page Contact).
+        offices:
+          this.settings?.snapshot().contact.offices.map((office) => ({
+            name: office.name,
+            addressLines: office.addressLines,
+          })) ?? footer.offices,
         links: footer.links.map((link) => this.links.withHref(link)),
       },
       cookieNotice: this.content.cookieNotice,
       seoHeading: options.seoHeading,
+      theme: themeView(this.settings?.snapshot().theme ?? DEFAULT_THEME),
     };
   }
+}
+
+/** Apparence → habillage des pages (aussi utilisé par l'aperçu de l'éditeur). */
+export function themeView(theme: ThemeSettings): ThemeViewModel {
+  return {
+    css: theme === DEFAULT_THEME ? '' : themeCss(theme),
+    logoSrc: theme.logo ?? THEME_DEFAULT_IMAGES.logo,
+    faviconSrc: theme.favicon ?? THEME_DEFAULT_IMAGES.favicon,
+    customFavicon: theme.favicon !== null,
+    browserColor: theme.colors.browserBar,
+    loadTypekit: theme.typography.font === 'quasimoda',
+  };
 }

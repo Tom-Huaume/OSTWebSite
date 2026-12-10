@@ -1,11 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { LayoutService } from '../site/layout.service';
 import { toProjectCard } from '../projects/project-card';
 import { ProjectsService } from '../projects/projects.service';
 import { MAP_ICONS } from '../shared/map-assets';
 import { LinkResolver } from '../site/link-resolver.service';
-import { HOME_CONTENT } from './home.content';
+import { DEFAULT_HOME } from '../site-settings/site-settings-data';
+import { SiteSettingsStore } from '../site-settings/site-settings.store';
+import { HomeSections } from '../site-settings/site-settings.types';
 import { HomeContent, HomePageViewModel, MapViewModel } from './home.types';
+
+/** Contenu de l'accueil ; sections toutes affichées si non précisé. */
+type HomeInput = HomeContent & { readonly show?: HomeSections };
 
 const MAP_ASSETS: MapViewModel = {
   locationsUrl: '/public/data/project-locations.json',
@@ -18,12 +23,19 @@ export class HomeService {
     private readonly layout: LayoutService,
     private readonly links: LinkResolver,
     private readonly projects: ProjectsService,
+    @Optional() private readonly settings?: SiteSettingsStore,
   ) {}
 
-  async getPage(
-    content: HomeContent = HOME_CONTENT,
-  ): Promise<HomePageViewModel> {
+  /** Accueil, avec les réglages enregistrés (ou `content`, pour l'aperçu). */
+  async getPage(content?: HomeInput): Promise<HomePageViewModel> {
+    const source: HomeInput =
+      content ?? this.settings?.snapshot().home ?? DEFAULT_HOME;
+    return this.build(source);
+  }
+
+  private async build(content: HomeInput): Promise<HomePageViewModel> {
     const links = this.links;
+    const show = content.show ?? DEFAULT_HOME.show;
     const latest = await this.projects.latest(content.projects.latestCount);
 
     return {
@@ -46,7 +58,9 @@ export class HomeService {
         items: latest.map((project) => toProjectCard(project, links)),
       },
       keywords: content.keywords,
-      map: MAP_ASSETS,
+      // Carte : script chargé seulement si la section est affichée.
+      map: show.map ? MAP_ASSETS : null,
+      show: { ...show, slider: show.slider && content.slides.length > 0 },
     };
   }
 }

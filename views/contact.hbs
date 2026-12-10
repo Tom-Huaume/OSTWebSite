@@ -1,6 +1,9 @@
 {{> headingBase}}
 
 <main id="contenu" class="page-content page-content--narrow">
+  {{#if introHtml}}
+    <div class="prose site-text contact-intro">{{{introHtml}}}</div>
+  {{/if}}
   {{#if sent}}
     <p class="form-confirmation" role="status">{{confirmation}}</p>
   {{else}}
@@ -97,5 +100,23 @@
         <button class="btn" type="submit">Envoyer</button>
       </div>
     </form>
+  {{/if}}
+
+  {{#if offices.length}}
+    <section class="contact-offices" aria-labelledby="agences-titre">
+      <h2 id="agences-titre" class="contact-offices__title">Nos agences</h2>
+      <ul class="contact-offices__list">
+        {{#each offices}}
+          <li class="contact-office">
+            <h3 class="contact-office__name">{{name}}</h3>
+            <p class="contact-office__address">
+              {{#each addressLines}}{{this}}{{#unless @last}}<br />{{/unless}}{{/each}}
+            </p>
+            {{#if phone}}<p class="contact-office__line">Tél. <a href="tel:{{phone}}">{{phone}}</a></p>{{/if}}
+            {{#if email}}<p class="contact-office__line"><a href="mailto:{{email}}">{{email}}</a></p>{{/if}}
+          </li>
+        {{/each}}
+      </ul>
+    </section>
   {{/if}}
 </main>

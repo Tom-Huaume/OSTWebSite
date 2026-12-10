@@ -43,7 +43,7 @@ describe('Projets (e2e)', () => {
       expect(text).toContain('name="type" value="salles-multisports"');
       expect(text).toContain('<option value="TVK" >TVK</option>');
       expect(text).toContain('4 projets trouvés.');
-      expect(text).toContain('/public/scripts/projects.js');
+      expect(text).toContain('/public/site/js/projects.js');
       expect(text).toContain('data-map-toggle');
       expect(text).toContain('name="lieu"');
     });
@@ -125,7 +125,7 @@ describe('Projets (e2e)', () => {
 
       expect(text).toContain('data-map-toggle');
       expect(text).toContain('data-markers-url="/projets/carte.json"');
-      expect(text).toContain('/public/scripts/project-maps.js');
+      expect(text).toContain('/public/site/js/project-maps.js');
       expect(text).toContain('role="combobox"');
       expect(text).toContain('value="Rennes"');
       expect(text).toContain('<option value="50" selected>50 km</option>');
@@ -166,7 +166,7 @@ describe('Projets (e2e)', () => {
       expect(text).toContain('data-project-map');
       expect(text).toContain('maplibre-gl@5.24.1/dist/maplibre-gl.js');
       expect(countOccurrences(text, 'data-gallery-item')).toBe(2);
-      expect(text).toContain('/public/scripts/project-page.js');
+      expect(text).toContain('/public/site/js/project-page.js');
       expect(text).toContain('Plus de projets');
     });
 

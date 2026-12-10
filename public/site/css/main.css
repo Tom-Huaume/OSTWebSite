@@ -1,32 +1,12 @@
 /* ==========================================================================
    Ouest Structures — feuille de styles du site
    Reprend les mesures et couleurs du thème d'origine (www.ouest-structures.com).
+   Aucune valeur de charte en dur ici : couleurs, rayons, durées… sont des
+   variables de tokens.css (réglables dans l'administration, menu Apparence).
    1 rem = 10 px (9,5 px ≤ 991 px ; 9 px ≤ 767 px), comme sur le site d'origine.
    ========================================================================== */
 
-/* ---------- Jetons de design ---------- */
-:root {
-  --color-primary: #9b9b9b; /* gris texte */
-  --color-secondary: #0086cb; /* bleu */
-  --color-tertiary: #163d76; /* bleu nuit */
-  --color-dark-grey: #575c63;
-  --color-medium-grey: #edf0f4;
-  --color-light-grey: #f5f5f5;
-  --color-white: #fff;
-  --color-team-title: #173e5c; /* titres de la page Equipe */
-  --color-text-dark: #444;
-  --color-text-muted: #666;
-  --color-error: #f02c2c;
-  --color-slider-track: #fafafa;
-  --color-slider-border: #d3d3d3;
-
-  --font-family: quasimoda, sans-serif;
-  --transition: 0.4s;
-
-  --gutter: 7px;
-  --content-width: 870px;
-  --content-wide-width: 1090px;
-}
+/* Variables globales (couleurs, typographie, formes, animations) : tokens.css. */
 
 /* ---------- Base ---------- */
 *,
@@ -36,7 +16,7 @@
 }
 
 html {
-  font-size: 10px;
+  font-size: calc(10px * var(--font-scale));
   -webkit-text-size-adjust: 100%;
 }
 
@@ -49,14 +29,14 @@ body {
   color: var(--color-primary);
   font-family: var(--font-family);
   font-size: 1.6rem;
-  font-weight: 400;
+  font-weight: var(--font-weight-body);
   line-height: 1.5;
 }
 
 h1,
 h2,
 h3 {
-  font-weight: 300;
+  font-weight: var(--font-weight-heading);
 }
 
 a {
@@ -125,13 +105,13 @@ img {
 
 @media (max-width: 991.98px) {
   html {
-    font-size: 9.5px;
+    font-size: calc(9.5px * var(--font-scale));
   }
 }
 
 @media (max-width: 767.98px) {
   html {
-    font-size: 9px;
+    font-size: calc(9px * var(--font-scale));
   }
 }
 
@@ -189,14 +169,16 @@ img {
   display: inline-block;
   overflow: hidden;
   padding: 1.3rem 1.6rem;
-  border: 1px solid var(--color-primary);
+  border: var(--border-width-button) solid var(--color-primary);
+  border-radius: var(--radius-button);
   background: transparent;
   color: var(--color-primary);
   font-size: 1.4rem;
-  font-weight: 300;
+  font-weight: var(--font-weight-light);
   line-height: 1.6rem;
+  letter-spacing: var(--letter-spacing-ui);
   text-align: center;
-  text-transform: uppercase;
+  text-transform: var(--text-transform-ui);
   vertical-align: middle;
   cursor: pointer;
   transition: color var(--transition);
@@ -208,9 +190,12 @@ img {
   inset: 0;
   z-index: -1;
   background: var(--color-primary);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.7s;
+  opacity: var(--btn-fx-opacity);
+  transform: scaleX(var(--btn-fx-scale));
+  transform-origin: var(--btn-fx-origin);
+  transition:
+    transform var(--transition-slow),
+    opacity var(--transition-slow);
 }
 
 .btn:hover,
@@ -224,6 +209,7 @@ a:focus-visible .btn {
 .btn:focus-visible::after,
 a:hover .btn::after,
 a:focus-visible .btn::after {
+  opacity: 1;
   transform: scaleX(1);
 }
 
@@ -254,13 +240,13 @@ a:focus-visible .btn--white {
   justify-content: space-between;
   padding: 1rem 5.4rem;
   border-bottom: 1px solid var(--color-light-grey);
-  background: var(--color-white);
+  background: var(--color-header-bg);
 }
 
 .site-header__logo img {
   display: block;
   width: auto;
-  height: 6.2rem;
+  height: var(--logo-height);
 }
 
 .main-nav {
@@ -282,7 +268,8 @@ a:focus-visible .btn--white {
   padding: 1.6rem;
   color: var(--color-primary);
   font-size: 1.7rem;
-  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-ui);
+  text-transform: var(--text-transform-ui);
 }
 
 .main-nav__link::after {
@@ -295,7 +282,7 @@ a:focus-visible .btn--white {
   background: var(--color-dark-grey);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.7s;
+  transition: transform var(--transition-slow);
 }
 
 .main-nav__link:hover,
@@ -422,7 +409,7 @@ a:focus-visible .btn--white {
   margin: 0;
   padding: 0;
   list-style: none;
-  transition: transform 0.5s ease;
+  transition: transform calc(0.5s * var(--motion)) ease;
 }
 
 .hero__track.is-jumping {
@@ -515,7 +502,7 @@ a:focus-visible .btn--white {
   background: var(--color-primary);
   transform: scaleX(0);
   transform-origin: left center;
-  transition: transform 0.7s;
+  transition: transform var(--transition-slow);
 }
 
 .hero__arrow:hover::after,
@@ -659,9 +646,9 @@ a:focus-visible .btn--white {
   flex-direction: column;
   flex-grow: 1;
   width: 100%;
-  padding: 6rem 1.5rem 0;
+  padding: var(--section-space) 1.5rem 0;
   overflow-x: clip;
-  line-height: 1.6;
+  line-height: var(--line-height);
 }
 
 .page-content > * {
@@ -800,7 +787,7 @@ a:focus-visible .btn--white {
   margin: 4rem auto 2rem;
   color: var(--color-dark-grey);
   font-size: 3.6rem;
-  line-height: 1.6;
+  line-height: var(--line-height);
   text-align: center;
 }
 
@@ -887,7 +874,7 @@ a:focus-visible .btn--white {
   z-index: 5;
   background: rgb(0 0 0 / 50%);
   opacity: 0;
-  transition: opacity 0.4s ease-in-out;
+  transition: opacity var(--transition) ease-in-out;
 }
 
 .project-card:hover .project-card__image::before,
@@ -1316,7 +1303,7 @@ a:focus-visible .btn--white {
   color: var(--color-primary);
   font-size: 1.6rem;
   font-weight: 400;
-  line-height: 1.6;
+  line-height: var(--line-height);
 }
 
 .prose ul {
@@ -1444,13 +1431,13 @@ a:focus-visible .btn--white {
   margin: 0;
   padding: 18px;
   overflow: hidden;
-  background: rgb(0 134 203 / 96%);
+  background: color-mix(in srgb, var(--color-secondary) 96%, transparent);
   color: var(--color-white);
   font-size: 13px;
   line-height: 1.5;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s;
+  transition: opacity calc(0.3s * var(--motion));
 }
 
 .team-card:hover .team-card__biography,
@@ -1467,7 +1454,11 @@ a:focus-visible .btn--white {
   flex-direction: column;
   justify-content: center;
   padding: 30px 35px;
-  background: rgb(0 134 203 / 60%);
+  background: color-mix(
+    in srgb,
+    var(--color-secondary) var(--overlay-opacity),
+    transparent
+  );
   color: var(--color-white);
 }
 
@@ -1479,7 +1470,7 @@ a:focus-visible .btn--white {
   z-index: 1;
   background: rgb(0 0 0 / 50%);
   opacity: 0;
-  transition: opacity 0.4s ease-in-out;
+  transition: opacity var(--transition) ease-in-out;
 }
 
 .team-card--overlay:hover .team-card__photo::before {
@@ -1502,7 +1493,7 @@ a:focus-visible .btn--white {
   margin: 0;
   color: var(--color-white);
   font-size: 16px;
-  line-height: 1.6;
+  line-height: var(--line-height);
 }
 
 @media (min-width: 576px) {
@@ -1571,15 +1562,15 @@ a:focus-visible .btn--white {
   width: 100%;
   padding: 1rem 1.5rem;
   border: 1px solid var(--color-primary);
-  border-radius: 0;
+  border-radius: var(--radius-input);
   background: var(--color-white);
   color: var(--color-primary);
   font: inherit;
   font-size: 1.5rem;
   line-height: 1.2em;
   transition:
-    border-left-width 0.5s,
-    box-shadow 0.5s;
+    border-left-width calc(0.5s * var(--motion)),
+    box-shadow calc(0.5s * var(--motion));
 }
 
 .contact-form input[type='text']:focus,
@@ -1652,8 +1643,8 @@ a:focus-visible .btn--white {
   background: var(--color-white) center / 70% no-repeat;
   vertical-align: middle;
   transition:
-    background-color 0.5s,
-    border-color 0.5s;
+    background-color calc(0.5s * var(--motion)),
+    border-color calc(0.5s * var(--motion));
 }
 
 .form-checkbox:checked + .form-checkbox__label::before {
@@ -1779,7 +1770,7 @@ a:focus-visible .btn--white {
 
 [data-projects-results][aria-busy='true'] {
   opacity: 0.5;
-  transition: opacity 0.2s;
+  transition: opacity calc(0.2s * var(--motion));
 }
 
 .project-grid--listing {
@@ -1852,7 +1843,7 @@ a:focus-visible .btn--white {
 .filter__select,
 .filter__input {
   border: 1px solid var(--color-primary);
-  border-radius: 0;
+  border-radius: var(--radius-input);
   background: var(--color-white);
   color: var(--color-primary);
 }
@@ -2178,7 +2169,7 @@ a:focus-visible .btn--white {
 .project-page {
   padding: 6rem 1.4rem 0;
   font-size: 1.6rem;
-  line-height: 1.6;
+  line-height: var(--line-height);
 }
 
 .project-infos {
@@ -2442,12 +2433,12 @@ a:focus-visible .btn--white {
 /* ---------- Pied de page ---------- */
 .site-footer {
   padding-top: 2rem;
-  background: var(--color-secondary);
-  color: var(--color-white);
+  background: var(--color-footer-bg);
+  color: var(--color-footer-text);
 }
 
 .site-footer a {
-  color: var(--color-white);
+  color: var(--color-footer-text);
 }
 
 .site-footer a:hover {
@@ -2457,7 +2448,7 @@ a:focus-visible .btn--white {
 .site-footer__brand {
   min-height: 200px;
   padding: 4rem 0 4rem 16rem;
-  background: url('/public/images/logo-white.png') left bottom -1px no-repeat;
+  background: var(--footer-logo) left bottom -1px / auto no-repeat;
 }
 
 .site-footer__title {
@@ -2998,7 +2989,7 @@ a:focus-visible .btn--white {
   border-right: 2px solid var(--color-secondary);
   border-bottom: 2px solid var(--color-secondary);
   transform: translateY(-70%) rotate(45deg);
-  transition: transform 0.2s;
+  transition: transform calc(0.2s * var(--motion));
 }
 
 .site-faq__item[open] .site-faq__question::after {
@@ -3213,4 +3204,79 @@ a:focus-visible .btn--white {
   color: #9aa3b2;
   font-size: 1.6rem;
   text-align: center;
+}
+
+/* ---------- Page Contact : introduction et agences (réglages) ---------- */
+.contact-intro {
+  margin-bottom: 3rem;
+}
+
+.contact-offices {
+  margin-top: 6rem;
+}
+
+.page-content .contact-offices__title {
+  margin-bottom: 2rem;
+}
+
+.contact-offices__list {
+  display: grid;
+  gap: 3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .contact-offices__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.contact-office {
+  padding-left: 1.6rem;
+  border-left: 2px solid var(--color-secondary);
+}
+
+.page-content .contact-office__name {
+  margin: 0 0 0.6rem;
+  color: var(--color-tertiary);
+  font-size: 1.8rem;
+}
+
+.page-content .contact-office__address,
+.page-content .contact-office__line {
+  margin: 0;
+}
+
+/* ---------- Formes et effets communs (variables de tokens.css) ---------- */
+.project-card__image,
+.team-card__photo,
+.project-gallery__item a,
+.site-image img,
+.site-media__image img,
+.site-video__frame,
+.site-callout,
+.contact-office {
+  border-radius: var(--radius-image);
+}
+
+.project-gallery__item a,
+.site-callout {
+  overflow: hidden;
+}
+
+.project-card__image,
+.team-card__photo {
+  box-shadow: var(--shadow-card);
+}
+
+/* Zoom de la photo au survol d'une vignette de projet. */
+.project-card__image img {
+  transition: transform var(--transition-slow);
+}
+
+.project-card:hover .project-card__image img,
+.project-card:focus-visible .project-card__image img {
+  transform: scale(var(--card-hover-zoom));
 }
