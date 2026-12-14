@@ -5,6 +5,7 @@ import {
   addChoice,
   addProject,
   choiceUsage,
+  linkAffaire,
   moveProject,
   removeChoice,
   removeProject,
@@ -170,5 +171,47 @@ describe('project-editing', () => {
       ).toBe(false);
       expect(() => parseProjectCatalog(next)).not.toThrow();
     });
+  });
+});
+
+describe('lien avec une affaire de la base de gestion', () => {
+  it('se pose à la création et survit aux modifications du formulaire', () => {
+    const { catalog } = addProject(fixtureCatalog(), fields(), 0, '21-407');
+    const updated = updateProject(
+      catalog,
+      'ecole-vitre-35',
+      fields({ title: 'École VITRÉ' }),
+    );
+    expect(updated.projects[0].affaireCode).toBe('21-407');
+    expect(updated.projects[0].title).toBe('École VITRÉ');
+  });
+
+  it('relie, refuse une affaire déjà prise, puis délie', () => {
+    const linked = linkAffaire(fixtureCatalog(), 'feval-rennes-35', '26-223');
+    expect(linked.projects[0].affaireCode).toBe('26-223');
+    expect(() => linkAffaire(linked, 'velodrome-loudeac-35', '26-223')).toThrow(
+      ProjectDataError,
+    );
+    // Relier de nouveau à la même affaire est sans effet.
+    expect(
+      linkAffaire(linked, 'feval-rennes-35', '26-223').projects[0].affaireCode,
+    ).toBe('26-223');
+    expect(
+      linkAffaire(linked, 'feval-rennes-35', null).projects[0].affaireCode,
+    ).toBeNull();
+  });
+
+  it('est relu et contrôlé avec le catalogue', () => {
+    const linked = linkAffaire(fixtureCatalog(), 'feval-rennes-35', 'P1540');
+    const json = JSON.parse(JSON.stringify(linked)) as {
+      projects: { affaireCode: string }[];
+    };
+    expect(parseProjectCatalog(json).projects[0].affaireCode).toBe('P1540');
+    json.projects[1].affaireCode = 'P1540';
+    expect(() => parseProjectCatalog(json)).toThrow('reliée à deux projets');
+    json.projects[1].affaireCode = '123';
+    expect(() => parseProjectCatalog(json)).toThrow(
+      "numéro d'affaire invalide",
+    );
   });
 });

@@ -1,0 +1,230 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+  Param,
+  Post,
+  Put,
+  Query,
+  UploadedFile,
+  UseFilters,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  addProject,
+  findProject,
+  linkAffaire,
+  ProjectFields,
+  slugify,
+  updateProject,
+} from '../projects/project-editing';
+import { imageUrl, isUploadedImage } from '../projects/project-images';
+import {
+  MAX_PROJECT_IMAGE_BYTES,
+  ProjectUploads,
+} from '../projects/project-uploads';
+import { Project, ProjectCatalog } from '../projects/project.types';
+import { ProjectStore } from '../projects/project.store';
+import { ContentApiErrorFilter } from './content-api.errors';
+import { ContentApiGuard } from './content-api.guard';
+import {
+  parseAffaireLink,
+  parseProjectPayload,
+  PayloadError,
+  ProjectPayload,
+} from './project-payload';
+
+interface UploadedImage {
+  readonly buffer: Buffer;
+  readonly size: number;
+}
+
+/** Projet tel que renvoyé à l'application : données + adresses des images. */
+export interface ProjectResource extends Project {
+  /** Rang dans la liste du site (0 = premier affiché). */
+  readonly position: number;
+  readonly url: string;
+  readonly imageUrls: {
+    readonly thumbnail: string;
+    readonly hero: string | null;
+    readonly gallery: readonly string[];
+  };
+}
+
+function toResource(project: Project, position: number): ProjectResource {
+  return {
+    ...project,
+    position,
+    url: `/projet/${project.slug}/`,
+    imageUrls: {
+      thumbnail: imageUrl(project.thumbnail),
+      hero: project.heroImage === null ? null : imageUrl(project.heroImage),
+      gallery: project.gallery.map(imageUrl),
+    },
+  };
+}
+
+function imagesOf(project: Project): string[] {
+  return [project.thumbnail, project.heroImage, ...project.gallery].filter(
+    (ref): ref is string => ref !== null,
+  );
+}
+
+/** Slug libre dérivé du titre : « feval-rennes-35 », puis « …-2 », « …-3 »… */
+function freeSlug(catalog: ProjectCatalog, title: string): string {
+  const base = slugify(title) || 'projet';
+  const taken = new Set(catalog.projects.map((project) => project.slug));
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+function fields(payload: ProjectPayload, slug: string): ProjectFields {
+  return { ...payload, slug };
+}
+
+const UPLOAD = FileInterceptor('image', {
+  limits: { fileSize: MAX_PROJECT_IMAGE_BYTES, files: 1, fields: 2 },
+});
+
+/**
+ * API de contenu de l'application de bureau OST Website Content Manager.
+ * Les règles de gestion sont celles de l'administration (project-editing) ;
+ * seule la forme des échanges change (JSON, jeton au lieu de la session).
+ */
+@Controller('api/v1')
+@UseGuards(ContentApiGuard)
+@UseFilters(ContentApiErrorFilter)
+export class ContentApiController {
+  constructor(
+    private readonly store: ProjectStore,
+    private readonly uploads: ProjectUploads,
+  ) {}
+
+  /** Catalogue complet, projets masqués compris, dans l'ordre du site. */
+  @Get('projets')
+  async list(): Promise<{
+    types: ProjectCatalog['types'];
+    materials: ProjectCatalog['materials'];
+    projects: ProjectResource[];
+  }> {
+    const catalog = await this.store.get();
+    return {
+      types: catalog.types,
+      materials: catalog.materials,
+      projects: catalog.projects.map(toResource),
+    };
+  }
+
+  /** Nouveau projet ; `affaireCode` le relie à son affaire, `position` le place. */
+  @Post('projets')
+  @HttpCode(HttpStatus.CREATED)
+  async create(@Body() body: unknown): Promise<ProjectResource> {
+    const json = (body ?? {}) as Record<string, unknown>;
+    const payload = parseProjectPayload(json.project);
+    const affaireCode =
+      json.affaireCode === undefined ? null : parseAffaireLink(json);
+    const position = typeof json.position === 'number' ? json.position : 0;
+    let created: Project | null = null;
+    const catalog = await this.store.update((current) => {
+      const slug = payload.slug ?? freeSlug(current, payload.title);
+      const result = addProject(
+        current,
+        fields(payload, slug),
+        position,
+        affaireCode,
+      );
+      created = result.project;
+      return result.catalog;
+    });
+    return this.resource(catalog, (created as Project | null)?.slug ?? '');
+  }
+
+  /** Remplace le contenu d'un projet ; les images importées devenues inutiles sont supprimées. */
+  @Put('projets/:slug')
+  async update(
+    @Param('slug') slug: string,
+    @Body() body: unknown,
+  ): Promise<ProjectResource> {
+    const before = this.require(await this.store.get(), slug);
+    const payload = parseProjectPayload(
+      ((body ?? {}) as Record<string, unknown>).project,
+    );
+    const nextSlug = payload.slug ?? slug;
+    const catalog = await this.store.update((current) =>
+      updateProject(current, slug, fields(payload, nextSlug)),
+    );
+    await this.discardUnused(catalog, imagesOf(before));
+    return this.resource(catalog, nextSlug);
+  }
+
+  /** Relie (ou délie, avec null) un projet à une affaire de la base de gestion. */
+  @Put('projets/:slug/affaire')
+  async link(
+    @Param('slug') slug: string,
+    @Body() body: unknown,
+  ): Promise<ProjectResource> {
+    this.require(await this.store.get(), slug);
+    const affaireCode = parseAffaireLink(body);
+    const catalog = await this.store.update((current) =>
+      linkAffaire(current, slug, affaireCode),
+    );
+    return this.resource(catalog, slug);
+  }
+
+  /** Image prête à être référencée par un projet (PUT/POST qui suit). */
+  @Post('images')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(UPLOAD)
+  async upload(
+    @UploadedFile() file: UploadedImage | undefined,
+  ): Promise<{ ref: string; url: string }> {
+    if (!file || file.size === 0) throw new PayloadError('aucune image reçue');
+    const ref = await this.uploads.save(file.buffer);
+    return { ref, url: imageUrl(ref) };
+  }
+
+  /** Supprime une image importée qu'aucun projet n'utilise (envoi abandonné). */
+  @Delete('images')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async discard(@Query('ref') ref: string | undefined): Promise<void> {
+    if (!ref || !isUploadedImage(ref)) {
+      throw new PayloadError('ref : image importée attendue');
+    }
+    const catalog = await this.store.get();
+    if (catalog.projects.some((project) => imagesOf(project).includes(ref))) {
+      throw new PayloadError('image utilisée par un projet : non supprimée');
+    }
+    await this.uploads.remove(ref);
+  }
+
+  private require(catalog: ProjectCatalog, slug: string): Project {
+    const project = findProject(catalog, slug);
+    if (!project)
+      throw new NotFoundException(`Projet « ${slug} » introuvable.`);
+    return project;
+  }
+
+  private resource(catalog: ProjectCatalog, slug: string): ProjectResource {
+    const project = this.require(catalog, slug);
+    return toResource(project, catalog.projects.indexOf(project));
+  }
+
+  private async discardUnused(
+    catalog: ProjectCatalog,
+    refs: readonly string[],
+  ): Promise<void> {
+    const used = new Set(catalog.projects.flatMap(imagesOf));
+    await Promise.all(
+      refs
+        .filter((ref) => isUploadedImage(ref) && !used.has(ref))
+        .map((ref) => this.uploads.remove(ref)),
+    );
+  }
+}

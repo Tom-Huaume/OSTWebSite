@@ -60,6 +60,17 @@ Déposer (SFTP) un fichier `.env` dans le dossier du site, jamais versionné :
 ```
 SMTP_USER=adresse-de-la-boite@ouest-structures.com
 SMTP_PASSWORD=mot-de-passe-de-la-boite
+CONTENT_API_TOKEN=jeton-secret-de-64-caracteres
+```
+
+`CONTENT_API_TOKEN` ouvre l'API de l'application de bureau OST Website Content Manager ; la même
+valeur va dans son `appsettings.Local.json` (`Website:ApiToken`). Générer un jeton (Windows
+PowerShell 5.1 ou PowerShell 7) :
+
+```powershell
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+-join ($bytes | ForEach-Object { $_.ToString('x2') })
 ```
 
 Sans `SMTP_USER` / `SMTP_PASSWORD`, la page Contact s'affiche mais l'envoi répond qu'il est

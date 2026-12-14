@@ -33,8 +33,12 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
 
 export type ChoiceKind = 'types' | 'materials';
 
-/** Champs modifiables d'un projet (l'identifiant est attribué à la création). */
-export type ProjectFields = Omit<Project, 'id'>;
+/**
+ * Champs modifiables d'un projet. L'identifiant est attribué à la création ;
+ * le lien avec une affaire ne change que par linkAffaire (le formulaire de
+ * l'administration ne le connaît pas et ne doit pas l'effacer).
+ */
+export type ProjectFields = Omit<Project, 'id' | 'affaireCode'>;
 
 /** « Féval RENNES (35) » → « feval-rennes-35 ». */
 export function slugify(text: string): string {
@@ -114,11 +118,13 @@ export function addProject(
   catalog: ProjectCatalog,
   fields: ProjectFields,
   position = 0,
+  affaireCode: string | null = null,
 ): { catalog: ProjectCatalog; project: Project } {
   checkSlug(catalog, fields.slug);
   checkFields(catalog, fields);
+  checkAffaireFree(catalog, affaireCode);
   const id = catalog.projects.reduce((max, p) => Math.max(max, p.id), 0) + 1;
-  const project: Project = { id, ...fields };
+  const project: Project = { ...fields, id, affaireCode };
   const projects = [...catalog.projects];
   projects.splice(Math.max(0, Math.min(position, projects.length)), 0, project);
   return { catalog: { ...catalog, projects }, project };
@@ -135,12 +141,44 @@ export function updateProject(
   checkSlug(catalog, fields.slug, index);
   checkFields(catalog, fields);
   const projects = [...catalog.projects];
-  projects[index] = { id: projects[index].id, ...fields };
+  const { id, affaireCode } = projects[index];
+  projects[index] = { ...fields, id, affaireCode };
   return {
     ...catalog,
     projects:
       position === undefined ? projects : moveItem(projects, index, position),
   };
+}
+
+/** Refus si l'affaire est déjà reliée à un autre projet. */
+function checkAffaireFree(
+  catalog: ProjectCatalog,
+  affaireCode: string | null,
+  ignoreSlug?: string,
+): void {
+  if (affaireCode === null) return;
+  const other = catalog.projects.find(
+    (project) =>
+      project.affaireCode === affaireCode && project.slug !== ignoreSlug,
+  );
+  if (other) {
+    throw new ProjectDataError(
+      `l'affaire ${affaireCode} est déjà reliée au projet « ${other.title} »`,
+    );
+  }
+}
+
+/** Relie un projet à une affaire de la base de gestion (null : délie). */
+export function linkAffaire(
+  catalog: ProjectCatalog,
+  slug: string,
+  affaireCode: string | null,
+): ProjectCatalog {
+  const index = indexOf(catalog, slug);
+  checkAffaireFree(catalog, affaireCode, slug);
+  const projects = [...catalog.projects];
+  projects[index] = { ...projects[index], affaireCode };
+  return { ...catalog, projects };
 }
 
 export function removeProject(

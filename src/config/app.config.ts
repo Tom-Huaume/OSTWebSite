@@ -23,6 +23,11 @@ export interface AppConfig {
    * mot de passe) : hors Git et jamais touché par le déploiement.
    */
   readonly storageDir: string;
+  /**
+   * Jeton de l'API de contenu (/api/v1/…) utilisée par l'application de
+   * bureau OST Website Content Manager ; null : API désactivée.
+   */
+  readonly contentApiToken: string | null;
 }
 
 /** Racine du site (dossier contenant dist/ ou src/). */
@@ -137,6 +142,18 @@ function parseIdentifier(name: string, raw: string): string {
   return raw;
 }
 
+/** Jeton secret : assez long pour ne pas être deviné. */
+function parseApiToken(name: string, raw: string | null): string | null {
+  if (raw === null) return null;
+  if (raw.length < 32 || /\s/.test(raw)) {
+    throw new InvalidConfigError(
+      name,
+      'doit contenir au moins 32 caractères, sans espace',
+    );
+  }
+  return raw;
+}
+
 /** Chemin absolu ; un chemin relatif part de la racine du site. */
 function resolveDir(raw: string): string {
   return isAbsolute(raw) ? raw : resolve(ROOT_DIR, raw);
@@ -164,6 +181,10 @@ export function loadAppConfig(env: Environment = process.env): AppConfig {
     ),
     storageDir: resolveDir(
       readOptional(env, 'STORAGE_DIR') ?? DEFAULTS.storageDir,
+    ),
+    contentApiToken: parseApiToken(
+      'CONTENT_API_TOKEN',
+      readOptional(env, 'CONTENT_API_TOKEN'),
     ),
   });
 }

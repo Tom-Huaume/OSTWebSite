@@ -4,6 +4,7 @@ import { AppService } from './app.service';
 import { ConfigModule } from './config/config.module';
 import { ContactModule } from './contact/contact.module';
 import { AdminModule } from './admin/admin.module';
+import { ContentApiModule } from './content-api/content-api.module';
 import { HomeModule } from './home/home.module';
 import { MailModule } from './mail/mail.module';
 import { ProjectsModule } from './projects/projects.module';
@@ -25,6 +26,7 @@ import { TeamModule } from './team/team.module';
     TeamModule,
     ContactModule,
     AdminModule,
+    ContentApiModule,
     // En dernier : /<slug>/ ne doit masquer aucune autre route.
     SitePagesModule,
   ],

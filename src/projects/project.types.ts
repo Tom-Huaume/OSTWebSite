@@ -35,6 +35,12 @@ export interface Project {
   /** Entreprises. */
   readonly contractors: readonly string[];
   readonly location: GeoPoint | null;
+  /**
+   * Affaire d'origine dans la base de gestion (« 21-487 », « P1540 »),
+   * renseignée par l'application OST Website Content Manager ; null : projet
+   * saisi à la main ou importé du site historique sans rapprochement.
+   */
+  readonly affaireCode: string | null;
 }
 
 export interface GeoPoint {

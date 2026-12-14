@@ -108,6 +108,21 @@ function asLocation(value: unknown, path: string): GeoPoint | null {
   return { lat, lng };
 }
 
+/** « 21-487 » (exécution) ou « P1540 » (conception). */
+export const AFFAIRE_CODE_PATTERN = /^(?:\d{2}-\d{3,4}|P\d{3,5})$/;
+
+function asAffaireCode(value: unknown, path: string): string | null {
+  if (value === undefined || value === null) return null;
+  const code = asString(value, path).trim();
+  if (!AFFAIRE_CODE_PATTERN.test(code)) {
+    throw new InvalidProjectCatalogError(
+      path,
+      `numéro d'affaire invalide « ${code} »`,
+    );
+  }
+  return code;
+}
+
 function parseChoices(value: unknown, path: string): Choice[] {
   const choices = asArray(value, path).map((item, index) => {
     const choice = asObject(item, `${path}[${index}]`);
@@ -188,6 +203,7 @@ function parseProject(
     owners: asStrings(item.owners, `${path}.owners`),
     contractors: asStrings(item.contractors, `${path}.contractors`),
     location: asLocation(item.location, `${path}.location`),
+    affaireCode: asAffaireCode(item.affaireCode, `${path}.affaireCode`),
   };
 }
 
@@ -201,6 +217,7 @@ export function parseProjectCatalog(json: unknown): ProjectCatalog {
 
   const slugs = new Set<string>();
   const ids = new Set<number>();
+  const affaireCodes = new Set<string>();
   const projects = asArray(root.projects, 'projects').map((item, index) => {
     const project = parseProject(
       item,
@@ -219,6 +236,15 @@ export function parseProjectCatalog(json: unknown): ProjectCatalog {
         `projects[${index}].id`,
         `${project.id} en double`,
       );
+    }
+    if (project.affaireCode !== null) {
+      if (affaireCodes.has(project.affaireCode)) {
+        throw new InvalidProjectCatalogError(
+          `projects[${index}].affaireCode`,
+          `affaire ${project.affaireCode} reliée à deux projets`,
+        );
+      }
+      affaireCodes.add(project.affaireCode);
     }
     slugs.add(project.slug);
     ids.add(project.id);

@@ -310,6 +310,23 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   `ThemeSettings`/`parseTheme`/`themeCss` (`theme.ts`) et dans le schéma `THEME`
   (`site-settings.schema.ts`).
 
+### D25 — API de contenu pour l'application de bureau (/api/v1)
+
+- **Pourquoi** : les projets sont gérés depuis les affaires de la base de gestion par
+  l'application de bureau OST Website Content Manager (dépôt OST-WebsiteContentManager). La
+  base reste en lecture seule ; le contenu publié vit dans `projects.json`, comme pour
+  l'administration.
+- **Accès** : en-tête `Authorization: Bearer <CONTENT_API_TOKEN>` (comparaison en temps
+  constant) ; sans variable, l'API répond 503. Pas de cookie : pas de risque CSRF.
+- **Routes** (`src/content-api/`) : `GET /api/v1/projets` (catalogue complet, adresses des
+  images), `POST /api/v1/projets` (création, `affaireCode`, `position`), `PUT
+  /api/v1/projets/:slug` (contenu), `PUT /api/v1/projets/:slug/affaire` (relier / délier),
+  `POST /api/v1/images` (envoi), `DELETE /api/v1/images?ref=…` (image inutilisée).
+- **Mêmes règles que l'administration** : `project-editing.ts`, relecture du catalogue ;
+  erreurs en JSON `{ message }`.
+- **Lien affaire** : `affaireCode` (« 21-487 », « P1540 ») sur chaque projet, unique ; le
+  formulaire de l'administration ne le connaît pas et le conserve (`ProjectFields` l'exclut).
+
 ## Écarts connus avec le site d'origine
 
 - Recrutement : l'adresse e-mail n'est plus masquée par du JavaScript (ROT13) ; les adresses
