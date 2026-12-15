@@ -6,17 +6,20 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  MessageEvent,
   NotFoundException,
   Param,
   Post,
   Put,
   Query,
+  Sse,
   UploadedFile,
   UseFilters,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Observable, interval, map, merge } from 'rxjs';
 import {
   addProject,
   findProject,
@@ -32,7 +35,7 @@ import {
   ProjectUploads,
 } from '../projects/project-uploads';
 import { Project, ProjectCatalog } from '../projects/project.types';
-import { ProjectStore } from '../projects/project.store';
+import { ProjectStore, catalogVersion } from '../projects/project.store';
 import { ContentApiErrorFilter } from './content-api.errors';
 import { ContentApiGuard } from './content-api.guard';
 import {
@@ -99,6 +102,12 @@ function sameOrder(catalog: ProjectCatalog, slugs: readonly string[]): boolean {
   );
 }
 
+/**
+ * Signal régulier sur le flux d'événements : il évite que le proxy coupe une
+ * connexion silencieuse et permet à l'application de détecter une coupure.
+ */
+const HEARTBEAT_MS = 20_000;
+
 const UPLOAD = FileInterceptor('image', {
   limits: { fileSize: MAX_PROJECT_IMAGE_BYTES, files: 1, fields: 2 },
 });
@@ -120,16 +129,33 @@ export class ContentApiController {
   /** Catalogue complet, projets masqués compris, dans l'ordre du site. */
   @Get('projets')
   async list(): Promise<{
+    version: string;
     types: ProjectCatalog['types'];
     materials: ProjectCatalog['materials'];
     projects: ProjectResource[];
   }> {
     const catalog = await this.store.get();
     return {
+      version: catalogVersion(catalog),
       types: catalog.types,
       materials: catalog.materials,
       projects: catalog.projects.map(toResource),
     };
+  }
+
+  /**
+   * Flux d'événements (SSE) : « catalogue » à la connexion puis à chaque
+   * changement, avec la version à comparer à celle de `GET projets` ;
+   * « ping » régulier, sans contenu utile.
+   */
+  @Sse('evenements')
+  events(): Observable<MessageEvent> {
+    return merge(
+      this.store
+        .versions()
+        .pipe(map((version) => ({ type: 'catalogue', data: { version } }))),
+      interval(HEARTBEAT_MS).pipe(map(() => ({ type: 'ping', data: {} }))),
+    );
   }
 
   /** Nouveau projet ; `affaireCode` le relie à son affaire, `position` le place. */

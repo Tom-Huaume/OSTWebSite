@@ -326,6 +326,12 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   `PUT /api/v1/projets/ordre` (ordre de la page Projets : `{ slugs, previousSlugs }`, listes
   complètes ; 409 si l'ordre du site n'est plus `previousSlugs`, pour ne pas écraser celui d'un
   collègue), `POST /api/v1/images` (envoi), `DELETE /api/v1/images?ref=…` (image inutilisée).
+- **Synchronisation** : `GET /api/v1/evenements` est un flux SSE (Server-Sent Events) : événement
+  `catalogue` `{ version }` à la connexion puis à chaque changement, `ping` toutes les 20 s. La
+  version est l'empreinte du catalogue (aussi dans `GET /api/v1/projets`) : l'application ne
+  relit les projets que si elle diffère. Le signal part de `ProjectStore`, donc aussi pour
+  l'administration. SSE plutôt que WebSocket : un seul sens, HTTP ordinaire, aucune dépendance.
+  Suppose une seule instance Node.js, comme le cache de `ProjectStore`.
 - **Mêmes règles que l'administration** : `project-editing.ts`, relecture du catalogue ;
   erreurs en JSON `{ message }`.
 - **Lien affaire** : `affaireCode` (« 21-487 », « P1540 ») sur chaque projet, unique ; le

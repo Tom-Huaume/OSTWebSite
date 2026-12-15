@@ -57,6 +57,69 @@ describe('API de contenu (e2e)', () => {
       .expect(401);
   });
 
+  describe('flux d’événements', () => {
+    /** Lit le flux jusqu'à ce que `count` versions soient reçues. */
+    const listen = async (count: number, afterFirst: () => Promise<void>) => {
+      await app.listen(0, '127.0.0.1');
+      const controller = new AbortController();
+      const response = await fetch(`${await app.getUrl()}/api/v1/evenements`, {
+        headers: { Authorization: AUTH },
+        signal: controller.signal,
+      });
+      expect(response.headers.get('content-type')).toContain(
+        'text/event-stream',
+      );
+      const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+      const decoder = new TextDecoder();
+      let text = '';
+      let started = false;
+      const versions = () =>
+        [...text.matchAll(/event: catalogue\n(?:.*\n)*?data: (.+)\n/g)].map(
+          (match) => (JSON.parse(match[1]) as { version: string }).version,
+        );
+      while (versions().length < count) {
+        const { value, done } = (await reader.read()) as {
+          value?: Uint8Array;
+          done: boolean;
+        };
+        if (done) break;
+        text += decoder.decode(value, { stream: true });
+        if (!started && versions().length === 1) {
+          started = true;
+          await afterFirst();
+        }
+      }
+      controller.abort();
+      return versions();
+    };
+
+    const version = async () => {
+      const response = await api()
+        .get('/api/v1/projets')
+        .set('Authorization', AUTH);
+      return (response.body as { version: string }).version;
+    };
+
+    it('exige le jeton', async () => {
+      await api().get('/api/v1/evenements').expect(401);
+    });
+
+    it('annonce la version du catalogue, puis chaque changement', async () => {
+      const before = await version();
+      const received = await listen(2, async () => {
+        await api()
+          .put('/api/v1/projets/feval-rennes-35/affaire')
+          .set('Authorization', AUTH)
+          .send({ affaireCode: '21-487' })
+          .expect(200);
+      });
+      const after = await version();
+
+      expect(after).not.toBe(before);
+      expect(received).toEqual([before, after]);
+    });
+  });
+
   it('est désactivée sans CONTENT_API_TOKEN', async () => {
     await app.close();
     app = await createTestApp();
