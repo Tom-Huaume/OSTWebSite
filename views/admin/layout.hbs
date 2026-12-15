@@ -31,16 +31,7 @@
           <a class="admin-sidebar__brand" href="/admin/">
             <img src="/public/images/logo.png" alt="Ouest Structures" width="150" height="53" />
           </a>
-          <div class="admin-account">
-            <span class="admin-avatar admin-avatar--initials" aria-hidden="true">{{currentAdmin.initial}}</span>
-            <div class="admin-account__text">
-              <span class="admin-account__label">Connecté avec</span>
-              <span class="admin-account__email" title="{{currentAdmin.email}}">{{currentAdmin.email}}</span>
-              <span class="admin-role{{#if currentAdmin.isSuper}} admin-role--super{{/if}}">{{#if currentAdmin.isSuper}}Super admin{{else}}Administrateur{{/if}}</span>
-            </div>
-          </div>
           <nav class="admin-sidebar__nav" aria-label="Administration">
-            <p class="admin-sidebar__heading">Contenu</p>
             <a class="admin-nav-link{{#if nav.home}} is-active{{/if}}" href="/admin/site/accueil" {{#if nav.home}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#home"></use></svg>Accueil
             </a>
@@ -56,28 +47,35 @@
             <a class="admin-nav-link{{#if nav.contact}} is-active{{/if}}" href="/admin/site/contact" {{#if nav.contact}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#mail"></use></svg>Contact
             </a>
-            <p class="admin-sidebar__heading">Site</p>
+            <p class="admin-sidebar__heading">Réglages</p>
             <a class="admin-nav-link{{#if nav.theme}} is-active{{/if}}" href="/admin/site/apparence" {{#if nav.theme}}aria-current="page"{{/if}}>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#palette"></use></svg>Apparence
             </a>
-            <p class="admin-sidebar__heading">Compte</p>
             {{#if currentAdmin.isSuper}}
               <a class="admin-nav-link{{#if nav.accounts}} is-active{{/if}}" href="/admin/administrateurs" {{#if nav.accounts}}aria-current="page"{{/if}}>
                 <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#shield"></use></svg>Administrateurs
               </a>
             {{/if}}
-            <a class="admin-nav-link{{#if nav.password}} is-active{{/if}}" href="/admin/mot-de-passe" {{#if nav.password}}aria-current="page"{{/if}}>
-              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#key"></use></svg>Mot de passe
-            </a>
-            <a class="admin-nav-link" href="/" target="_blank" rel="noopener">
-              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>Voir le site
-            </a>
-            <form method="post" action="/admin/deconnexion">
-              <button class="admin-nav-link" type="submit">
-                <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#logout"></use></svg>Se déconnecter
-              </button>
-            </form>
           </nav>
+          {{!-- <details> : le menu du compte s'ouvre aussi sans JavaScript. --}}
+          <details class="admin-account" data-account-menu>
+            <summary class="admin-account__toggle" title="{{currentAdmin.email}}">
+              {{#with currentAdmin}}{{> adminAvatar}}{{/with}}
+              <span class="admin-account__text">
+                <span class="admin-account__name">{{currentAdmin.name}}</span>
+                <span class="admin-account__role">{{#if currentAdmin.isSuper}}Super admin{{else}}Administrateur{{/if}}</span>
+              </span>
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#chevrons"></use></svg>
+            </summary>
+            <div class="admin-account__menu">
+              <p class="admin-account__email"><span class="visually-hidden">Connecté avec </span>{{currentAdmin.email}}</p>
+              <a class="admin-nav-link" href="/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>Voir le site</a>
+              <a class="admin-nav-link{{#if nav.password}} is-active{{/if}}" href="/admin/mot-de-passe" {{#if nav.password}}aria-current="page"{{/if}}><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#key"></use></svg>Mot de passe</a>
+              <form method="post" action="/admin/deconnexion">
+                <button class="admin-nav-link" type="submit"><svg aria-hidden="true"><use href="/public/images/admin-icons.svg#logout"></use></svg>Se déconnecter</button>
+              </form>
+            </div>
+          </details>
         </aside>
         <main class="admin-main" id="contenu">
           {{#if notice}}<p class="admin-toast admin-toast--success" role="status">{{notice}}</p>{{/if}}

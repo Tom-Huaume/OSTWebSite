@@ -10,11 +10,15 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { TeamDataError } from '../team/team-data';
+import { AccountProfile, AccountProfiles } from './account-profiles';
 import {
   AdminAuthService,
   AdminIdentity,
   SESSION_TTL_MS,
 } from './admin-auth.service';
+
+/** Compte connecté, avec le nom et le portrait affichés dans le menu. */
+export type ConnectedAdmin = AdminIdentity & AccountProfile;
 
 export const ADMIN_ROUTES = {
   home: '/admin/',
@@ -95,7 +99,10 @@ export class AdminLoginRequired extends Error {}
 
 @Injectable()
 export class AdminSessionGuard implements CanActivate {
-  constructor(private readonly auth: AdminAuthService) {}
+  constructor(
+    private readonly auth: AdminAuthService,
+    private readonly profiles: AccountProfiles,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
@@ -104,14 +111,15 @@ export class AdminSessionGuard implements CanActivate {
     );
     if (!account) throw new AdminLoginRequired();
     // Compte connecté : lu par les contrôleurs et par le gabarit (menu).
-    http.getResponse<Response>().locals.currentAdmin = account;
+    http.getResponse<Response>().locals.currentAdmin =
+      await this.profiles.describe(account);
     return true;
   }
 }
 
 /** Compte connecté, posé par AdminSessionGuard. */
-export function currentAdmin(response: Response): AdminIdentity {
-  return response.locals.currentAdmin as AdminIdentity;
+export function currentAdmin(response: Response): ConnectedAdmin {
+  return response.locals.currentAdmin as ConnectedAdmin;
 }
 
 /** Pages réservées au super admin (à placer après AdminSessionGuard). */

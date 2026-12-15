@@ -12,6 +12,7 @@ import {
   LOGIN_FAILURES_LIMITER,
   LOGIN_RATE_LIMITER,
 } from './admin-auth.controller';
+import { AccountProfiles } from './account-profiles';
 import { AdminAccountsController } from './admin-accounts.controller';
 import { AdminAuthService } from './admin-auth.service';
 import { AdminSessionGuard, SuperAdminGuard } from './admin-http';
@@ -42,6 +43,7 @@ const ONE_HOUR = 60 * 60 * 1000;
   ],
   providers: [
     AdminAuthService,
+    AccountProfiles,
     AdminSessionGuard,
     SuperAdminGuard,
     {

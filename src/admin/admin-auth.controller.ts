@@ -16,6 +16,7 @@ import type { Request, Response } from 'express';
 import { SubmissionRateLimiter } from '../contact/submission-rate-limiter';
 import { MailerUnavailableError } from '../mail/mailer';
 import { isEmailAddress } from '../shared/email';
+import { AccountProfiles } from './account-profiles';
 import {
   AdminAuthService,
   AdminIdentity,
@@ -68,6 +69,7 @@ export class AdminAuthController {
 
   constructor(
     private readonly auth: AdminAuthService,
+    private readonly profiles: AccountProfiles,
     @Inject(LOGIN_RATE_LIMITER)
     private readonly loginLimiter: SubmissionRateLimiter,
     @Inject(CODE_RATE_LIMITER)
@@ -310,7 +312,9 @@ export class AdminAuthController {
     response: Response,
   ): Promise<AdminIdentity | null> {
     const account = await this.auth.sessionAccount(sessionToken(request));
-    if (account) response.locals.currentAdmin = account;
+    if (account) {
+      response.locals.currentAdmin = await this.profiles.describe(account);
+    }
     return account;
   }
 }

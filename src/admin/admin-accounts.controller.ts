@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { MAILER, Mailer, MailerUnavailableError } from '../mail/mailer';
+import { AccountProfiles } from './account-profiles';
 import { AdminAccountError, AdminAuthService } from './admin-auth.service';
 import {
   ADMIN_ROUTES,
@@ -28,6 +29,7 @@ const NOTICES: Record<string, string> = {
   ajoute: 'Administrateur ajouté : une invitation lui a été envoyée.',
   'ajoute-sans-mail':
     "Administrateur ajouté, mais l'invitation n'a pas pu être envoyée : transmettez-lui l'adresse de la page « Mot de passe ».",
+  personne: 'Compte mis à jour.',
   supprime: 'Administrateur supprimé : ses sessions sont fermées.',
 };
 
@@ -45,6 +47,7 @@ export class AdminAccountsController {
 
   constructor(
     private readonly auth: AdminAuthService,
+    private readonly profiles: AccountProfiles,
     @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
@@ -84,6 +87,37 @@ export class AdminAccountsController {
     response.redirect(
       HttpStatus.SEE_OTHER,
       `${ADMIN_ROUTES.accounts}?ok=${sent ? 'ajoute' : 'ajoute-sans-mail'}`,
+    );
+  }
+
+  /** Personne de l'équipe dont le compte reprend le nom et le portrait. */
+  @Post('personne')
+  async setMember(
+    @Body() body: unknown,
+    @Res() response: Response,
+  ): Promise<void> {
+    const memberId = text(body, 'membre') || null;
+    try {
+      const members = await this.profiles.members();
+      if (memberId && !members.some((member) => member.id === memberId)) {
+        throw new AdminAccountError(
+          'cette personne ne fait plus partie de la page Équipe',
+        );
+      }
+      await this.auth.setMember(text(body, 'email'), memberId);
+    } catch (error) {
+      if (!(error instanceof AdminAccountError)) throw error;
+      response
+        .status(HttpStatus.BAD_REQUEST)
+        .render(
+          'admin/accounts',
+          await this.view(null, this.sentence(error.message), ''),
+        );
+      return;
+    }
+    response.redirect(
+      HttpStatus.SEE_OTHER,
+      `${ADMIN_ROUTES.accounts}?ok=personne`,
     );
   }
 
@@ -150,7 +184,17 @@ export class AdminAccountsController {
     error: string | null,
     email: string,
   ) {
-    const accounts = await this.auth.listAccounts();
+    const members = await this.profiles.members();
+    const accounts = await Promise.all(
+      (await this.auth.listAccounts()).map(async (account) => ({
+        ...(await this.profiles.describe(account)),
+        members: members.map(({ id, name }) => ({
+          id,
+          name,
+          selected: id === account.memberId,
+        })),
+      })),
+    );
     return adminView(
       'Administrateurs',
       true,

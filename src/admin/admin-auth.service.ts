@@ -36,6 +36,8 @@ interface AdminAccount {
   /** Incrémentée à chaque changement : ferme les sessions ouvertes. */
   readonly passwordVersion: number;
   readonly pendingCode: PendingCode | null;
+  /** Personne de la page Équipe (nom et portrait du menu) ; absent : compte partagé. */
+  readonly memberId?: string;
 }
 
 /** Contenu de <STORAGE_DIR>/admin.json (jamais versionné). */
@@ -48,10 +50,9 @@ interface AdminStore {
 /** Compte connecté, tel qu'exposé aux contrôleurs et aux vues. */
 export interface AdminIdentity {
   readonly email: string;
-  /** Initiale affichée dans la pastille du menu. */
-  readonly initial: string;
   readonly role: AdminRole;
   readonly isSuper: boolean;
+  readonly memberId: string | null;
 }
 
 /** Compte affiché dans la page Administrateurs. */
@@ -291,6 +292,16 @@ export class AdminAuthService {
     return address;
   }
 
+  /** Associe le compte à une personne de l'équipe, ou à aucune (null). */
+  async setMember(email: string, memberId: string | null): Promise<void> {
+    const account = this.find(await this.load(), email);
+    if (!account) throw new AdminAccountError('compte introuvable');
+    await this.updateAccount(account.email, (current) => ({
+      ...current,
+      memberId: memberId ?? undefined,
+    }));
+  }
+
   /** Supprime un administrateur (jamais le super admin) : ses sessions tombent. */
   async removeAdmin(email: string): Promise<void> {
     const address = normalize(email);
@@ -312,9 +323,9 @@ export class AdminAuthService {
   private identity(account: AdminAccount): AdminIdentity {
     return {
       email: account.email,
-      initial: account.email.charAt(0).toUpperCase(),
       role: account.role,
       isSuper: account.role === 'super',
+      memberId: account.memberId ?? null,
     };
   }
 

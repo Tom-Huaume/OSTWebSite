@@ -197,6 +197,10 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   (15 min, 5 essais, usage unique, stocké en HMAC). Adresse inconnue : même réponse, aucun
   e-mail (pas d'énumération des comptes). Un changement de mot de passe ou la suppression du
   compte ferme ses sessions. L'ancien format (mot de passe unique) est repris pour le super admin.
+- **Nom et portrait d'un compte** : le super admin peut associer un compte à une personne de la
+  page Équipe (`memberId` dans `admin.json`) ; `AccountProfiles` en tire le nom et la photo du
+  menu. Sans personne (adresse partagée, vignette supprimée) : début de l'adresse et emblème du
+  logo. Aucune incidence sur les droits.
 - **Limites** : 5 connexions par IP et 20 échecs toutes IP par 15 min ; 3 codes par IP par
   15 min et 10 par heure au total.
 - **Session** : cookie signé HMAC (échéance, version du mot de passe, compte), `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, limité à

@@ -14,17 +14,39 @@
   >
     <h2 id="comptes-titre" class="visually-hidden">Comptes</h2>
     <div class="admin-list__head admin-accounts__row" aria-hidden="true">
-      <span>Compte</span><span>Rôle</span><span>Mot de passe</span><span></span>
+      <span>Compte</span><span>Personne</span><span>Rôle</span><span>Mot de passe</span><span></span>
     </div>
     <ul class="admin-members">
       {{#each accounts}}
       <li class="admin-member admin-accounts__row">
         <div class="admin-member__who">
-          <span class="admin-avatar admin-avatar--initials" aria-hidden="true"
-            >{{initial}}</span
-          >
-          <span class="admin-member__name">{{email}}</span>
+          {{> adminAvatar}}
+          <div class="admin-member__text">
+            <span class="admin-member__name">{{name}}</span>
+            <span class="admin-member__roles" title="{{email}}">{{email}}</span>
+          </div>
         </div>
+        <form
+          class="admin-accounts__person"
+          method="post"
+          action="{{../routes.accounts}}/personne"
+          data-autosubmit
+        >
+          <input type="hidden" name="email" value="{{email}}" />
+          <select name="membre" aria-label="Personne associée au compte {{email}}">
+            <option value="">Compte partagé</option>
+            {{#each members}}
+            <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+            {{/each}}
+          </select>
+          <button
+            class="admin-button admin-button--small"
+            type="submit"
+            data-autosubmit-fallback
+          >
+            Enregistrer
+          </button>
+        </form>
         <span class="admin-role{{#if isSuper}} admin-role--super{{/if}}"
           >{{#if isSuper}}Super admin{{else}}Administrateur{{/if}}</span
         >
@@ -87,6 +109,9 @@
           Ajouter
         </button>
       </form>
+      <p class="admin-hint">
+        « Personne » : le compte reprend son nom et sa photo de la page Équipe.
+      </p>
       <p class="admin-hint">
         Un administrateur gère la page Équipe, mais pas les comptes. Il reçoit
         une invitation par e-mail pour définir son mot de passe.

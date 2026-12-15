@@ -79,12 +79,12 @@
             <a class="admin-icon-button{{#unless published}} is-unavailable{{/unless}}" href="{{href}}" target="_blank" rel="noopener" title="Voir sur le site" aria-label="Voir {{title}} sur le site" {{#unless published}}aria-hidden="true" tabindex="-1"{{/unless}} data-public-link>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>
             </a>
-            <a class="admin-icon-button" href="{{../routes.projects}}/{{slug}}" title="Modifier" aria-label="Modifier {{title}}">
-              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#edit"></use></svg>
-            </a>
             <button class="admin-icon-button admin-icon-button--danger" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/supprimer" title="Supprimer" aria-label="Supprimer {{title}}" data-confirm="Supprimer le projet « {{title}} » ? Sa fiche et ses photos importées seront supprimées définitivement.">
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#trash"></use></svg>
             </button>
+            <a class="admin-icon-button" href="{{../routes.projects}}/{{slug}}" data-row-edit title="Modifier" aria-label="Modifier {{title}}">
+              <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#edit"></use></svg>
+            </a>
           </div>
         </li>
       {{/each}}

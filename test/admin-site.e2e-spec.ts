@@ -277,10 +277,10 @@ describe('Réglages des pages Accueil et Contact, apparence du site (e2e)', () =
       .expect(400);
   });
 
-  it('place le menu Apparence dans la rubrique Site', async () => {
+  it('place le menu Apparence dans la rubrique Réglages', async () => {
     const menu = await agent.get('/admin/equipe').expect(200);
     expect(menu.text).toMatch(
-      /admin-sidebar__heading">Site<\/p>\s*<a class="admin-nav-link" href="\/admin\/site\/apparence"/,
+      /admin-sidebar__heading">Réglages<\/p>\s*<a class="admin-nav-link" href="\/admin\/site\/apparence"/,
     );
     // Éditeur plein écran : choix de la page affichée dans l'aperçu.
     const { text } = await agent.get('/admin/site/apparence').expect(200);

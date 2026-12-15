@@ -7,12 +7,15 @@
   --admin-primary-dark: #006ba3;
   --admin-navy: #1d2b4f;
   --admin-text: #33415c;
-  --admin-muted: #8a94a8;
+  --admin-muted: #626e85;
   --admin-border: #e4e9f0;
   --admin-row: #f6f8fb;
   --admin-bg: #f1f4f8;
   --admin-sidebar: #f8fafc;
   --admin-light: #eef2f6;
+  /* Élément choisi : fond bleu très clair, texte bleu foncé. */
+  --admin-selected: #e3f1fa;
+  --admin-selected-text: #00588a;
   --admin-danger: #d64545;
   --admin-success: #23a26d;
   --admin-radius: 10px;
@@ -133,17 +136,18 @@ h3 {
   gap: 0.15rem;
 }
 
-.admin-sidebar__nav form {
-  margin: 0;
+/* Écran bas : les rubriques défilent, le compte reste visible en bas. */
+@media (min-width: 960px) {
+  .admin-sidebar__nav {
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 .admin-sidebar__heading {
-  margin: 1rem 0 0.4rem 0.75rem;
+  margin: 1.25rem 0 0.35rem 0.75rem;
   color: var(--admin-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
 }
 
 .admin-nav-link {
@@ -172,14 +176,13 @@ h3 {
 }
 
 .admin-nav-link.is-active {
-  background: #fff;
-  box-shadow: var(--admin-shadow);
-  color: var(--admin-primary);
+  background: var(--admin-selected);
+  color: var(--admin-selected-text);
   font-weight: 600;
 }
 
 .admin-nav-link.is-active svg {
-  color: var(--admin-primary);
+  color: var(--admin-selected-text);
 }
 
 .admin-main {
@@ -315,11 +318,9 @@ h3 {
   background: #fff;
   color: var(--admin-navy);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.925rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
   text-decoration: none;
-  text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -598,11 +599,9 @@ input:-webkit-autofill:focus {
   padding: 0.9rem 1rem;
   border-bottom: 3px solid transparent;
   color: var(--admin-muted);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
   text-decoration: none;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -704,18 +703,21 @@ input:-webkit-autofill:focus {
   flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 50%;
+  border-radius: 12px;
   object-fit: cover;
-  box-shadow: 0 0 0 2px #fff;
 }
 
-.admin-avatar--initials {
+/* Compte partagé : emblème du logo, sur fond clair. */
+.admin-avatar--brand {
   display: grid;
   place-items: center;
-  background: var(--admin-navy);
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 600;
+  border: 1px solid var(--admin-border);
+  background: #fff;
+}
+
+.admin-avatar--brand img {
+  width: 55%;
+  height: auto;
 }
 
 .admin-member__text {
@@ -1364,40 +1366,86 @@ input:-webkit-autofill:focus {
 
 /* ---------- Compte connecté (menu latéral) ---------- */
 .admin-account {
+  position: relative;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--admin-border);
+}
+
+.admin-account__toggle {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem;
-  border: 1px solid var(--admin-border);
-  border-radius: 12px;
-  background: #fff;
+  padding: 0.5rem;
+  border-radius: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.admin-account__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.admin-account__toggle:hover,
+.admin-account[open] .admin-account__toggle {
+  background: var(--admin-light);
+}
+
+.admin-account__toggle > svg {
+  color: var(--admin-muted);
 }
 
 .admin-account .admin-avatar {
   width: 40px;
   height: 40px;
-  background: linear-gradient(135deg, #0086cb, #163d76);
-  font-size: 1rem;
+  border-radius: 10px;
 }
 
 .admin-account__text {
   display: grid;
+  flex: 1;
   min-width: 0;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
-.admin-account__label {
-  color: var(--admin-muted);
-  font-size: 0.72rem;
-}
-
-.admin-account__email {
+.admin-account__name {
   overflow: hidden;
   color: var(--admin-navy);
-  font-size: 0.85rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.admin-account__role {
+  color: var(--admin-muted);
+  font-size: 0.82rem;
+}
+
+/* S'ouvre vers le haut : le compte est en bas de l'écran. */
+.admin-account__menu {
+  position: absolute;
+  z-index: 10;
+  right: 0;
+  bottom: calc(100% - 0.35rem);
+  left: 0;
+  padding: 0.4rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgb(29 43 79 / 18%);
+}
+
+.admin-account__menu form {
+  margin: 0;
+}
+
+.admin-account__email {
+  margin: 0 0 0.35rem;
+  padding: 0.5rem 0.75rem 0.6rem;
+  border-bottom: 1px solid var(--admin-border);
+  color: var(--admin-muted);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
 }
 
 .admin-role {
@@ -1407,15 +1455,12 @@ input:-webkit-autofill:focus {
   border-radius: 999px;
   background: var(--admin-light);
   color: var(--admin-text);
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
 }
 
 .admin-role--super {
-  background: #e3f1fa;
-  color: var(--admin-primary);
+  background: var(--admin-selected);
+  color: var(--admin-selected-text);
 }
 
 /* ---------- Champ avec icône ---------- */
@@ -1456,7 +1501,8 @@ input:-webkit-autofill:focus {
   align-items: start;
 }
 
-@media (min-width: 1100px) {
+/* Formulaire d'ajout à côté seulement si la liste garde la place de ses colonnes. */
+@media (min-width: 1500px) {
   .admin-accounts {
     grid-template-columns: minmax(0, 1fr) 360px;
   }
@@ -1467,10 +1513,26 @@ input:-webkit-autofill:focus {
 }
 
 .admin-accounts__row {
-  grid-template-columns: minmax(0, 1fr) 130px 110px 44px;
+  grid-template-columns: minmax(0, 1fr) 200px 120px 100px 44px;
+}
+
+@media (max-width: 760px) {
+  .admin-accounts__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-accounts__row > * {
+    grid-column: 1;
+  }
 }
 
 .admin-accounts__row .admin-role {
+  margin: 0;
+}
+
+.admin-accounts__person {
+  display: flex;
+  gap: 0.5rem;
   margin: 0;
 }
 
@@ -1540,7 +1602,12 @@ input:-webkit-autofill:focus {
 
 .admin-list__head.admin-project-row,
 .admin-member.admin-project-row {
-  grid-template-columns: 20px 2rem minmax(0, 1fr) 190px auto;
+  /* Dernière colonne : 7 boutons. Largeur fixe : l'en-tête reste aligné sur les lignes. */
+  grid-template-columns: 20px 2rem minmax(0, 1fr) 190px 262px;
+}
+
+.admin-list__head.admin-project-row > :last-child {
+  text-align: right;
 }
 
 /* Place d'arrivée pendant un glisser-déposer. */
@@ -1620,6 +1687,18 @@ input:-webkit-autofill:focus {
   transition:
     background 0.15s,
     box-shadow 0.4s;
+}
+
+/*
+ * Liste au calme : à la souris, seul « Modifier » reste affiché ; les autres
+ * actions apparaissent sur la ligne survolée ou parcourue au clavier.
+ */
+@media (hover: hover) and (min-width: 900px) {
+  .admin-project-row:not(:hover, :focus-within)
+    .admin-member__actions
+    > :not([data-row-edit]) {
+    opacity: 0;
+  }
 }
 
 /* Avec JavaScript, le repère passager (.is-highlighted) remplace :target. */

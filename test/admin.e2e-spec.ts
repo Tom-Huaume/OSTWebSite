@@ -211,6 +211,36 @@ describe('Administration (e2e)', () => {
         .type('form')
         .send({ email: 'pirate@example.com' })
         .expect(403);
+      await post('/admin/administrateurs/personne')
+        .type('form')
+        .send({ email: ADMIN, membre: '' })
+        .expect(403);
+    });
+
+    it('associe un compte à une personne de l’équipe : nom et photo du menu', async () => {
+      const before = await agent.get('/admin/administrateurs').expect(200);
+      expect(before.text).toContain('admin-account__name">dev<');
+      expect(before.text).toContain('favicon-144.png');
+      const member = /<option value="([^"]+)"[^>]*>Hubert Duret</.exec(
+        before.text,
+      )?.[1];
+
+      const associate = (membre?: string) =>
+        post('/admin/administrateurs/personne')
+          .type('form')
+          .send({ email: SUPER, membre });
+      await associate(member)
+        .expect(303)
+        .expect('Location', '/admin/administrateurs?ok=personne');
+      const linked = await agent.get('/admin/projets').expect(200);
+      expect(linked.text).toContain('admin-account__name">Hubert Duret<');
+      expect(linked.text).toContain('/public/images/team/hubert-duret.jpg');
+      // L'association ne ferme pas la session et reste après un refus.
+      await associate('inconnu').expect(400);
+
+      await associate('').expect(303);
+      const shared = await agent.get('/admin/projets').expect(200);
+      expect(shared.text).toContain('admin-account__name">dev<');
     });
 
     it('supprime un administrateur, jamais le super admin', async () => {

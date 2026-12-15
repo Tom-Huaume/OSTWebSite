@@ -90,6 +90,19 @@
     if (event.target === confirmDialog) confirmDialog.close('annuler');
   });
 
+  /* ---------- Menu du compte : se ferme au clic ailleurs et avec Échap ---------- */
+  const accountMenu = document.querySelector('[data-account-menu]');
+  if (accountMenu) {
+    document.addEventListener('click', (event) => {
+      if (!accountMenu.contains(event.target)) accountMenu.open = false;
+    });
+    accountMenu.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !accountMenu.open) return;
+      accountMenu.open = false;
+      accountMenu.querySelector('summary').focus();
+    });
+  }
+
   /* ---------- Réglage enregistré dès qu'il change ---------- */
   document.querySelectorAll('[data-autosubmit]').forEach((form) => {
     form
