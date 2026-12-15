@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { createHash } from 'crypto';
 import { join } from 'path';
 import {
   Observable,
@@ -10,19 +9,14 @@ import {
   startWith,
 } from 'rxjs';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
+import { contentVersion } from '../storage/content-version';
 import { SerialQueue, readJsonFile, writeJsonFile } from '../storage/json-file';
 import { PROJECT_CATALOG, parseProjectCatalog } from './project-catalog';
 import { ProjectCatalog } from './project.types';
 
-/**
- * Empreinte du contenu : identique après un redémarrage du site, différente
- * dès qu'un projet, une catégorie ou l'ordre change.
- */
+/** Empreinte du catalogue : projets, catégories et ordre. */
 export function catalogVersion(catalog: ProjectCatalog): string {
-  return createHash('sha256')
-    .update(JSON.stringify(catalog))
-    .digest('hex')
-    .slice(0, 16);
+  return contentVersion(catalog);
 }
 
 /**

@@ -36,6 +36,7 @@ import {
 } from '../projects/project-uploads';
 import { Project, ProjectCatalog } from '../projects/project.types';
 import { ProjectStore, catalogVersion } from '../projects/project.store';
+import { SiteSettingsStore } from '../site-settings/site-settings.store';
 import { ContentApiErrorFilter } from './content-api.errors';
 import { ContentApiGuard } from './content-api.guard';
 import {
@@ -124,6 +125,7 @@ export class ContentApiController {
   constructor(
     private readonly store: ProjectStore,
     private readonly uploads: ProjectUploads,
+    private readonly settings: SiteSettingsStore,
   ) {}
 
   /** Catalogue complet, projets masqués compris, dans l'ordre du site. */
@@ -144,16 +146,18 @@ export class ContentApiController {
   }
 
   /**
-   * Flux d'événements (SSE) : « catalogue » à la connexion puis à chaque
-   * changement, avec la version à comparer à celle de `GET projets` ;
-   * « ping » régulier, sans contenu utile.
+   * Flux d'événements (SSE) : « catalogue » (projets) et « diaporama » (accueil)
+   * à la connexion puis à chaque changement, avec la version à comparer à celle
+   * de `GET projets` et de `GET accueil/diaporama` ; « ping » régulier, sans
+   * contenu utile.
    */
   @Sse('evenements')
   events(): Observable<MessageEvent> {
+    const announce = (type: string, versions: Observable<string>) =>
+      versions.pipe(map((version) => ({ type, data: { version } })));
     return merge(
-      this.store
-        .versions()
-        .pipe(map((version) => ({ type: 'catalogue', data: { version } }))),
+      announce('catalogue', this.store.versions()),
+      announce('diaporama', this.settings.homeSliderVersions()),
       interval(HEARTBEAT_MS).pipe(map(() => ({ type: 'ping', data: {} }))),
     );
   }

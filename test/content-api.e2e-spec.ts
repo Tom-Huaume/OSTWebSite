@@ -2,6 +2,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import * as request from 'supertest';
 
 import { createTestApp } from './helpers/app';
+import { listenVersions } from './helpers/events';
 import { TINY_PNG } from './helpers/images';
 
 const TOKEN = 'jeton-de-test-0123456789-abcdefghijklmnop';
@@ -58,41 +59,6 @@ describe('API de contenu (e2e)', () => {
   });
 
   describe('flux d’événements', () => {
-    /** Lit le flux jusqu'à ce que `count` versions soient reçues. */
-    const listen = async (count: number, afterFirst: () => Promise<void>) => {
-      await app.listen(0, '127.0.0.1');
-      const controller = new AbortController();
-      const response = await fetch(`${await app.getUrl()}/api/v1/evenements`, {
-        headers: { Authorization: AUTH },
-        signal: controller.signal,
-      });
-      expect(response.headers.get('content-type')).toContain(
-        'text/event-stream',
-      );
-      const reader = (response.body as ReadableStream<Uint8Array>).getReader();
-      const decoder = new TextDecoder();
-      let text = '';
-      let started = false;
-      const versions = () =>
-        [...text.matchAll(/event: catalogue\n(?:.*\n)*?data: (.+)\n/g)].map(
-          (match) => (JSON.parse(match[1]) as { version: string }).version,
-        );
-      while (versions().length < count) {
-        const { value, done } = (await reader.read()) as {
-          value?: Uint8Array;
-          done: boolean;
-        };
-        if (done) break;
-        text += decoder.decode(value, { stream: true });
-        if (!started && versions().length === 1) {
-          started = true;
-          await afterFirst();
-        }
-      }
-      controller.abort();
-      return versions();
-    };
-
     const version = async () => {
       const response = await api()
         .get('/api/v1/projets')
@@ -106,13 +72,19 @@ describe('API de contenu (e2e)', () => {
 
     it('annonce la version du catalogue, puis chaque changement', async () => {
       const before = await version();
-      const received = await listen(2, async () => {
-        await api()
-          .put('/api/v1/projets/feval-rennes-35/affaire')
-          .set('Authorization', AUTH)
-          .send({ affaireCode: '21-487' })
-          .expect(200);
-      });
+      const received = await listenVersions(
+        app,
+        AUTH,
+        'catalogue',
+        2,
+        async () => {
+          await api()
+            .put('/api/v1/projets/feval-rennes-35/affaire')
+            .set('Authorization', AUTH)
+            .send({ affaireCode: '21-487' })
+            .expect(200);
+        },
+      );
       const after = await version();
 
       expect(after).not.toBe(before);

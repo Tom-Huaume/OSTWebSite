@@ -8,6 +8,7 @@ import {
 import type { Response } from 'express';
 import { InvalidProjectCatalogError } from '../projects/project-catalog';
 import { ProjectDataError } from '../projects/project-editing';
+import { SettingsError } from '../site-settings/settings-error';
 import { InvalidPhotoError } from '../storage/image-folder';
 import { PayloadError } from './project-payload';
 
@@ -17,6 +18,7 @@ const BAD_REQUEST = [
   ProjectDataError,
   InvalidProjectCatalogError,
   InvalidPhotoError,
+  SettingsError,
 ];
 
 /** Réponses d'erreur de l'API : toujours { message } en JSON. */

@@ -259,12 +259,7 @@ export class AdminSiteController {
           : target.page === 'theme'
             ? [themeImages(before.theme), themeImages(saved.theme)]
             : [[], []];
-      const used = new Set(images[1]);
-      await Promise.all(
-        images[0]
-          .filter((src) => !used.has(src))
-          .map((src) => this.images.remove(src)),
-      );
+      await this.images.removeUnused(images[0], images[1]);
       response.json({ version: saved.versions[target.page] });
     } catch (error) {
       response

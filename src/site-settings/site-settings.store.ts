@@ -1,7 +1,16 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { join } from 'path';
+import {
+  Observable,
+  Subject,
+  concatMap,
+  distinctUntilChanged,
+  map,
+  startWith,
+} from 'rxjs';
 import { APP_CONFIG, AppConfig } from '../config/app.config';
 import { SerialQueue, readJsonFile, writeJsonFile } from '../storage/json-file';
+import { homeSliderVersion } from './home-slider';
 import {
   DEFAULT_SETTINGS,
   SettingsError,
@@ -30,6 +39,7 @@ export class SiteSettingsStore implements OnModuleInit {
   private readonly queue = new SerialQueue();
   private cache: SiteSettings = DEFAULT_SETTINGS;
   private loaded = false;
+  private readonly updated = new Subject<void>();
 
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
     this.file = join(config.storageDir, 'site-settings.json');
@@ -64,11 +74,22 @@ export class SiteSettingsStore implements OnModuleInit {
     value: SiteSettings[P],
     version: string | null,
   ): Promise<SiteSettings> {
-    await this.get();
-    return this.queue.run(async () => {
+    return this.update(page, () => {
       if (version !== null && version !== this.cache.versions[page]) {
         throw new SettingsConflictError();
       }
+      return value;
+    });
+  }
+
+  /** Applique une modification à une page, la valide et l'enregistre (une à la fois). */
+  async update<P extends SettingsPage>(
+    page: P,
+    edit: (current: SiteSettings[P]) => SiteSettings[P],
+  ): Promise<SiteSettings> {
+    await this.get();
+    return this.queue.run(async () => {
+      const value = edit(this.cache[page]);
       const next = parseSiteSettings(
         JSON.parse(
           JSON.stringify({
@@ -83,7 +104,22 @@ export class SiteSettingsStore implements OnModuleInit {
       );
       await writeJsonFile(this.file, next);
       this.cache = next;
+      this.updated.next();
       return next;
     });
+  }
+
+  /**
+   * Version du diaporama de l'accueil : celle du moment à l'abonnement, puis
+   * une par changement, quelle qu'en soit l'origine (administration ou API).
+   */
+  homeSliderVersions(): Observable<string> {
+    return this.updated.pipe(
+      startWith(undefined),
+      // Relu à chaque signal : la version émise est toujours la dernière.
+      concatMap(() => this.get()),
+      map((settings) => homeSliderVersion(settings.home)),
+      distinctUntilChanged(),
+    );
   }
 }

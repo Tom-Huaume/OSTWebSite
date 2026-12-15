@@ -11,6 +11,17 @@ export class SiteImages extends ImageFolder {
   constructor(@Inject(APP_CONFIG) config: AppConfig) {
     super(config.storageDir, 'site', MAX_SITE_IMAGE_BYTES);
   }
+
+  /** Supprime les images importées qui servaient `before` et plus `after`. */
+  async removeUnused(
+    before: readonly string[],
+    after: readonly string[],
+  ): Promise<void> {
+    const used = new Set(after);
+    await Promise.all(
+      before.filter((src) => !used.has(src)).map((src) => this.remove(src)),
+    );
+  }
 }
 
 /** Global : le pied de page (SiteModule) dépend des agences. */
