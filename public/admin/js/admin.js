@@ -854,16 +854,20 @@
         button.setAttribute('aria-label', options.ariaLabel);
       if (options.current) button.setAttribute('aria-current', 'page');
       button.disabled = Boolean(options.disabled);
-      button.addEventListener('click', () => {
-        // La barre de pagination reste sous la souris : pas de saut de page.
-        const before = pager.getBoundingClientRect().top;
-        goTo(target);
-        window.scrollBy({
-          top: pager.getBoundingClientRect().top - before,
-          behavior: 'instant',
-        });
-      });
+      button.dataset.page = String(target);
+      button.addEventListener('click', () => turnTo(target));
       return button;
+    }
+
+    /** Change de page en gardant la barre de pagination sous la souris. */
+    function turnTo(target, afterRender) {
+      const before = pager.getBoundingClientRect().top;
+      goTo(target);
+      afterRender?.();
+      window.scrollBy({
+        top: pager.getBoundingClientRect().top - before,
+        behavior: 'instant',
+      });
     }
 
     function render() {
@@ -939,9 +943,29 @@
       countOutputs.masque.textContent = String(rows.length - published.length);
     }
 
+    /** Repère passager : montre le projet modifié, puis s'efface. */
+    const HIGHLIGHT_MS = 1500;
+    let highlightTimer = 0;
     function highlight(row) {
+      clearTimeout(highlightTimer);
       rows.forEach((other) => other.classList.remove('is-highlighted'));
       row.classList.add('is-highlighted');
+      highlightTimer = setTimeout(
+        () => row.classList.remove('is-highlighted'),
+        HIGHLIGHT_MS,
+      );
+    }
+
+    const titleOf = (row) =>
+      row.querySelector('.admin-member__name').textContent;
+
+    /** Place une ligne au rang `to` de la liste complète. */
+    function placeRow(row, to) {
+      rows.splice(rows.indexOf(row), 1);
+      rows.splice(to, 0, row);
+      projectList.insertBefore(row, rows[to + 1] ?? null);
+      refreshRows();
+      highlight(row);
     }
 
     function moveRow(row, direction) {
@@ -953,13 +977,9 @@
         fin: rows.length - 1,
       }[direction];
       // La page ne défile pas : seul le projet change de place.
-      rows.splice(from, 1);
-      rows.splice(to, 0, row);
-      projectList.insertBefore(row, rows[to + 1] ?? null);
-      refreshRows();
+      placeRow(row, to);
       render();
-      highlight(row);
-      const title = row.querySelector('.admin-member__name').textContent;
+      const title = titleOf(row);
       if (row.hidden) {
         const rowPage = Math.floor(to / pageSize()) + 1;
         showStatus(`« ${title} » est maintenant en page ${rowPage}.`, false);
@@ -972,7 +992,7 @@
 
     function togglePublished(row, button) {
       const published = button.value === 'oui';
-      const title = row.querySelector('.admin-member__name').textContent;
+      const title = titleOf(row);
       row.dataset.published = published ? 'oui' : 'non';
       row.classList.toggle('is-hidden', !published);
       const status = row.querySelector('[data-publish-status]');
@@ -1008,27 +1028,21 @@
       );
     }
 
-    projectList.addEventListener('click', async (event) => {
-      const button = event.target.closest('button[formaction]');
-      if (!button || !['sens', 'publie'].includes(button.name)) return;
-      // La suppression (confirmation) garde l'envoi classique du formulaire.
-      event.preventDefault();
-      const row = button.closest('.admin-project-row');
-      if (row.classList.contains('is-busy')) return;
+    /** Enregistre l'action d'une ligne, puis l'applique à la liste affichée. */
+    async function submitAction(row, url, body, apply) {
       row.classList.add('is-busy');
       try {
-        const response = await fetch(button.formAction, {
+        const response = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ [button.name]: button.value }),
+          body: JSON.stringify(body),
         });
         if (response.status === 401) {
           window.location.assign('/admin/connexion');
           return;
         }
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        if (button.name === 'sens') moveRow(row, button.value);
-        else togglePublished(row, button);
+        apply();
       } catch (error) {
         console.error('[projets]', error);
         showStatus(
@@ -1039,6 +1053,148 @@
       } finally {
         row.classList.remove('is-busy');
       }
+    }
+
+    projectList.addEventListener('click', (event) => {
+      const button = event.target.closest('button[formaction]');
+      if (!button || !['sens', 'publie'].includes(button.name)) return;
+      // La suppression (confirmation) garde l'envoi classique du formulaire.
+      event.preventDefault();
+      const row = button.closest('.admin-project-row');
+      if (row.classList.contains('is-busy')) return;
+      submitAction(
+        row,
+        button.formAction,
+        { [button.name]: button.value },
+        () => {
+          if (button.name === 'sens') moveRow(row, button.value);
+          else togglePublished(row, button);
+        },
+      );
+    });
+
+    /* Glisser-déposer : la ligne suit la souris, l'ordre est enregistré au
+     * dépôt. Échap ou un dépôt hors de la liste annule. S'arrêter sur un
+     * bouton de pagination ouvre la page, pour déplacer un projet plus loin. */
+    const PAGE_HOVER_MS = 600;
+    let drag = null;
+
+    for (const row of rows) {
+      row.draggable = true;
+      // Sinon le navigateur glisse l'image ou le lien à la place de la ligne.
+      row.querySelectorAll('img, a').forEach((el) => (el.draggable = false));
+    }
+
+    projectList.addEventListener('dragstart', (event) => {
+      const row = event.target.closest('.admin-project-row');
+      // Un enregistrement à la fois : l'ordre affiché reste celui du site.
+      if (!row || projectList.querySelector('.is-busy')) {
+        event.preventDefault();
+        return;
+      }
+      drag = { row, page, dropped: false, hovered: null, timer: 0 };
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', titleOf(row));
+      requestAnimationFrame(() => drag?.row.classList.add('is-dragging'));
+    });
+
+    projectList.addEventListener('dragover', (event) => {
+      if (!drag) return;
+      event.preventDefault();
+      const target = event.target.closest('.admin-project-row');
+      if (!target || target === drag.row) return;
+      const { top, height } = target.getBoundingClientRect();
+      const after = event.clientY > top + height / 2;
+      projectList.insertBefore(drag.row, after ? target.nextSibling : target);
+    });
+
+    projectList.addEventListener('drop', (event) => {
+      if (!drag) return;
+      event.preventDefault();
+      drag.dropped = true;
+    });
+
+    function leavePagerButton() {
+      if (!drag) return;
+      clearTimeout(drag.timer);
+      drag.hovered?.classList.remove('is-drop-hover');
+      drag.hovered = null;
+    }
+
+    pager.addEventListener('dragover', (event) => {
+      if (!drag) return;
+      const button = event.target.closest('[data-page]');
+      if (button === drag.hovered) return;
+      leavePagerButton();
+      if (!button || button.disabled) return;
+      const target = Number(button.dataset.page);
+      if (target === page) return;
+      drag.hovered = button;
+      button.classList.add('is-drop-hover');
+      drag.timer = setTimeout(() => {
+        leavePagerButton();
+        turnTo(target, () => {
+          // La ligne glissée suit sur la page ouverte, en bas : près de la souris.
+          const last = rows.findLast((row) => !row.hidden && row !== drag.row);
+          drag.row.hidden = false;
+          last?.after(drag.row);
+        });
+      }, PAGE_HOVER_MS);
+    });
+    pager.addEventListener('dragleave', (event) => {
+      if (!pager.contains(event.relatedTarget)) leavePagerButton();
+    });
+
+    /**
+     * Ligne affichée servant de repère au dépôt, et côté où placer `row` ;
+     * null si elle n'a pas bougé. Les écarts sont mesurés dans la liste
+     * filtrée : deux voisins à l'écran peuvent être éloignés sur le site.
+     */
+    function dropAnchor(row) {
+      const matches = matchingRows();
+      const visible = [...projectList.children].filter((el) => !el.hidden);
+      const at = visible.indexOf(row);
+      const previous = visible[at - 1];
+      const next = visible[at + 1];
+      const gap = (other) => matches.indexOf(other) - matches.indexOf(row);
+      const afterPrevious =
+        previous && (gap(previous) > 0 || (!next && gap(previous) < -1));
+      if (afterPrevious) return { anchor: previous, side: 'apres' };
+      const beforeNext =
+        next && (gap(next) < 0 || (!previous && gap(next) > 1));
+      return beforeNext ? { anchor: next, side: 'avant' } : null;
+    }
+
+    projectList.addEventListener('dragend', () => {
+      if (!drag) return;
+      leavePagerButton();
+      const { row, page: initialPage, dropped } = drag;
+      drag = null;
+      row.classList.remove('is-dragging');
+
+      const move = dropped ? dropAnchor(row) : null;
+      if (!move) {
+        projectList.insertBefore(row, rows[rows.indexOf(row) + 1] ?? null);
+        goTo(initialPage);
+        return;
+      }
+
+      const { anchor, side } = move;
+      submitAction(
+        row,
+        `/admin/projets/${encodeURIComponent(row.dataset.slug)}/deplacer`,
+        { [side]: anchor.dataset.slug },
+        () => {
+          const others = rows.filter((other) => other !== row);
+          placeRow(row, others.indexOf(anchor) + (side === 'apres' ? 1 : 0));
+          goTo(Math.floor(matchingRows().indexOf(row) / pageSize()) + 1);
+          row.scrollIntoView({ block: 'nearest' });
+          showStatus(
+            `« ${titleOf(row)} » est maintenant en position ${rows.indexOf(row) + 1}.`,
+            false,
+          );
+        },
+      );
     });
 
     // Toute nouvelle recherche repart de la première page.
@@ -1064,7 +1220,7 @@
       : null;
     if (target?.parentElement === projectList) {
       goTo(Math.floor(rows.indexOf(target) / pageSize()) + 1);
-      target.classList.add('is-highlighted');
+      highlight(target);
       target.scrollIntoView({ block: 'center' });
     } else {
       goTo(Number(saved.page) || 1);

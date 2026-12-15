@@ -4,7 +4,7 @@
     <p class="admin-muted">
       {{totalLabel}} dans la page
       <a href="{{publicUrl}}" target="_blank" rel="noopener">Projets <svg class="admin-icon-inline" aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg></a>
-      — l'ordre de la liste est celui du site.
+      — glissez une ligne pour changer l'ordre du site.
     </p>
   </div>
   <div class="admin-topbar__actions">
@@ -37,11 +37,14 @@
 
   <div class="admin-list admin-projects">
     <div class="admin-list__head admin-project-row" aria-hidden="true">
-      <span>N°</span><span>Projet</span><span>Statut</span><span>Actions</span>
+      <span></span><span>N°</span><span>Projet</span><span>Statut</span><span>Actions</span>
     </div>
     <ol class="admin-members" data-project-list>
       {{#each projects}}
-        <li class="admin-member admin-project-row{{#unless published}} is-hidden{{/unless}}" id="projet-{{slug}}" data-search-text="{{search}}" data-published="{{#if published}}oui{{else}}non{{/if}}" data-in-progress="{{#if inProgress}}oui{{else}}non{{/if}}">
+        <li class="admin-member admin-project-row{{#unless published}} is-hidden{{/unless}}" id="projet-{{slug}}" data-slug="{{slug}}" data-search-text="{{search}}" data-published="{{#if published}}oui{{else}}non{{/if}}" data-in-progress="{{#if inProgress}}oui{{else}}non{{/if}}">
+          <span class="admin-member__grip" title="Glisser pour déplacer" aria-hidden="true">
+            <svg><use href="/public/images/admin-icons.svg#grip"></use></svg>
+          </span>
           <span class="admin-project-row__number" data-row-number>{{number}}</span>
           <div class="admin-member__who">
             <img class="admin-project-thumb" src="{{thumbnail}}" alt="" width="72" height="60" loading="lazy" />

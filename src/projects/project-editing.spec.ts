@@ -7,6 +7,7 @@ import {
   choiceUsage,
   linkAffaire,
   moveProject,
+  moveProjectNextTo,
   removeChoice,
   removeProject,
   renameChoice,
@@ -133,6 +134,28 @@ describe('project-editing', () => {
     );
     expect(slugs(removeProject(catalog, first))).not.toContain(first);
     expect(() => removeProject(catalog, 'absent')).toThrow(/introuvable/);
+  });
+
+  it('place un projet avant ou après un autre, dans les deux sens', () => {
+    const catalog = fixtureCatalog();
+    const all = slugs(catalog);
+    const [a, b, c] = all;
+    const start = (slug: string, anchor: string, side: 'before' | 'after') =>
+      slugs(moveProjectNextTo(catalog, slug, anchor, side)).slice(0, 3);
+
+    expect(start(a, c, 'after')).toEqual([b, c, a]);
+    expect(start(a, c, 'before')).toEqual([b, a, c]);
+    expect(start(c, a, 'before')).toEqual([c, a, b]);
+    expect(start(c, a, 'after')).toEqual([a, c, b]);
+    expect(start(b, b, 'after')).toEqual([a, b, c]);
+    expect(
+      slugs(moveProjectNextTo(catalog, a, all.at(-1) as string, 'after')).at(
+        -1,
+      ),
+    ).toBe(a);
+    expect(() => moveProjectNextTo(catalog, a, 'absent', 'after')).toThrow(
+      /introuvable/,
+    );
   });
 
   it('enregistre une introduction non vide', () => {

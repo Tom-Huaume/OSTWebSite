@@ -163,6 +163,31 @@ describe('Administration des projets (e2e)', () => {
     await agent.get('/projet/velodrome-loudeac-35/').expect(404);
   });
 
+  it('place un projet à côté d’un autre après un glisser-déposer', async () => {
+    const order = async () => {
+      const { text } = await agent.get('/admin/projets').expect(200);
+      return [...text.matchAll(/data-slug="([^"]+)"/g)].map((m) => m[1]);
+    };
+    const initial = await order();
+    const [first, second, third] = initial;
+
+    await post(`/admin/projets/${first}/deplacer`)
+      .send({ apres: third })
+      .expect(204);
+    expect((await order()).slice(0, 3)).toEqual([second, third, first]);
+
+    await post(`/admin/projets/${first}/deplacer`)
+      .send({ avant: second })
+      .expect(204);
+    expect(await order()).toEqual(initial);
+
+    await post(`/admin/projets/${first}/deplacer`)
+      .send({ avant: 'projet-inconnu' })
+      .expect(404);
+    await post(`/admin/projets/${first}/deplacer`).send({}).expect(404);
+    expect(await order()).toEqual(initial);
+  });
+
   it('gère l’introduction et les catégories', async () => {
     await post('/admin/projets/reglages/introduction')
       .type('form')

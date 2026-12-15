@@ -225,6 +225,8 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   les images importées sont supprimées avec leur projet ; les médias historiques ne le sont jamais.
 - **Liste** : recherche, filtres et pagination dans le navigateur sur la liste complète ;
   déplacer / masquer sans rechargement (requête JSON → 204), formulaire classique sans JavaScript.
+  Le glisser-déposer envoie un repère (`avant` ou `apres` : slug voisin) et non un numéro : juste
+  même si la liste est filtrée ou modifiée entre-temps ; s'arrêter sur la pagination change de page.
 - **Catégories** : renommer garde le slug (liens de recherche stables) ; supprimer retire la
   catégorie des projets.
 

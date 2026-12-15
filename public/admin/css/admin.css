@@ -1540,7 +1540,21 @@ input:-webkit-autofill:focus {
 
 .admin-list__head.admin-project-row,
 .admin-member.admin-project-row {
-  grid-template-columns: 2.5rem minmax(0, 1fr) 190px auto;
+  grid-template-columns: 20px 2rem minmax(0, 1fr) 190px auto;
+}
+
+/* Place d'arrivée pendant un glisser-déposer. */
+.admin-project-row.is-dragging {
+  background: #eaf4fb;
+  box-shadow: inset 0 0 0 2px var(--admin-primary);
+  opacity: 0.6;
+}
+
+/* Le projet est glissé jusqu'ici : la page s'ouvre après un court instant. */
+.admin-pager__button.is-drop-hover {
+  border-color: var(--admin-primary);
+  background: #eaf4fb;
+  color: var(--admin-primary);
 }
 
 @media (max-width: 899px) {
@@ -1553,6 +1567,7 @@ input:-webkit-autofill:focus {
     gap: 0.5rem;
   }
 
+  .admin-project-row .admin-member__grip,
   .admin-project-row__number {
     display: none;
   }
@@ -1599,6 +1614,17 @@ input:-webkit-autofill:focus {
 .admin-project-row.is-busy {
   opacity: 0.6;
   pointer-events: none;
+}
+
+.admin-member.admin-project-row {
+  transition:
+    background 0.15s,
+    box-shadow 0.4s;
+}
+
+/* Avec JavaScript, le repère passager (.is-highlighted) remplace :target. */
+.admin-project-row:where([draggable='true']):target {
+  box-shadow: none;
 }
 
 .admin-project-row.is-highlighted {

@@ -34,6 +34,7 @@ import {
   setPublished,
   updateProject,
   moveProject,
+  moveProjectNextTo,
 } from '../projects/project-editing';
 import { imageUrl } from '../projects/project-images';
 import { ProjectStore } from '../projects/project.store';
@@ -435,6 +436,10 @@ export class AdminProjectsController {
     );
   }
 
+  /**
+   * Déplacement d'un cran ou en tête (`sens`), ou à côté d'un autre projet
+   * après un glisser-déposer (`avant` ou `apres` : slug de ce projet).
+   */
   @Post(':slug/deplacer')
   async move(
     @Param('slug') slug: string,
@@ -442,10 +447,20 @@ export class AdminProjectsController {
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    const target = MOVES[text(body, 'sens')];
-    if (!target) throw new NotFoundException();
-    this.require(await this.store.get(), slug);
-    await this.store.update((catalog) => moveProject(catalog, slug, target));
+    const catalog = await this.store.get();
+    this.require(catalog, slug);
+    const before = text(body, 'avant');
+    const anchor = before || text(body, 'apres');
+    if (anchor) {
+      this.require(catalog, anchor);
+      await this.store.update((current) =>
+        moveProjectNextTo(current, slug, anchor, before ? 'before' : 'after'),
+      );
+    } else {
+      const target = MOVES[text(body, 'sens')];
+      if (!target) throw new NotFoundException();
+      await this.store.update((current) => moveProject(current, slug, target));
+    }
     if (this.answerScript(request, response)) return;
     response.redirect(
       HttpStatus.SEE_OTHER,

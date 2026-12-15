@@ -210,6 +210,26 @@ export function moveProject(
 }
 
 /**
+ * Place un projet juste avant ou juste après un autre (glisser-déposer). Un
+ * repère plutôt qu'un numéro : le résultat reste juste si la liste affichée
+ * est filtrée ou si un collègue a déplacé d'autres projets entre-temps.
+ */
+export function moveProjectNextTo(
+  catalog: ProjectCatalog,
+  slug: string,
+  anchorSlug: string,
+  side: 'before' | 'after',
+): ProjectCatalog {
+  const from = indexOf(catalog, slug);
+  const anchor = indexOf(catalog, anchorSlug);
+  if (from === anchor) return catalog;
+  // Position du repère une fois le projet retiré de la liste.
+  const anchorAfterRemoval = anchor > from ? anchor - 1 : anchor;
+  const to = side === 'before' ? anchorAfterRemoval : anchorAfterRemoval + 1;
+  return { ...catalog, projects: moveItem(catalog.projects, from, to) };
+}
+
+/**
  * Ordre complet de la page Projets. `slugs` doit contenir chaque projet une
  * seule fois : une liste partielle ferait disparaître des projets.
  */
