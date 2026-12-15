@@ -139,6 +139,22 @@ export function parseProjectPayload(value: unknown): ProjectPayload {
   };
 }
 
+/** Nouvel ordre de la page Projets, et celui que l'application avait chargé. */
+export interface ProjectOrderPayload {
+  readonly slugs: readonly string[];
+  readonly previousSlugs: readonly string[];
+}
+
+/** Garde-fou de taille : très au-dessus du nombre réel de projets. */
+const MAX_ORDERED_PROJECTS = 5000;
+
+export function parseProjectOrder(value: unknown): ProjectOrderPayload {
+  const json = object(value, 'corps');
+  const slugs = (name: 'slugs' | 'previousSlugs') =>
+    strings(json[name], name, MAX_ORDERED_PROJECTS, PROJECT_LIMITS.slug);
+  return { slugs: slugs('slugs'), previousSlugs: slugs('previousSlugs') };
+}
+
 /** Numéro d'affaire envoyé pour relier ou délier un projet. */
 export function parseAffaireLink(value: unknown): string | null {
   const json = object(value, 'corps');

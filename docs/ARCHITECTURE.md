@@ -321,7 +321,9 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
 - **Routes** (`src/content-api/`) : `GET /api/v1/projets` (catalogue complet, adresses des
   images), `POST /api/v1/projets` (création, `affaireCode`, `position`), `PUT
   /api/v1/projets/:slug` (contenu), `PUT /api/v1/projets/:slug/affaire` (relier / délier),
-  `POST /api/v1/images` (envoi), `DELETE /api/v1/images?ref=…` (image inutilisée).
+  `PUT /api/v1/projets/ordre` (ordre de la page Projets : `{ slugs, previousSlugs }`, listes
+  complètes ; 409 si l'ordre du site n'est plus `previousSlugs`, pour ne pas écraser celui d'un
+  collègue), `POST /api/v1/images` (envoi), `DELETE /api/v1/images?ref=…` (image inutilisée).
 - **Mêmes règles que l'administration** : `project-editing.ts`, relecture du catalogue ;
   erreurs en JSON `{ message }`.
 - **Lien affaire** : `affaireCode` (« 21-487 », « P1540 ») sur chaque projet, unique ; le

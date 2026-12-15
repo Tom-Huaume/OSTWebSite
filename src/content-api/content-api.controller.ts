@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -21,6 +22,7 @@ import {
   findProject,
   linkAffaire,
   ProjectFields,
+  reorderProjects,
   slugify,
   updateProject,
 } from '../projects/project-editing';
@@ -35,6 +37,7 @@ import { ContentApiErrorFilter } from './content-api.errors';
 import { ContentApiGuard } from './content-api.guard';
 import {
   parseAffaireLink,
+  parseProjectOrder,
   parseProjectPayload,
   PayloadError,
   ProjectPayload,
@@ -87,6 +90,13 @@ function freeSlug(catalog: ProjectCatalog, title: string): string {
 
 function fields(payload: ProjectPayload, slug: string): ProjectFields {
   return { ...payload, slug };
+}
+
+function sameOrder(catalog: ProjectCatalog, slugs: readonly string[]): boolean {
+  return (
+    catalog.projects.length === slugs.length &&
+    catalog.projects.every((project, index) => project.slug === slugs[index])
+  );
 }
 
 const UPLOAD = FileInterceptor('image', {
@@ -144,6 +154,25 @@ export class ContentApiController {
       return result.catalog;
     });
     return this.resource(catalog, (created as Project | null)?.slug ?? '');
+  }
+
+  /**
+   * Ordre de la page Projets. Refus (409) si l'ordre a changé depuis le
+   * chargement par l'application : celui d'un collègue n'est jamais écrasé.
+   * Déclarée avant « projets/:slug » (« ordre » est un slug réservé).
+   */
+  @Put('projets/ordre')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async reorder(@Body() body: unknown): Promise<void> {
+    const { slugs, previousSlugs } = parseProjectOrder(body);
+    await this.store.update((current) => {
+      if (!sameOrder(current, previousSlugs)) {
+        throw new ConflictException(
+          "L'ordre des projets a changé sur le site entre-temps : actualisez la liste puis recommencez.",
+        );
+      }
+      return reorderProjects(current, slugs);
+    });
   }
 
   /** Remplace le contenu d'un projet ; les images importées devenues inutiles sont supprimées. */

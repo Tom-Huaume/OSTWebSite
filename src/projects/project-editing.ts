@@ -209,6 +209,30 @@ export function moveProject(
   return { ...catalog, projects: moveItem(catalog.projects, index, to) };
 }
 
+/**
+ * Ordre complet de la page Projets. `slugs` doit contenir chaque projet une
+ * seule fois : une liste partielle ferait disparaître des projets.
+ */
+export function reorderProjects(
+  catalog: ProjectCatalog,
+  slugs: readonly string[],
+): ProjectCatalog {
+  const bySlug = new Map(catalog.projects.map((item) => [item.slug, item]));
+  const projects = [...new Set(slugs)].flatMap((slug) => {
+    const project = bySlug.get(slug);
+    return project ? [project] : [];
+  });
+  if (
+    projects.length !== slugs.length ||
+    projects.length !== catalog.projects.length
+  ) {
+    throw new ProjectDataError(
+      "l'ordre envoyé ne contient pas exactement les projets du site",
+    );
+  }
+  return { ...catalog, projects };
+}
+
 export function setPublished(
   catalog: ProjectCatalog,
   slug: string,

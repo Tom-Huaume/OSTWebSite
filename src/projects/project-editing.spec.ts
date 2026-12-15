@@ -10,6 +10,7 @@ import {
   removeChoice,
   removeProject,
   renameChoice,
+  reorderProjects,
   setIntro,
   setPublished,
   slugify,
@@ -49,6 +50,22 @@ describe('project-editing', () => {
       'coeur-d-ilot-saint-malo',
     );
     expect(slugify('***')).toBe('');
+  });
+
+  it('applique un ordre complet et refuse une liste partielle ou en double', () => {
+    const catalog = fixtureCatalog();
+    const reversed = slugs(catalog).reverse();
+
+    expect(slugs(reorderProjects(catalog, reversed))).toEqual(reversed);
+    expect(() => reorderProjects(catalog, reversed.slice(1))).toThrow(
+      ProjectDataError,
+    );
+    expect(() =>
+      reorderProjects(catalog, [reversed[0], ...reversed.slice(0, -1)]),
+    ).toThrow(ProjectDataError);
+    expect(() =>
+      reorderProjects(catalog, ['inconnu', ...reversed.slice(1)]),
+    ).toThrow(ProjectDataError);
   });
 
   it('ajoute un projet en tête avec un nouvel identifiant', () => {

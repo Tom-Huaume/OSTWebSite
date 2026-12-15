@@ -122,6 +122,38 @@ describe('API de contenu (e2e)', () => {
     await api().get('/projet/college-public-melesse-35/').expect(404);
   });
 
+  it("enregistre l'ordre des projets, sauf s'il a changé entre-temps", async () => {
+    const order = async () => {
+      const response = await api()
+        .get('/api/v1/projets')
+        .set('Authorization', AUTH)
+        .expect(200);
+      return (response.body as { projects: ProjectResource[] }).projects.map(
+        (project) => project.slug,
+      );
+    };
+    const send = (slugs: unknown, previousSlugs: unknown) =>
+      api()
+        .put('/api/v1/projets/ordre')
+        .set('Authorization', AUTH)
+        .send({ slugs, previousSlugs });
+
+    const before = await order();
+    const after = [...before].reverse();
+    await api().put('/api/v1/projets/ordre').send({}).expect(401);
+    await send(after, before).expect(204);
+    expect(await order()).toEqual(after);
+
+    // Ordre de départ périmé : rien n'est écrasé.
+    const conflict = await send(before, before).expect(409);
+    expect((conflict.body as { message: string }).message).toContain(
+      'actualisez',
+    );
+    await send(after.slice(1), after).expect(400);
+    await send('feval', after).expect(400);
+    expect(await order()).toEqual(after);
+  });
+
   it('relie et délie un projet existant', async () => {
     const linked = await api()
       .put('/api/v1/projets/feval-rennes-35/affaire')
