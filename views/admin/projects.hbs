@@ -75,8 +75,8 @@
             <button class="admin-icon-button{{#unless published}} admin-icon-button--muted{{/unless}}" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/publication" name="publie" value="{{#if published}}non{{else}}oui{{/if}}" title="{{#if published}}Masquer du site{{else}}Publier sur le site{{/if}}" aria-label="{{#if published}}Masquer{{else}}Publier{{/if}} {{title}}" data-publish-toggle>
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#{{#if published}}eye{{else}}eye-off{{/if}}"></use></svg>
             </button>
-            {{!-- Toujours présent (masqué hors ligne) : la publication bascule sans recharger. --}}
-            <a class="admin-icon-button{{#unless published}} is-unavailable{{/unless}}" href="{{href}}" target="_blank" rel="noopener" title="Voir sur le site" aria-label="Voir {{title}} sur le site" {{#unless published}}aria-hidden="true" tabindex="-1"{{/unless}} data-public-link>
+            {{!-- Projet masqué : aperçu. Les deux adresses sont là : la publication bascule sans recharger. --}}
+            <a class="admin-icon-button" href="{{#if published}}{{href}}{{else}}{{previewHref}}{{/if}}" target="_blank" rel="noopener" title="{{#if published}}Voir sur le site{{else}}Aperçu{{/if}}" aria-label="{{#if published}}Voir sur le site{{else}}Aperçu{{/if}} : {{title}}" data-view-link data-public-href="{{href}}" data-preview-href="{{previewHref}}">
               <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>
             </a>
             <button class="admin-icon-button admin-icon-button--danger" form="actions-projet" formaction="{{../routes.projects}}/{{slug}}/supprimer" title="Supprimer" aria-label="Supprimer {{title}}" data-confirm="Supprimer le projet « {{title}} » ? Sa fiche et ses photos importées seront supprimées définitivement.">

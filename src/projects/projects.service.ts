@@ -85,12 +85,16 @@ export class ProjectsService {
   async getProjectPage(slug: string): Promise<ProjectPageViewModel | null> {
     const catalog = await this.store.published();
     const project = catalog.projects.find((item) => item.slug === slug);
-    if (!project) return null;
-    return buildProjectPage(
-      project,
-      catalog,
-      this.layout.forSubPage(SITE_ROUTES.projects, PAGE_TITLE, project.title),
-    );
+    return project ? this.projectPage(project, catalog, null) : null;
+  }
+
+  /** Fiche d'un projet masqué, telle qu'elle sera une fois publiée. */
+  previewPage(
+    project: Project,
+    catalog: ProjectCatalog,
+    editHref: string,
+  ): ProjectPageViewModel {
+    return this.projectPage(project, catalog, { editHref });
   }
 
   /** Projets les plus récents (ordre du catalogue). */
@@ -144,6 +148,19 @@ export class ProjectsService {
               thumbnail: imageUrl(project.thumbnail),
             },
           ],
+    );
+  }
+
+  private projectPage(
+    project: Project,
+    catalog: ProjectCatalog,
+    preview: ProjectPageViewModel['preview'],
+  ): ProjectPageViewModel {
+    return buildProjectPage(
+      project,
+      catalog,
+      this.layout.forSubPage(SITE_ROUTES.projects, PAGE_TITLE, project.title),
+      preview,
     );
   }
 

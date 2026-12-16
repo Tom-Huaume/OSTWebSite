@@ -61,6 +61,7 @@ export function buildProjectPage(
   project: Project,
   catalog: ProjectCatalog,
   site: LayoutViewModel,
+  preview: ProjectPageViewModel['preview'] = null,
 ): ProjectPageViewModel {
   const left = present([
     textInfo('Mission Ouest Structures', project.mission),
@@ -91,6 +92,7 @@ export function buildProjectPage(
 
   return {
     site,
+    preview,
     title: project.title,
     description: project.description
       .split('\n')

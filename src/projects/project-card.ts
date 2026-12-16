@@ -14,6 +14,11 @@ export function projectThumbnail(project: Project): Image {
   };
 }
 
+/** Aperçu d'un projet, même masqué (administrateurs connectés). */
+export function projectPreviewPath(slug: string): string {
+  return `/admin/projets/${slug}/apercu`;
+}
+
 /** Fiche détaillée d'un projet. */
 export function projectPath(slug: string): string {
   return `${PROJECT_PAGE_PREFIX}${slug}/`;

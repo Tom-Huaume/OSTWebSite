@@ -189,7 +189,22 @@ describe('Projets (e2e)', () => {
     });
 
     it('répond 404 pour un projet inconnu', async () => {
-      await request(app.getHttpServer()).get('/projet/inconnu/').expect(404);
+      await request(app.getHttpServer())
+        .get('/projet/inconnu/')
+        .expect(404)
+        .expect('Content-Type', /json/);
+    });
+
+    it('affiche une page du site pour une adresse introuvable', async () => {
+      for (const path of ['/projet/inconnu/', '/n/importe/quoi']) {
+        const { text } = await request(app.getHttpServer())
+          .get(path)
+          .set('Accept', 'text/html,application/xhtml+xml,*/*;q=0.8')
+          .expect(404)
+          .expect('Content-Type', /html/);
+        expect(text).toContain('Page introuvable</h1>');
+        expect(text).toContain('href="/projets/"');
+      }
     });
 
     it('redirige un média absent vers le site historique', async () => {

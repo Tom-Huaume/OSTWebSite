@@ -1674,10 +1674,6 @@ input:-webkit-autofill:focus {
   color: var(--admin-muted);
 }
 
-.admin-icon-button.is-unavailable {
-  visibility: hidden;
-}
-
 .admin-project-row.is-busy {
   opacity: 0.6;
   pointer-events: none;

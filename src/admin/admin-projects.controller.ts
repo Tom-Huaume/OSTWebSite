@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
-import { projectPath } from '../projects/project-card';
+import { projectPath, projectPreviewPath } from '../projects/project-card';
 import {
   ChoiceKind,
   MoveTarget,
@@ -38,6 +38,7 @@ import {
 } from '../projects/project-editing';
 import { imageUrl } from '../projects/project-images';
 import { ProjectStore } from '../projects/project.store';
+import { ProjectsService } from '../projects/projects.service';
 import {
   MAX_PROJECT_IMAGE_BYTES,
   ProjectUploads,
@@ -182,6 +183,7 @@ export class AdminProjectsController {
   constructor(
     private readonly store: ProjectStore,
     private readonly uploads: ProjectUploads,
+    private readonly projects: ProjectsService,
   ) {}
 
   /* ---------- Liste ---------- */
@@ -468,6 +470,28 @@ export class AdminProjectsController {
     );
   }
 
+  /** Aperçu d'un projet masqué ; un projet en ligne a sa vraie page. */
+  @Get(':slug/apercu')
+  async preview(
+    @Param('slug') slug: string,
+    @Res() response: Response,
+  ): Promise<void> {
+    const catalog = await this.store.get();
+    const project = this.require(catalog, slug);
+    if (project.published) {
+      response.redirect(HttpStatus.SEE_OTHER, projectPath(slug));
+      return;
+    }
+    response.render(
+      'project',
+      this.projects.previewPage(
+        project,
+        catalog,
+        `${ADMIN_ROUTES.projects}/${slug}`,
+      ),
+    );
+  }
+
   @Post(':slug/publication')
   async publish(
     @Param('slug') slug: string,
@@ -655,6 +679,7 @@ export class AdminProjectsController {
           inProgress: project.inProgress,
           noLocation: project.location === null,
           href: projectPath(project.slug),
+          previewHref: projectPreviewPath(project.slug),
           first: index === 0,
           last: index === projects.length - 1,
           // Texte de la recherche instantanée (titre, partenaires, année).
@@ -757,6 +782,7 @@ export class AdminProjectsController {
               slug: project.slug,
               title: project.title,
               href: projectPath(project.slug),
+              previewHref: projectPreviewPath(project.slug),
               published: project.published,
               thumbnail: imageUrl(project.thumbnail),
               heroImage: project.heroImage ? imageUrl(project.heroImage) : null,

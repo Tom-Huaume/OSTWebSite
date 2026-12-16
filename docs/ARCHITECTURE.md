@@ -169,7 +169,9 @@ la page Projets. Carte satellite centrée sur le projet (zoom
 Google 17, sans zoom avant, sélecteur Plan / Satellite) : photographies aériennes de l'IGN
 (Géoplateforme, licence ouverte, sans clé), fond Plan OpenFreeMap. Galerie en grille WordPress
 « 3 colonnes recadrée » et visionneuse native (`<dialog>`, flèches, glisser, Échap) à la place
-de fancybox ; sans JavaScript, chaque vignette ouvre la photo. Slug inconnu : 404. Toutes les
+de fancybox ; sans JavaScript, chaque vignette ouvre la photo. Slug inconnu ou projet masqué : 404, avec la
+page « Page introuvable » du site (`NotFoundFilter`, commune à toutes les adresses ; JSON pour les
+appels qui ne demandent pas de HTML). Toutes les
 adresses `/projet/…` sont considérées comme migrées par `LinkResolver`.
 
 ### D19 — Médias des fiches hors Git, synchronisés sur le serveur
@@ -201,6 +203,8 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   page Équipe (`memberId` dans `admin.json`) ; `AccountProfiles` en tire le nom et la photo du
   menu. Sans personne (adresse partagée, vignette supprimée) : début de l'adresse et emblème du
   logo. Aucune incidence sur les droits.
+- **Retour après connexion** : la page demandée sans session est transmise à la connexion (`suite`),
+  limitée aux pages `/admin/…` (pas de redirection vers un autre site).
 - **Limites** : 5 connexions par IP et 20 échecs toutes IP par 15 min ; 3 codes par IP par
   15 min et 10 par heure au total.
 - **Session** : cookie signé HMAC (échéance, version du mot de passe, compte), `HttpOnly`, `SameSite=Strict`, `Secure` en HTTPS, limité à
@@ -231,6 +235,8 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   déplacer / masquer sans rechargement (requête JSON → 204), formulaire classique sans JavaScript.
   Le glisser-déposer envoie un repère (`avant` ou `apres` : slug voisin) et non un numéro : juste
   même si la liste est filtrée ou modifiée entre-temps ; s'arrêter sur la pagination change de page.
+- **Aperçu** : `GET /admin/projets/:slug/apercu` montre la fiche d'un projet masqué, avec un bandeau ;
+  projet en ligne : redirection vers sa page publique.
 - **Catégories** : renommer garde le slug (liens de recherche stables) ; supprimer retire la
   catégorie des projets.
 
@@ -325,7 +331,7 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
 - **Accès** : en-tête `Authorization: Bearer <CONTENT_API_TOKEN>` (comparaison en temps
   constant) ; sans variable, l'API répond 503. Pas de cookie : pas de risque CSRF.
 - **Routes** (`src/content-api/`) : `GET /api/v1/projets` (catalogue complet, adresses des
-  images), `POST /api/v1/projets` (création, `affaireCode`, `position`), `PUT
+  images, de la fiche et de son aperçu), `POST /api/v1/projets` (création, `affaireCode`, `position`), `PUT
   /api/v1/projets/:slug` (contenu), `PUT /api/v1/projets/:slug/affaire` (relier / délier),
   `PUT /api/v1/projets/ordre` (ordre de la page Projets : `{ slugs, previousSlugs }`, listes
   complètes ; 409 si l'ordre du site n'est plus `previousSlugs`, pour ne pas écraser celui d'un

@@ -73,7 +73,7 @@ describe('Réglages des pages Accueil et Contact, apparence du site (e2e)', () =
     await request(app.getHttpServer())
       .get('/admin/site/accueil')
       .expect(303)
-      .expect('Location', '/admin/connexion');
+      .expect('Location', '/admin/connexion?suite=%2Fadmin%2Fsite%2Faccueil');
     await agent.get('/admin/site/inconnue').expect(404);
   });
 

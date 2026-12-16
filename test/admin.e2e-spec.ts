@@ -65,11 +65,36 @@ describe('Administration (e2e)', () => {
     await agent
       .get('/admin/equipe')
       .expect(303)
-      .expect('Location', '/admin/connexion');
+      .expect('Location', '/admin/connexion?suite=%2Fadmin%2Fequipe');
     await agent
       .get('/admin/')
       .expect(303)
       .expect('Location', '/admin/connexion');
+  });
+
+  it('revient après la connexion à la page demandée, jamais sur un autre site', async () => {
+    const wanted = '/admin/projets?ok=masque';
+    const form = await agent
+      .get('/admin/connexion')
+      .query({ suite: wanted })
+      .expect(200);
+    expect(form.text).toContain('name="suite" value="/admin/projets?ok');
+    for (const suite of [
+      'https://pirate.example/admin/projets',
+      '//pirate.example/admin/projets',
+      '/admin/..//pirate.example',
+      '/projets/',
+    ]) {
+      const page = await agent.get('/admin/connexion').query({ suite });
+      expect(page.text).not.toContain('name="suite"');
+    }
+
+    await definePassword();
+    await post('/admin/connexion')
+      .type('form')
+      .send({ email: SUPER, password: PASSWORD, suite: wanted })
+      .expect(303)
+      .expect('Location', wanted);
   });
 
   it('propose la première connexion (définition du mot de passe)', async () => {

@@ -27,6 +27,7 @@ import {
 import {
   ADMIN_ROUTES,
   SameOriginGuard,
+  adminReturnPath,
   clearSessionCookie,
   sessionToken,
   setSessionCookie,
@@ -86,12 +87,17 @@ export class AdminAuthController {
     @Res() response: Response,
     @Query('info') info?: string,
     @Query('email') email?: string,
+    @Query('suite') wanted?: string,
   ): Promise<void> {
+    const returnPath = adminReturnPath(String(wanted ?? ''));
     if (await this.auth.isValidSession(sessionToken(request))) {
-      response.redirect(HttpStatus.SEE_OTHER, ADMIN_ROUTES.team);
+      response.redirect(HttpStatus.SEE_OTHER, returnPath ?? ADMIN_ROUTES.team);
       return;
     }
-    response.render('admin/login', this.loginView(null, info, email ?? ''));
+    response.render(
+      'admin/login',
+      this.loginView(null, { info, email, returnPath }),
+    );
   }
 
   @Post('connexion')
@@ -101,16 +107,17 @@ export class AdminAuthController {
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
+    const returnPath = adminReturnPath(text(body, 'suite'));
     if (
       this.loginFailures.isLimited(EVERYONE) ||
       !this.loginLimiter.tryConsume(clientIp)
     ) {
-      response
-        .status(HttpStatus.TOO_MANY_REQUESTS)
-        .render(
-          'admin/login',
-          this.loginView('Trop de tentatives : réessayez dans 15 minutes.'),
-        );
+      response.status(HttpStatus.TOO_MANY_REQUESTS).render(
+        'admin/login',
+        this.loginView('Trop de tentatives : réessayez dans 15 minutes.', {
+          returnPath,
+        }),
+      );
       return;
     }
     const token = await this.auth.login(
@@ -119,20 +126,17 @@ export class AdminAuthController {
     );
     if (!token) {
       this.loginFailures.tryConsume(EVERYONE);
-      response
-        .status(HttpStatus.UNAUTHORIZED)
-        .render(
-          'admin/login',
-          this.loginView(
-            'Adresse e-mail ou mot de passe incorrect.',
-            undefined,
-            text(body, 'email'),
-          ),
-        );
+      response.status(HttpStatus.UNAUTHORIZED).render(
+        'admin/login',
+        this.loginView('Adresse e-mail ou mot de passe incorrect.', {
+          email: text(body, 'email'),
+          returnPath,
+        }),
+      );
       return;
     }
     setSessionCookie(request, response, token);
-    response.redirect(HttpStatus.SEE_OTHER, ADMIN_ROUTES.team);
+    response.redirect(HttpStatus.SEE_OTHER, returnPath ?? ADMIN_ROUTES.team);
   }
 
   @Post('deconnexion')
@@ -264,11 +268,19 @@ export class AdminAuthController {
 
   /* ---------- Vues ---------- */
 
-  private loginView(error: string | null, info?: string, email = '') {
+  private loginView(
+    error: string | null,
+    {
+      info,
+      email = '',
+      returnPath,
+    }: { info?: string; email?: string; returnPath: string | null },
+  ) {
     return adminView('Connexion', false, {
       error,
       // Adresse réaffichée après une erreur (jamais le mot de passe).
       email: email.trim().slice(0, 254),
+      returnPath,
       notice: info ? (NOTICES[info] ?? null) : null,
       routes: ADMIN_ROUTES,
     });

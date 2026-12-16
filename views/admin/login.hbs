@@ -2,6 +2,7 @@
   <h2>Connexion</h2>
   <p class="admin-muted">Connectez-vous avec votre adresse e-mail et votre mot de passe.</p>
   <form method="post" action="{{routes.login}}" class="admin-form">
+    {{#if returnPath}}<input type="hidden" name="suite" value="{{returnPath}}" />{{/if}}
     <label class="admin-field">
       <span class="admin-field__label">Adresse e-mail</span>
       <span class="admin-input">

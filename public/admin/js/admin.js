@@ -1024,15 +1024,12 @@
           'href',
           `/public/images/admin-icons.svg#${published ? 'eye' : 'eye-off'}`,
         );
-      const link = row.querySelector('[data-public-link]');
-      link.classList.toggle('is-unavailable', !published);
-      if (published) {
-        link.removeAttribute('aria-hidden');
-        link.removeAttribute('tabindex');
-      } else {
-        link.setAttribute('aria-hidden', 'true');
-        link.tabIndex = -1;
-      }
+      const link = row.querySelector('[data-view-link]');
+      link.href = published
+        ? link.dataset.publicHref
+        : link.dataset.previewHref;
+      link.title = published ? 'Voir sur le site' : 'Aperçu';
+      link.setAttribute('aria-label', `${link.title} : ${title}`);
       refreshRows();
       highlight(row);
       showStatus(

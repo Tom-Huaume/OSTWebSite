@@ -92,7 +92,7 @@ describe('Pages créées avec l’éditeur (e2e)', () => {
     await request(app.getHttpServer())
       .get('/admin/pages')
       .expect(303)
-      .expect('Location', '/admin/connexion');
+      .expect('Location', '/admin/connexion?suite=%2Fadmin%2Fpages');
   });
 
   it('crée une page en brouillon, invisible sur le site', async () => {

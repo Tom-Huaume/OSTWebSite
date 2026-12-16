@@ -48,7 +48,7 @@ describe('Administration des projets (e2e)', () => {
     await request(app.getHttpServer())
       .get('/admin/projets')
       .expect(303)
-      .expect('Location', '/admin/connexion');
+      .expect('Location', '/admin/connexion?suite=%2Fadmin%2Fprojets');
   });
 
   it('liste les projets dans l’ordre du site, avec le menu Projets', async () => {
@@ -124,6 +124,19 @@ describe('Administration des projets (e2e)', () => {
     await agent.get('/projet/feval-rennes-35/').expect(404);
     const list = await agent.get('/projets/').expect(200);
     expect(list.text).not.toContain('Féval RENNES (35)');
+
+    // Aperçu réservé aux administrateurs ; un projet en ligne a sa vraie page.
+    const preview = '/admin/projets/feval-rennes-35/apercu';
+    const page = await agent.get(preview).expect(200);
+    expect(page.text).toContain('Ce projet est masqué');
+    expect(page.text).toContain('Féval RENNES (35)</h1>');
+    const admin = await agent.get('/admin/projets').expect(200);
+    expect(admin.text).toContain(`href="${preview}"`);
+    await request(app.getHttpServer()).get(preview).expect(303);
+    await agent
+      .get('/admin/projets/maison-paille-cesson-35/apercu')
+      .expect(303)
+      .expect('Location', '/projet/maison-paille-cesson-35/');
 
     await post('/admin/projets/feval-rennes-35/publication')
       .type('form')

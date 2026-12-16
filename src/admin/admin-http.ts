@@ -35,6 +35,25 @@ export const ADMIN_ROUTES = {
   projectSettings: '/admin/projets/reglages',
 } as const;
 
+/** Page d'administration demandée avant la connexion (paramètre d'adresse et champ). */
+const RETURN_PARAM = 'suite';
+
+/**
+ * Page à ouvrir après la connexion. Seule une page de l'administration est
+ * acceptée : le paramètre ne doit pas pouvoir mener vers un autre site.
+ */
+export function adminReturnPath(value: string): string | null {
+  const base = 'http://interne';
+  if (!URL.canParse(value, base)) return null;
+  const { origin, pathname, search } = new URL(value, base);
+  const isAdminPage =
+    origin === base &&
+    pathname.startsWith(ADMIN_ROUTES.home) &&
+    pathname !== ADMIN_ROUTES.home &&
+    pathname !== ADMIN_ROUTES.login;
+  return isAdminPage ? pathname + search : null;
+}
+
 const SESSION_COOKIE = 'ost_admin';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -161,6 +180,13 @@ export class AdminLoginRequiredFilter implements ExceptionFilter {
         .json({ message: 'Session expirée.' });
       return;
     }
-    response.redirect(HttpStatus.SEE_OTHER, ADMIN_ROUTES.login);
+    const wanted =
+      request.method === 'GET' ? adminReturnPath(request.originalUrl) : null;
+    response.redirect(
+      HttpStatus.SEE_OTHER,
+      wanted
+        ? `${ADMIN_ROUTES.login}?${RETURN_PARAM}=${encodeURIComponent(wanted)}`
+        : ADMIN_ROUTES.login,
+    );
   }
 }

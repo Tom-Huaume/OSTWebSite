@@ -98,6 +98,8 @@ export interface ProjectInfoViewModel {
 
 export interface ProjectPageViewModel {
   readonly site: LayoutViewModel;
+  /** Aperçu d'un projet masqué ; null sur le site public. */
+  readonly preview: { readonly editHref: string } | null;
   readonly title: string;
   /** Lignes du texte d'introduction (« Etudes par: », « ‣ Corentin L. »…). */
   readonly description: readonly string[];

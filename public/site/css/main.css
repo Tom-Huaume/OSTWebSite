@@ -1145,6 +1145,13 @@ a:focus-visible .btn--white {
   line-height: 1.5;
 }
 
+.not-found__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-block: 1rem 0;
+}
+
 .image-heading {
   position: relative;
   min-height: 710px;
@@ -2111,6 +2118,26 @@ a:focus-visible .btn--white {
 }
 
 /* ---------- Fiche projet ---------- */
+
+/* Aperçu d'un projet masqué (administrateurs connectés) */
+.preview-notice {
+  padding: 1.2rem var(--gutter);
+  background: var(--color-tertiary);
+  color: var(--color-white);
+  font-size: 1.5rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.preview-notice p {
+  margin: 0;
+}
+
+.preview-notice a {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .project-heading {
   position: relative;
   background: var(--color-medium-grey);

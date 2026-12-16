@@ -29,6 +29,7 @@ import {
   slugify,
   updateProject,
 } from '../projects/project-editing';
+import { projectPath, projectPreviewPath } from '../projects/project-card';
 import { imageUrl, isUploadedImage } from '../projects/project-images';
 import {
   MAX_PROJECT_IMAGE_BYTES,
@@ -57,6 +58,8 @@ export interface ProjectResource extends Project {
   /** Rang dans la liste du site (0 = premier affiché). */
   readonly position: number;
   readonly url: string;
+  /** Page visible même si le projet est masqué (connexion administrateur). */
+  readonly previewUrl: string;
   readonly imageUrls: {
     readonly thumbnail: string;
     readonly hero: string | null;
@@ -68,7 +71,8 @@ function toResource(project: Project, position: number): ProjectResource {
   return {
     ...project,
     position,
-    url: `/projet/${project.slug}/`,
+    url: projectPath(project.slug),
+    previewUrl: projectPreviewPath(project.slug),
     imageUrls: {
       thumbnail: imageUrl(project.thumbnail),
       hero: project.heroImage === null ? null : imageUrl(project.heroImage),

@@ -5,10 +5,10 @@
     </a>
     <h1>{{pageTitle}}</h1>
   </div>
-  {{#if project.published}}
+  {{#if project}}
     <div class="admin-topbar__actions">
-      <a class="admin-button admin-button--light" href="{{project.href}}" target="_blank" rel="noopener">
-        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>Voir la fiche
+      <a class="admin-button admin-button--light" href="{{#if project.published}}{{project.href}}{{else}}{{project.previewHref}}{{/if}}" target="_blank" rel="noopener">
+        <svg aria-hidden="true"><use href="/public/images/admin-icons.svg#external"></use></svg>{{#if project.published}}Voir la fiche{{else}}Aperçu{{/if}}
       </a>
     </div>
   {{/if}}

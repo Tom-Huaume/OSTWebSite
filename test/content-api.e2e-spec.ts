@@ -132,6 +132,9 @@ describe('API de contenu (e2e)', () => {
     expect((created.body as { url: string }).url).toBe(
       '/projet/college-public-melesse-35/',
     );
+    expect((created.body as { previewUrl: string }).previewUrl).toBe(
+      '/admin/projets/college-public-melesse-35/apercu',
+    );
 
     // Page publique en ligne.
     await api().get('/projet/college-public-melesse-35/').expect(200);
