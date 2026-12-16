@@ -51,8 +51,9 @@
           >{{#if isSuper}}Super admin{{else}}Administrateur{{/if}}</span
         >
         <span
-          class="admin-status {{#if hasPassword}}admin-status--ok{{else}}admin-status--pending{{/if}}"
-          >{{#if hasPassword}}Défini{{else}}En attente{{/if}}</span
+          class="admin-status {{#if mustChangePassword}}admin-status--pending{{else if hasPassword}}admin-status--ok{{else}}admin-status--pending{{/if}}"
+          {{#if mustChangePassword}}title="À remplacer à la première connexion"{{/if}}
+          >{{#if mustChangePassword}}Provisoire{{else if hasPassword}}Défini{{else}}En attente{{/if}}</span
         >
         <div class="admin-member__actions">
           {{#unless isSuper}}
@@ -87,7 +88,12 @@
           <use href="/public/images/admin-icons.svg#plus"></use></svg
         >Ajouter un administrateur
       </h3>
-      <form method="post" action="{{routes.accounts}}" class="admin-form">
+      <form
+        method="post"
+        action="{{routes.accounts}}"
+        class="admin-form"
+        data-add-account
+      >
         <label class="admin-field">
           <span class="admin-field__label">Adresse e-mail</span>
           <span class="admin-input">
@@ -97,13 +103,65 @@
             <input
               type="email"
               name="email"
-              value="{{email}}"
+              value="{{form.email}}"
               inputmode="email"
               spellcheck="false"
               placeholder="prenom@ouest-structures.com"
               required
             />
           </span>
+        </label>
+        <fieldset class="admin-fieldset">
+          <legend class="admin-field__label">Premier accès</legend>
+          <div class="admin-segmented">
+            <label class="admin-segmented__item">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="acces"
+                value="invitation"
+                {{#unless form.provisional}}checked{{/unless}}
+              />
+              Par e-mail
+            </label>
+            <label class="admin-segmented__item">
+              <input
+                class="visually-hidden"
+                type="radio"
+                name="acces"
+                value="provisoire"
+                {{#if form.provisional}}checked{{/if}}
+              />
+              Mot de passe provisoire
+            </label>
+          </div>
+          <p class="admin-field__hint admin-access--invitation">
+            Il reçoit une invitation et définit son mot de passe avec un code
+            envoyé à son adresse.
+          </p>
+        </fieldset>
+        {{!-- Visible pendant la saisie : il est à transmettre à la personne. --}}
+        <label class="admin-field admin-access--provisional">
+          <span class="admin-field__label">Mot de passe provisoire</span>
+          <span class="admin-input">
+            <svg aria-hidden="true">
+              <use href="/public/images/admin-icons.svg#key"></use>
+            </svg>
+            <input
+              type="text"
+              name="password"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              minlength="{{minLength}}"
+              aria-describedby="aide-provisoire"
+            />
+          </span>
+          <span class="admin-field__hint" id="aide-provisoire"
+            >Au moins {{minLength}} caractères. Aucun e-mail n'est envoyé :
+            transmettez-le vous-même. Il devra être remplacé à la première
+            connexion.</span
+          >
         </label>
         <button class="admin-button admin-button--primary" type="submit">
           Ajouter
@@ -113,8 +171,7 @@
         « Personne » : le compte reprend son nom et sa photo de la page Équipe.
       </p>
       <p class="admin-hint">
-        Un administrateur gère la page Équipe, mais pas les comptes. Il reçoit
-        une invitation par e-mail pour définir son mot de passe.
+        Un administrateur gère les contenus du site, mais pas les comptes.
       </p>
     </section>
   </aside>

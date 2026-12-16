@@ -15,7 +15,11 @@ import {
 import type { Request, Response } from 'express';
 import { MAILER, Mailer, MailerUnavailableError } from '../mail/mailer';
 import { AccountProfiles } from './account-profiles';
-import { AdminAccountError, AdminAuthService } from './admin-auth.service';
+import {
+  AdminAccountError,
+  AdminAuthService,
+  PASSWORD_MIN_LENGTH,
+} from './admin-auth.service';
 import {
   ADMIN_ROUTES,
   AdminLoginRequiredFilter,
@@ -29,9 +33,22 @@ const NOTICES: Record<string, string> = {
   ajoute: 'Administrateur ajouté : une invitation lui a été envoyée.',
   'ajoute-sans-mail':
     "Administrateur ajouté, mais l'invitation n'a pas pu être envoyée : transmettez-lui l'adresse de la page « Mot de passe ».",
+  'ajoute-provisoire':
+    'Administrateur ajouté : transmettez-lui son mot de passe provisoire, il le remplacera à sa première connexion.',
   personne: 'Compte mis à jour.',
   supprime: 'Administrateur supprimé : ses sessions sont fermées.',
 };
+
+/** Valeur du champ « acces » : compte créé avec un mot de passe provisoire. */
+const PROVISIONAL_ACCESS = 'provisoire';
+
+/** Saisie réaffichée dans le formulaire d'ajout (jamais le mot de passe). */
+interface AddForm {
+  readonly email: string;
+  readonly provisional: boolean;
+}
+
+const EMPTY_FORM: AddForm = { email: '', provisional: false };
 
 function text(body: unknown, field: string): string {
   const value = (body as Record<string, unknown> | null)?.[field];
@@ -58,7 +75,7 @@ export class AdminAccountsController {
   ): Promise<void> {
     response.render(
       'admin/accounts',
-      await this.view(ok ? (NOTICES[ok] ?? null) : null, null, ''),
+      await this.view(ok ? (NOTICES[ok] ?? null) : null, null),
     );
   }
 
@@ -68,25 +85,35 @@ export class AdminAccountsController {
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    const typed = text(body, 'email').trim();
+    const form: AddForm = {
+      email: text(body, 'email').trim(),
+      provisional: text(body, 'acces') === PROVISIONAL_ACCESS,
+    };
     let email: string;
     try {
-      email = await this.auth.addAdmin(typed);
+      email = await this.auth.addAdmin(
+        form.email,
+        form.provisional ? text(body, 'password') : null,
+      );
     } catch (error) {
       if (!(error instanceof AdminAccountError)) throw error;
       response
         .status(HttpStatus.BAD_REQUEST)
         .render(
           'admin/accounts',
-          await this.view(null, this.sentence(error.message), typed),
+          await this.view(null, this.sentence(error.message), form),
         );
       return;
     }
     this.logger.log(`Administrateur ajouté : ${email}`);
-    const sent = await this.invite(email, request);
+    const notice = form.provisional
+      ? 'ajoute-provisoire'
+      : (await this.invite(email, request))
+        ? 'ajoute'
+        : 'ajoute-sans-mail';
     response.redirect(
       HttpStatus.SEE_OTHER,
-      `${ADMIN_ROUTES.accounts}?ok=${sent ? 'ajoute' : 'ajoute-sans-mail'}`,
+      `${ADMIN_ROUTES.accounts}?ok=${notice}`,
     );
   }
 
@@ -111,7 +138,7 @@ export class AdminAccountsController {
         .status(HttpStatus.BAD_REQUEST)
         .render(
           'admin/accounts',
-          await this.view(null, this.sentence(error.message), ''),
+          await this.view(null, this.sentence(error.message)),
         );
       return;
     }
@@ -135,7 +162,7 @@ export class AdminAccountsController {
         .status(HttpStatus.BAD_REQUEST)
         .render(
           'admin/accounts',
-          await this.view(null, this.sentence(error.message), ''),
+          await this.view(null, this.sentence(error.message)),
         );
       return;
     }
@@ -182,7 +209,7 @@ export class AdminAccountsController {
   private async view(
     notice: string | null,
     error: string | null,
-    email: string,
+    form: AddForm = EMPTY_FORM,
   ) {
     const members = await this.profiles.members();
     const accounts = await Promise.all(
@@ -198,7 +225,14 @@ export class AdminAccountsController {
     return adminView(
       'Administrateurs',
       true,
-      { notice, error, email, accounts, routes: ADMIN_ROUTES },
+      {
+        notice,
+        error,
+        form,
+        accounts,
+        minLength: PASSWORD_MIN_LENGTH,
+        routes: ADMIN_ROUTES,
+      },
       'accounts',
     );
   }

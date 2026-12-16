@@ -27,6 +27,7 @@ export const ADMIN_ROUTES = {
   password: '/admin/mot-de-passe',
   passwordCode: '/admin/mot-de-passe/code',
   passwordNew: '/admin/mot-de-passe/nouveau',
+  passwordProvisional: '/admin/mot-de-passe/provisoire',
   team: '/admin/equipe',
   accounts: '/admin/administrateurs',
   projects: '/admin/projets',
@@ -113,8 +114,18 @@ export class SameOriginGuard implements CanActivate {
   }
 }
 
-/** Connexion requise : levée par AdminSessionGuard. */
-export class AdminLoginRequired extends Error {}
+/**
+ * Étape d'identification à passer avant la page demandée (connexion, ou
+ * remplacement du mot de passe provisoire) : levée par AdminSessionGuard.
+ */
+export class AdminLoginRequired extends Error {
+  constructor(
+    readonly page: string = ADMIN_ROUTES.login,
+    message = 'Session expirée.',
+  ) {
+    super(message);
+  }
+}
 
 @Injectable()
 export class AdminSessionGuard implements CanActivate {
@@ -129,6 +140,12 @@ export class AdminSessionGuard implements CanActivate {
       sessionToken(http.getRequest<Request>()),
     );
     if (!account) throw new AdminLoginRequired();
+    if (account.mustChangePassword) {
+      throw new AdminLoginRequired(
+        ADMIN_ROUTES.passwordProvisional,
+        'Mot de passe provisoire à remplacer.',
+      );
+    }
     // Compte connecté : lu par les contrôleurs et par le gabarit (menu).
     http.getResponse<Response>().locals.currentAdmin =
       await this.profiles.describe(account);
@@ -167,17 +184,15 @@ export class TeamDataErrorFilter implements ExceptionFilter {
   }
 }
 
-/** Sans session : page de connexion (ou 401 pour les appels en JavaScript). */
+/** Sans accès : page de l'étape à passer (ou 401 pour les appels en JavaScript). */
 @Catch(AdminLoginRequired)
 export class AdminLoginRequiredFilter implements ExceptionFilter {
-  catch(_error: AdminLoginRequired, host: ArgumentsHost): void {
+  catch(error: AdminLoginRequired, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
     if (request.is('application/json')) {
-      response
-        .status(HttpStatus.UNAUTHORIZED)
-        .json({ message: 'Session expirée.' });
+      response.status(HttpStatus.UNAUTHORIZED).json({ message: error.message });
       return;
     }
     const wanted =
@@ -185,8 +200,8 @@ export class AdminLoginRequiredFilter implements ExceptionFilter {
     response.redirect(
       HttpStatus.SEE_OTHER,
       wanted
-        ? `${ADMIN_ROUTES.login}?${RETURN_PARAM}=${encodeURIComponent(wanted)}`
-        : ADMIN_ROUTES.login,
+        ? `${error.page}?${RETURN_PARAM}=${encodeURIComponent(wanted)}`
+        : error.page,
     );
   }
 }

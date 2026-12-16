@@ -33,6 +33,11 @@ interface AdminAccount {
   readonly role: AdminRole;
   /** Empreinte scrypt ; null tant que le compte n'a pas défini son mot de passe. */
   readonly passwordHash: string | null;
+  /**
+   * Mot de passe choisi par le super admin : à remplacer à la première
+   * connexion. Absent : mot de passe choisi par la personne elle-même.
+   */
+  readonly provisionalPassword?: boolean;
   /** Incrémentée à chaque changement : ferme les sessions ouvertes. */
   readonly passwordVersion: number;
   readonly pendingCode: PendingCode | null;
@@ -53,12 +58,20 @@ export interface AdminIdentity {
   readonly role: AdminRole;
   readonly isSuper: boolean;
   readonly memberId: string | null;
+  /** Mot de passe provisoire : rien d'autre n'est accessible avant son remplacement. */
+  readonly mustChangePassword: boolean;
 }
 
 /** Compte affiché dans la page Administrateurs. */
 export interface AdminAccountSummary extends AdminIdentity {
   readonly hasPassword: boolean;
 }
+
+export type PasswordReplacementResult =
+  | 'ok'
+  | 'weak-password'
+  | 'same-password'
+  | 'not-provisional';
 
 export type PasswordResetResult =
   | 'ok'
@@ -81,6 +94,10 @@ function sameText(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+const hasValidLength = (password: string): boolean =>
+  password.length >= PASSWORD_MIN_LENGTH &&
+  password.length <= PASSWORD_MAX_LENGTH;
+
 const normalize = (email: string): string => email.trim().toLowerCase();
 
 /** Empreinte de référence : vérifiée quand l'adresse est inconnue (temps constant). */
@@ -88,8 +105,9 @@ let decoyHash: Promise<string> | null = null;
 
 /**
  * Accès à l'administration : un compte par personne (adresse e-mail), mots
- * de passe stockés sous forme d'empreinte, définis ou changés seulement avec
- * un code envoyé à l'adresse du compte.
+ * de passe stockés sous forme d'empreinte, définis ou changés avec un code
+ * envoyé à l'adresse du compte. Seule exception : le mot de passe provisoire
+ * choisi par le super admin, que la personne remplace à sa première connexion.
  */
 @Injectable()
 export class AdminAuthService {
@@ -203,12 +221,7 @@ export class AdminAuthService {
     code: string,
     password: string,
   ): Promise<PasswordResetResult> {
-    if (
-      password.length < PASSWORD_MIN_LENGTH ||
-      password.length > PASSWORD_MAX_LENGTH
-    ) {
-      return 'weak-password';
-    }
+    if (!hasValidLength(password)) return 'weak-password';
     const store = await this.load();
     const account = this.find(store, email);
     const pending = account?.pendingCode;
@@ -237,13 +250,27 @@ export class AdminAuthService {
         ? 'too-many-attempts'
         : 'invalid-code';
     }
-    const passwordHash = await hashPassword(password);
-    await this.updateAccount(account.email, (current) => ({
-      ...current,
-      passwordHash,
-      passwordVersion: current.passwordVersion + 1,
-      pendingCode: null,
-    }));
+    await this.setPassword(account.email, password);
+    return 'ok';
+  }
+
+  /**
+   * Remplace un mot de passe provisoire par celui de la personne (déjà
+   * connectée avec le provisoire : pas de code). Ferme les sessions du compte.
+   */
+  async replaceProvisionalPassword(
+    email: string,
+    password: string,
+  ): Promise<PasswordReplacementResult> {
+    const account = this.find(await this.load(), email);
+    if (!account?.provisionalPassword || !account.passwordHash) {
+      return 'not-provisional';
+    }
+    if (!hasValidLength(password)) return 'weak-password';
+    if (await verifyPassword(password, account.passwordHash)) {
+      return 'same-password';
+    }
+    await this.setPassword(account.email, password);
     return 'ok';
   }
 
@@ -265,12 +292,30 @@ export class AdminAuthService {
       }));
   }
 
-  /** Crée un compte administrateur (sans mot de passe : il le définit par code). */
-  async addAdmin(email: string): Promise<string> {
+  /**
+   * Crée un compte administrateur. Sans mot de passe provisoire, la personne
+   * définit le sien avec un code envoyé à son adresse.
+   */
+  async addAdmin(
+    email: string,
+    provisionalPassword: string | null = null,
+  ): Promise<string> {
     const address = normalize(email);
     if (!isEmailAddress(address) || address.length > 254) {
       throw new AdminAccountError('adresse e-mail invalide');
     }
+    if (provisionalPassword !== null && !hasValidLength(provisionalPassword)) {
+      throw new AdminAccountError(
+        `le mot de passe provisoire doit contenir entre ${PASSWORD_MIN_LENGTH} et ${PASSWORD_MAX_LENGTH} caractères`,
+      );
+    }
+    const credentials =
+      provisionalPassword === null
+        ? { passwordHash: null }
+        : {
+            passwordHash: await hashPassword(provisionalPassword),
+            provisionalPassword: true,
+          };
     await this.save((store) => {
       if (this.find(store, address)) {
         throw new AdminAccountError('cette adresse a déjà un compte');
@@ -282,7 +327,7 @@ export class AdminAuthService {
           {
             email: address,
             role: 'admin',
-            passwordHash: null,
+            ...credentials,
             passwordVersion: 1,
             pendingCode: null,
           },
@@ -320,12 +365,25 @@ export class AdminAuthService {
 
   /* ---------- Stockage ---------- */
 
+  /** Mot de passe choisi par la personne : ferme les sessions du compte. */
+  private async setPassword(email: string, password: string): Promise<void> {
+    const passwordHash = await hashPassword(password);
+    await this.updateAccount(email, (current) => ({
+      ...current,
+      passwordHash,
+      provisionalPassword: undefined,
+      passwordVersion: current.passwordVersion + 1,
+      pendingCode: null,
+    }));
+  }
+
   private identity(account: AdminAccount): AdminIdentity {
     return {
       email: account.email,
       role: account.role,
       isSuper: account.role === 'super',
       memberId: account.memberId ?? null,
+      mustChangePassword: account.provisionalPassword === true,
     };
   }
 

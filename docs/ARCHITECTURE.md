@@ -193,12 +193,18 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   et sérialisées ; fichier validé à chaque lecture et écriture (`team-data.ts`).
 - **Comptes** : un compte par adresse e-mail dans `<STORAGE_DIR>/admin.json`. `ADMIN_EMAIL`
   (dev@ouest-structures.com) est le seul **super admin** : il gère aussi les comptes
-  (`/admin/administrateurs`). Les **administrateurs** gèrent la page Équipe seulement. Un compte
-  ajouté reçoit une invitation et définit son mot de passe par code. Mots de passe en empreinte
-  scrypt, définis ou changés seulement avec un code à 8 chiffres envoyé à l'adresse du compte
-  (15 min, 5 essais, usage unique, stocké en HMAC). Adresse inconnue : même réponse, aucun
+  (`/admin/administrateurs`). Les **administrateurs** gèrent les contenus, pas les comptes. Un
+  compte ajouté reçoit une invitation et définit son mot de passe par code, ou démarre avec un
+  mot de passe provisoire (voir ci-dessous). Mots de passe en empreinte scrypt, définis ou
+  changés avec un code à 8 chiffres envoyé à l'adresse du compte (15 min, 5 essais, usage
+  unique, stocké en HMAC). Adresse inconnue : même réponse, aucun
   e-mail (pas d'énumération des comptes). Un changement de mot de passe ou la suppression du
   compte ferme ses sessions. L'ancien format (mot de passe unique) est repris pour le super admin.
+- **Mot de passe provisoire** : le super admin peut créer un compte en choisissant son premier
+  mot de passe, sans aucun e-mail (il le transmet lui-même). Le compte porte alors
+  `provisionalPassword` dans `admin.json` : `AdminSessionGuard` renvoie toutes les pages vers
+  `/admin/mot-de-passe/provisoire` tant que la personne n'a pas choisi le sien (différent du
+  provisoire). Le super admin ne connaît donc jamais le mot de passe définitif.
 - **Nom et portrait d'un compte** : le super admin peut associer un compte à une personne de la
   page Équipe (`memberId` dans `admin.json`) ; `AccountProfiles` en tire le nom et la photo du
   menu. Sans personne (adresse partagée, vignette supprimée) : début de l'adresse et emblème du

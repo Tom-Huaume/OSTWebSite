@@ -222,6 +222,79 @@ describe('Administration (e2e)', () => {
         .expect(400);
     });
 
+    it('le super admin choisit un mot de passe provisoire, remplacé à la première connexion', async () => {
+      const PROVISIONAL = 'provisoire-2026';
+      const CHOSEN = 'mot de passe de florian';
+      const mails = mailer.sent.length;
+      const add = (password: string) =>
+        post('/admin/administrateurs')
+          .type('form')
+          .send({ email: ADMIN, acces: 'provisoire', password });
+
+      const refused = await add('court').expect(400);
+      expect(refused.text).toContain('entre 12 et 200 caractères');
+      expect(refused.text).toContain(`value="${ADMIN}"`);
+      expect(refused.text).not.toContain('court"');
+      await add(PROVISIONAL)
+        .expect(303)
+        .expect('Location', '/admin/administrateurs?ok=ajoute-provisoire');
+      expect(mailer.sent).toHaveLength(mails);
+      const list = await agent.get('/admin/administrateurs').expect(200);
+      expect(list.text).toContain('>Provisoire<');
+      expect(list.text).not.toContain(PROVISIONAL);
+      await post('/admin/deconnexion').expect(303);
+
+      // Rien n'est accessible, ni en lecture ni en écriture, avant le remplacement.
+      await login(ADMIN, PROVISIONAL);
+      const step = '/admin/mot-de-passe/provisoire';
+      for (const page of ['equipe', 'projets', 'pages', 'site/contact']) {
+        await agent
+          .get(`/admin/${page}`)
+          .expect(303)
+          .expect(
+            'Location',
+            `${step}?suite=${encodeURIComponent(`/admin/${page}`)}`,
+          );
+      }
+      await post('/admin/equipe/leo-birien/supprimer')
+        .expect(303)
+        .expect('Location', step);
+      await post('/admin/equipe-ordre')
+        .send({ section: 'associes', ids: [] })
+        .expect(401);
+      const team = await agent.get('/equipe/').expect(200);
+      expect(team.text).toContain('Léo Birien');
+
+      const form = await agent.get(`${step}?suite=/admin/projets`).expect(200);
+      expect(form.text).toContain('name="suite" value="/admin/projets"');
+      expect(form.text).not.toContain('admin-sidebar');
+      const replace = (password: string, confirmation = password) =>
+        post(step)
+          .type('form')
+          .send({ password, confirmation, suite: '/admin/projets' });
+      await replace(CHOSEN, 'autre chose').expect(400);
+      await replace(PROVISIONAL).expect(400);
+      await replace(CHOSEN).expect(303).expect('Location', '/admin/projets');
+
+      // Toujours connecté, avec son propre mot de passe.
+      await agent.get('/admin/projets').expect(200);
+      await agent.get(step).expect(303).expect('Location', '/admin/equipe');
+      await post('/admin/connexion')
+        .type('form')
+        .send({ email: ADMIN, password: PROVISIONAL })
+        .expect(401);
+    });
+
+    it('le remplacement d’un mot de passe provisoire exige une session', async () => {
+      await post('/admin/deconnexion').expect(303);
+      await post('/admin/mot-de-passe/provisoire')
+        .type('form')
+        .send({ password: 'x'.repeat(20), confirmation: 'x'.repeat(20) })
+        .expect(303)
+        .expect('Location', '/admin/equipe');
+      await agent.get('/admin/equipe').expect(303);
+    });
+
     it('un administrateur gère l’équipe mais pas les comptes', async () => {
       await post('/admin/administrateurs').type('form').send({ email: ADMIN });
       await post('/admin/deconnexion').expect(303);

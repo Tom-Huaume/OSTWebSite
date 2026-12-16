@@ -231,6 +231,75 @@ describe('AdminAuthService', () => {
       expect(await auth.sessionAccount(token)).toBeNull();
     });
 
+    describe('mot de passe provisoire', () => {
+      const PROVISIONAL = 'provisoire-2026';
+      const CHOSEN = 'mot de passe de florian';
+
+      async function withProvisional() {
+        const context = setup();
+        await context.auth.addAdmin(FLORIAN, PROVISIONAL);
+        return context;
+      }
+
+      it('ouvre le compte sans aucun e-mail, en signalant qu’il est à remplacer', async () => {
+        const { auth, mailer, storageDir } = await withProvisional();
+        const token = await auth.login(FLORIAN, PROVISIONAL);
+        expect(await auth.sessionAccount(token ?? undefined)).toEqual(
+          expect.objectContaining({
+            email: FLORIAN,
+            isSuper: false,
+            mustChangePassword: true,
+          }),
+        );
+        expect(mailer.sent).toHaveLength(0);
+        expect(
+          readFileSync(join(storageDir, 'admin.json'), 'utf8'),
+        ).not.toContain(PROVISIONAL);
+      });
+
+      it('est refusé s’il est trop court, sans créer le compte', async () => {
+        const { auth } = setup();
+        await expect(auth.addAdmin(FLORIAN, 'court')).rejects.toThrow(
+          AdminAccountError,
+        );
+        await expect(auth.addAdmin(FLORIAN, '')).rejects.toThrow(
+          AdminAccountError,
+        );
+        expect(await auth.listAccounts()).toHaveLength(1);
+      });
+
+      it('est remplacé une seule fois, par un autre mot de passe, et ferme les sessions', async () => {
+        const { auth } = await withProvisional();
+        const token = (await auth.login(FLORIAN, PROVISIONAL)) ?? undefined;
+        const replace = (password: string) =>
+          auth.replaceProvisionalPassword(FLORIAN, password);
+        expect(await replace('court')).toBe('weak-password');
+        expect(await replace(PROVISIONAL)).toBe('same-password');
+        expect(await replace(CHOSEN)).toBe('ok');
+
+        expect(await auth.isValidSession(token)).toBe(false);
+        expect(await auth.login(FLORIAN, PROVISIONAL)).toBeNull();
+        const fresh = (await auth.login(FLORIAN, CHOSEN)) ?? undefined;
+        expect((await auth.sessionAccount(fresh))?.mustChangePassword).toBe(
+          false,
+        );
+        // Ensuite, seul un code envoyé par e-mail permet d'en changer.
+        expect(await replace('encore un autre mot de passe')).toBe(
+          'not-provisional',
+        );
+      });
+
+      it('peut aussi être remplacé avec un code envoyé par e-mail', async () => {
+        const { auth, mailer } = await withProvisional();
+        await auth.sendCode(FLORIAN);
+        await auth.resetPassword(FLORIAN, mailer.lastCode(), CHOSEN);
+        const token = (await auth.login(FLORIAN, CHOSEN)) ?? undefined;
+        expect((await auth.sessionAccount(token))?.mustChangePassword).toBe(
+          false,
+        );
+      });
+    });
+
     it('reprend l’ancien format (un seul mot de passe) pour le super admin', async () => {
       const storageDir = temporaryStorageDir();
       const { writeFileSync } = await import('fs');

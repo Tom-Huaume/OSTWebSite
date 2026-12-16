@@ -111,6 +111,19 @@
     form.addEventListener('change', () => form.requestSubmit());
   });
 
+  /* ---------- Ajout d'un administrateur : mot de passe exigé s'il est provisoire ---------- */
+  const addAccount = document.querySelector('[data-add-account]');
+  if (addAccount) {
+    const { acces, password } = addAccount.elements;
+    const sync = () => {
+      // Désactivé quand il est masqué : ne bloque pas l'envoi de l'invitation.
+      password.disabled = acces.value !== 'provisoire';
+      password.required = !password.disabled;
+    };
+    addAccount.addEventListener('change', sync);
+    sync();
+  }
+
   /* ---------- Onglets des sections ---------- */
   const tabs = [...document.querySelectorAll('[data-tab]')];
   const panels = [...document.querySelectorAll('[data-tabpanel]')];

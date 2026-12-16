@@ -1536,6 +1536,39 @@ input:-webkit-autofill:focus {
   margin: 0;
 }
 
+/* Premier accès : seule l'explication ou la saisie du choix coché est affichée. */
+.admin-fieldset {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.admin-fieldset legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+}
+
+.admin-fieldset .admin-segmented {
+  justify-self: start;
+}
+
+.admin-fieldset .admin-field__hint {
+  margin: 0;
+}
+
+.admin-segmented__item:has(input:focus-visible) {
+  outline: 2px solid var(--admin-primary);
+  outline-offset: 1px;
+}
+
+.admin-form:has([value='invitation']:checked) .admin-access--provisional,
+.admin-form:has([value='provisoire']:checked) .admin-access--invitation {
+  display: none;
+}
+
 .admin-status--ok {
   --status-color: var(--admin-success);
 }
@@ -1586,7 +1619,8 @@ input:-webkit-autofill:focus {
   color: var(--admin-navy);
 }
 
-.admin-segmented__item.is-active {
+.admin-segmented__item.is-active,
+.admin-segmented__item:has(input:checked) {
   background: #fff;
   box-shadow: 0 1px 3px rgb(29 43 79 / 12%);
   color: var(--admin-navy);
