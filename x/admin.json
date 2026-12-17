@@ -1,0 +1,12 @@
+{
+  "secret": "OR0YSXxyZg1QjhuuMkUdZI6T8mImnItHx7ks9mfVUhs",
+  "accounts": [
+    {
+      "email": "essai@example.test",
+      "role": "super",
+      "passwordHash": null,
+      "passwordVersion": 1,
+      "pendingCode": null
+    }
+  ]
+}

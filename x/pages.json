@@ -1,0 +1,64 @@
+{
+  "pages": [
+    {
+      "id": "competences",
+      "slug": "competences",
+      "title": "Compétences",
+      "description": "",
+      "published": true,
+      "showInMenu": true,
+      "menuLabel": "",
+      "heading": {
+        "style": "simple",
+        "intro": "",
+        "image": null
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "id": "competences-texte",
+          "layout": {
+            "width": "auto",
+            "align": "left",
+            "background": "none",
+            "spacing": "normal"
+          },
+          "text": "Nous accompagnons nos partenaires en optimisant la conception des structures. **Le dialogue s’ouvre en esquisse avec l’architecte et s’enrichit en exécution avec les chefs de chantier.** Notre ingénierie permet également de répondre aux contraintes parasismiques et BIM tout en restant en phase avec les réalités du terrain.\n\n## Domaines d’interventions\n\n### Structures en béton armé, métal et bois :\n- Conception\n- Préétudes\n- Calculs aux Eurocodes\n- Modélisation éléments finis (études parasismiques)\n- Modélisation BIM (format IFC et Revit)\n- Plans d’exécution\n- Optimisation des ossatures\n- Chantier de réhabilitation\n- Type de ferraillage et mode opératoire adaptés à l’entreprise"
+        }
+      ],
+      "updatedAt": "2026-12-16T16:47:16.192Z"
+    },
+    {
+      "id": "recrutement",
+      "slug": "recrutement",
+      "title": "Recrutement",
+      "description": "",
+      "published": true,
+      "showInMenu": true,
+      "menuLabel": "",
+      "heading": {
+        "style": "simple",
+        "intro": "",
+        "image": null
+      },
+      "blocks": [
+        {
+          "type": "text",
+          "id": "recrutement-texte",
+          "layout": {
+            "width": "auto",
+            "align": "left",
+            "background": "none",
+            "spacing": "normal"
+          },
+          "text": "Dans le but de renforcer notre équipe, notre BET recherche des projeteurs bâtiment spécialisé en béton armé dans l’une des trois agences. **Les offres d’emplois peuvent être en CDD ou CDI**. Et c’est toujours avec plaisir que nous accueillons des stagiaires ou apprentis curieux de découvrir nos métiers !\n\n### Projeteur en béton armé H/F :\n- Type de contrat : CDD/CDI\n- Lieu de travail : RENNES / NANTES / PARIS\n\nDescription du poste : Vous êtes le (la) responsable de vos projets (tenue du planning, synthèse des réservations des CES, liaisons avec le GO, …). Vous travaillez en binôme avec un calculateur. Vous réalisez des plans de coffrage de bâtiment en béton armé (logements, bureaux, industriels, réhabilitation, génie civil, …). Vous intervenez principalement en phase EXE. Vous maîtrisez les principaux DTU concernant le béton armé et les CES liés. La maîtrise du ferraillage et de la charpente est un plus.\n\n- Profil requis : Vous êtes issu(e) d’ une formation supérieure de type Bac+2 (BTS, IUT Génie Civil) ou BAC+1 (une année de spécialisation en GC) ;\n- Principales qualités attendues : très organisé, esprit d’ équipe, autonome ;\n- Informatique : connaissance d’un logiciel de DAO ou de maquette numérique ;\n- Poste disponible immédiatement – durée hebdomadaire de 37 h (base 35h + RTT);\n- Rémunération fonction de l’ expérience et de la motivation.\n\nVeuillez adresser vos CV et lettre de motivation par courrier à : OUEST STRUCTURES, 14 D rue du Pâtis Tatelin 35700 Rennes ou par mail à : [contact@ouest-structures.com](mailto:contact@ouest-structures.com)."
+        }
+      ],
+      "updatedAt": "2026-12-16T16:47:16.192Z"
+    }
+  ],
+  "imported": [
+    "competences",
+    "recrutement"
+  ]
+}
