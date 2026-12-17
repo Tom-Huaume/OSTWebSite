@@ -54,3 +54,14 @@ export function adminView<T extends object>(
     ...data,
   };
 }
+
+const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'Europe/Paris',
+});
+
+/** Date et heure affichées dans l'administration (heure de Paris). */
+export function formatAdminDate(date: Date): string {
+  return DATE_FORMAT.format(date);
+}

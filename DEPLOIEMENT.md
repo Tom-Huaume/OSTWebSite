@@ -64,8 +64,10 @@ CONTENT_API_TOKEN=jeton-secret-de-64-caracteres
 ```
 
 `CONTENT_API_TOKEN` ouvre l'API de l'application de bureau OST Website Content Manager ; la même
-valeur va dans son `appsettings.Local.json` (`Website:ApiToken`). Générer un jeton (Windows
-PowerShell 5.1 ou PowerShell 7) :
+valeur va dans son `appsettings.Local.json` (`Website:ApiToken`). Plus simple : le super admin
+peut générer une clé dans l'administration (Administrateurs › « Clé de l'application de bureau ») et
+la coller dans l'application (Réglages › « Clé API du site ») ; elle remplace alors
+`CONTENT_API_TOKEN`. Générer la valeur de la variable (Windows PowerShell 5.1 ou PowerShell 7) :
 
 ```powershell
 $bytes = New-Object byte[] 32

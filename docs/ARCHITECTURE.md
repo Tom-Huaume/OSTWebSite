@@ -334,8 +334,15 @@ Back office minimal, dans la même application (pas de CMS ni de base de donnée
   l'application de bureau OST Website Content Manager (dépôt OST-WebsiteContentManager). La
   base reste en lecture seule ; le contenu publié vit dans `projects.json`, comme pour
   l'administration.
-- **Accès** : en-tête `Authorization: Bearer <CONTENT_API_TOKEN>` (comparaison en temps
-  constant) ; sans variable, l'API répond 503. Pas de cookie : pas de risque CSRF.
+- **Accès** : en-tête `Authorization: Bearer <clé>` (comparaison en temps constant des
+  empreintes SHA-256). La clé est celle générée par le super admin (page Administrateurs) ou, à
+  défaut, `CONTENT_API_TOKEN` ; sans l'une ni l'autre, l'API répond 503. Pas de cookie : pas de
+  risque CSRF.
+- **Clé générée** (`content-api-key.ts`) : 32 octets aléatoires, montrés une seule fois (réponse
+  `no-store`, jamais dans une adresse ni dans les journaux). Seule l'empreinte est gardée
+  (`<STORAGE_DIR>/content-api-key.json`). Elle remplace aussitôt la précédente et
+  `CONTENT_API_TOKEN` : régénérer sert à révoquer une clé divulguée sans accès au serveur. Un
+  fichier illisible bloque l'API au lieu de réactiver la variable, peut-être révoquée.
 - **Routes** (`src/content-api/`) : `GET /api/v1/projets` (catalogue complet, adresses des
   images, de la fiche et de son aperçu), `POST /api/v1/projets` (création, `affaireCode`, `position`), `PUT
   /api/v1/projets/:slug` (contenu), `PUT /api/v1/projets/:slug/affaire` (relier / délier),

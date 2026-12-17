@@ -174,5 +174,70 @@
         Un administrateur gère les contenus du site, mais pas les comptes.
       </p>
     </section>
+
+    <section class="admin-aside__block" aria-labelledby="cle-api">
+      <h3 id="cle-api">
+        <svg aria-hidden="true">
+          <use href="/public/images/admin-icons.svg#key"></use></svg
+        >Clé de l'application de bureau
+      </h3>
+      <p class="admin-hint admin-hint--top">{{apiKey.description}}</p>
+      {{#if apiKey.newKey}}
+      {{!-- Montrée une seule fois : le site n'en garde que l'empreinte. --}}
+      {{!-- data-replace-url : actualiser la page ne régénère pas la clé. --}}
+      <div
+        class="admin-field admin-api-key"
+        data-copy-field
+        data-replace-url="{{routes.accounts}}"
+      >
+        <label class="admin-field__label" for="nouvelle-cle">Nouvelle clé</label>
+        <div class="admin-inline-form">
+          <input
+            id="nouvelle-cle"
+            class="admin-api-key__value"
+            type="text"
+            value="{{apiKey.newKey}}"
+            readonly
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="aide-nouvelle-cle"
+            data-copy-source
+          />
+          <button
+            class="admin-icon-button"
+            type="button"
+            title="Copier la clé"
+            aria-label="Copier la clé"
+            data-copy-button
+            hidden
+          >
+            <svg aria-hidden="true">
+              <use href="/public/images/admin-icons.svg#copy"></use>
+            </svg>
+          </button>
+        </div>
+        <span class="admin-field__hint" id="aide-nouvelle-cle"
+          >Copiez-la maintenant : elle ne sera plus affichée. Collez-la dans
+          OST Website Content Manager (Réglages, « Clé API du site »).</span
+        >
+      </div>
+      {{/if}}
+      <form
+        method="post"
+        action="{{routes.accounts}}/cle-api"
+        data-confirm="L'application de bureau ne pourra plus se connecter avec l'ancienne clé : il faudra y saisir la nouvelle."
+        data-confirm-title="Générer une nouvelle clé ?"
+        data-confirm-button="Générer"
+        data-confirm-icon="key"
+      >
+        <button class="admin-button admin-button--block" type="submit">
+          Générer une nouvelle clé
+        </button>
+      </form>
+      <p class="admin-hint">
+        Elle donne accès aux projets et au diaporama de l'accueil depuis
+        l'application de bureau.
+      </p>
+    </section>
   </aside>
 </div>

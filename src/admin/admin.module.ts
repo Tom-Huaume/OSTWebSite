@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SubmissionRateLimiter } from '../contact/submission-rate-limiter';
+import { ContentApiModule } from '../content-api/content-api.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { ContactModule } from '../contact/contact.module';
 import { HomeModule } from '../home/home.module';
@@ -32,6 +33,7 @@ const ONE_HOUR = 60 * 60 * 1000;
     SitePagesModule,
     HomeModule,
     ContactModule,
+    ContentApiModule,
   ],
   controllers: [
     AdminAuthController,

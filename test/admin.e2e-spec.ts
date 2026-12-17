@@ -313,6 +313,7 @@ describe('Administration (e2e)', () => {
         .type('form')
         .send({ email: ADMIN, membre: '' })
         .expect(403);
+      await post('/admin/administrateurs/cle-api').expect(403);
     });
 
     it('associe un compte à une personne de l’équipe : nom et photo du menu', async () => {
@@ -339,6 +340,34 @@ describe('Administration (e2e)', () => {
       await associate('').expect(303);
       const shared = await agent.get('/admin/projets').expect(200);
       expect(shared.text).toContain('admin-account__name">dev<');
+    });
+
+    it('génère une nouvelle clé de l’application de bureau, montrée une seule fois', async () => {
+      const api = (key: string) =>
+        agent.get('/api/v1/projets').set('Authorization', `Bearer ${key}`);
+      const generate = async () => {
+        const page = await post('/admin/administrateurs/cle-api')
+          .expect(200)
+          .expect('Cache-Control', 'no-store');
+        return /id="nouvelle-cle"[\s\S]*?value="([^"]+)"/.exec(page.text)?.[1];
+      };
+
+      const before = await agent.get('/admin/administrateurs').expect(200);
+      expect(before.text).toContain('Aucune clé');
+      expect(before.text).not.toContain('id="nouvelle-cle"');
+      await api('x'.repeat(43)).expect(503);
+
+      const first = await generate();
+      expect(first).toMatch(/^[A-Za-z0-9_-]{43}$/);
+      await api(first as string).expect(200);
+      const after = await agent.get('/admin/administrateurs').expect(200);
+      expect(after.text).toContain('Générée le');
+      expect(after.text).not.toContain(first);
+
+      const second = await generate();
+      expect(second).not.toBe(first);
+      await api(first as string).expect(401);
+      await api(second as string).expect(200);
     });
 
     it('supprime un administrateur, jamais le super admin', async () => {

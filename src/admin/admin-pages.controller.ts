@@ -46,7 +46,7 @@ import {
   AdminSessionGuard,
   SameOriginGuard,
 } from './admin-http';
-import { adminView } from './admin.types';
+import { adminView, formatAdminDate } from './admin.types';
 
 interface UploadedImage {
   readonly buffer: Buffer;
@@ -69,12 +69,6 @@ function field(body: unknown, name: string): string {
   const value = (body as Record<string, unknown> | null)?.[name];
   return typeof value === 'string' ? value.trim() : '';
 }
-
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'Europe/Paris',
-});
 
 /** Pages du site créées avec l'éditeur par blocs. */
 @Controller('admin/pages')
@@ -430,7 +424,7 @@ export class AdminPagesController {
           showInMenu: page.showInMenu,
           menuLabel: page.menuLabel || page.title,
           blockLabel: `${page.blocks.length} bloc${page.blocks.length > 1 ? 's' : ''}`,
-          updatedAt: DATE_FORMAT.format(new Date(page.updatedAt)),
+          updatedAt: formatAdminDate(new Date(page.updatedAt)),
           first: index === 0,
           last: index === data.pages.length - 1,
         })),

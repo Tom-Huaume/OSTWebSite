@@ -50,7 +50,7 @@ Toutes les variables sont lues et validées dans `src/config/app.config.ts`.
 | `CONTACT_RECIPIENT` | `contact@ouest-structures.com` | Destinataire des messages du formulaire |
 | `ADMIN_EMAIL` | `dev@ouest-structures.com` | Reçoit les codes pour définir / changer le mot de passe de `/admin/` |
 | `STORAGE_DIR` | `storage` | Données de l'administration (équipe, photos, mot de passe), hors Git |
-| `CONTENT_API_TOKEN` | — | Jeton de l'API `/api/v1` utilisée par l'application de bureau OST Website Content Manager (32 caractères minimum) ; sans valeur, l'API est désactivée |
+| `CONTENT_API_TOKEN` | — | Clé de départ de l'API `/api/v1` utilisée par l'application de bureau OST Website Content Manager (32 caractères minimum). Dès que le super admin génère une clé (Administrateurs › « Clé de l'application de bureau »), celle-ci la remplace. Sans clé ni valeur, l'API est désactivée |
 
 En local, `npm run start:dev` ne lit pas `.env` automatiquement : exportez les variables ou
 lancez `node --env-file=.env dist/main.js` après un build. Sur le serveur, `launcher.cjs` charge

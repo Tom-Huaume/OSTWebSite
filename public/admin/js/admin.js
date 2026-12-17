@@ -35,28 +35,49 @@
 
   document.querySelectorAll('.admin-main > .admin-toast').forEach(addToast);
 
-  /* ---------- Confirmation avant suppression ---------- */
+  /* ---------- Confirmation avant une action irréversible ---------- */
   /*
    * Fenêtre de confirmation de l'administration (à la place de
    * window.confirm) : <dialog> natif, focus sur « Annuler », Échap ferme.
+   * data-confirm donne le message ; data-confirm-title, data-confirm-button
+   * et data-confirm-icon remplacent ceux d'une suppression.
    */
+  const CONFIRM_DEFAULTS = {
+    title: 'Confirmer la suppression',
+    button: 'Supprimer',
+    icon: 'trash',
+  };
   const confirmDialog = document.createElement('dialog');
   confirmDialog.className = 'admin-confirm';
   confirmDialog.innerHTML = `
     <form method="dialog" class="admin-confirm__body">
       <span class="admin-confirm__icon" aria-hidden="true">
-        <svg><use href="/public/images/admin-icons.svg#trash"></use></svg>
+        <svg><use></use></svg>
       </span>
-      <h2 class="admin-confirm__title">Confirmer la suppression</h2>
+      <h2 class="admin-confirm__title"></h2>
       <p class="admin-confirm__message"></p>
       <div class="admin-confirm__actions">
         <button class="admin-button admin-button--light" value="annuler" autofocus>Annuler</button>
-        <button class="admin-button admin-button--danger-solid" value="ok">Supprimer</button>
+        <button class="admin-button admin-button--danger-solid admin-confirm__ok" value="ok"></button>
       </div>
     </form>`;
   document.body.append(confirmDialog);
   let pending = null;
   let confirmed = false;
+
+  function showConfirm(message, options) {
+    const part = (selector) => confirmDialog.querySelector(selector);
+    part('.admin-confirm__message').textContent = message;
+    part('.admin-confirm__title').textContent =
+      options.confirmTitle || CONFIRM_DEFAULTS.title;
+    part('.admin-confirm__ok').textContent =
+      options.confirmButton || CONFIRM_DEFAULTS.button;
+    part('.admin-confirm__icon use').setAttribute(
+      'href',
+      `/public/images/admin-icons.svg#${options.confirmIcon || CONFIRM_DEFAULTS.icon}`,
+    );
+    confirmDialog.showModal();
+  }
 
   document.addEventListener('submit', (event) => {
     if (confirmed) {
@@ -65,13 +86,12 @@
     }
     const form = event.target;
     const submitter = event.submitter ?? null;
-    const message = submitter?.dataset.confirm || form.dataset?.confirm;
+    const source = submitter?.dataset.confirm ? submitter : form;
+    const message = source.dataset?.confirm;
     if (!message) return;
     event.preventDefault();
     pending = { form, submitter };
-    confirmDialog.querySelector('.admin-confirm__message').textContent =
-      message;
-    confirmDialog.showModal();
+    showConfirm(message, source.dataset);
   });
 
   confirmDialog.addEventListener('close', () => {
@@ -109,6 +129,38 @@
       .querySelector('[data-autosubmit-fallback]')
       ?.setAttribute('hidden', '');
     form.addEventListener('change', () => form.requestSubmit());
+  });
+
+  /* ---------- Copie d'une valeur affichée une seule fois (clé d'API) ---------- */
+  /*
+   * Sans JavaScript (ou sans presse-papiers), le champ reste sélectionnable :
+   * le bouton n'apparaît que s'il peut fonctionner.
+   */
+  document.querySelectorAll('[data-copy-field]').forEach((field) => {
+    // Page affichée après un POST : actualiser ne doit pas renvoyer le formulaire.
+    if (field.dataset.replaceUrl) {
+      history.replaceState(null, '', field.dataset.replaceUrl);
+    }
+    const input = field.querySelector('[data-copy-source]');
+    const button = field.querySelector('[data-copy-button]');
+    input.addEventListener('focus', () => input.select());
+    if (!navigator.clipboard) return;
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      const toast = document.createElement('p');
+      toast.setAttribute('role', 'status');
+      try {
+        await navigator.clipboard.writeText(input.value);
+        toast.className = 'admin-toast admin-toast--success';
+        toast.textContent = 'Clé copiée.';
+      } catch {
+        input.select();
+        toast.className = 'admin-toast admin-toast--error';
+        toast.textContent =
+          'Copie impossible : la clé est sélectionnée, copiez-la avec Ctrl+C.';
+      }
+      addToast(toast);
+    });
   });
 
   /* ---------- Ajout d'un administrateur : mot de passe exigé s'il est provisoire ---------- */

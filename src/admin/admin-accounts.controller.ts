@@ -13,6 +13,10 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import {
+  ContentApiKey,
+  ContentApiKeyStatus,
+} from '../content-api/content-api-key';
 import { MAILER, Mailer, MailerUnavailableError } from '../mail/mailer';
 import { AccountProfiles } from './account-profiles';
 import {
@@ -26,8 +30,9 @@ import {
   AdminSessionGuard,
   SameOriginGuard,
   SuperAdminGuard,
+  currentAdmin,
 } from './admin-http';
-import { adminView } from './admin.types';
+import { adminView, formatAdminDate } from './admin.types';
 
 const NOTICES: Record<string, string> = {
   ajoute: 'Administrateur ajouté : une invitation lui a été envoyée.',
@@ -50,6 +55,20 @@ interface AddForm {
 
 const EMPTY_FORM: AddForm = { email: '', provisional: false };
 
+/** Clé de l'application de bureau telle qu'affichée dans la page. */
+function describeApiKey({ source, createdAt }: ContentApiKeyStatus): string {
+  switch (source) {
+    case 'generated':
+      return `Générée le ${formatAdminDate(createdAt as Date)}.`;
+    case 'environment':
+      return 'Définie sur le serveur (CONTENT_API_TOKEN).';
+    case 'damaged':
+      return "Fichier de clé illisible : l'API refuse tout accès. Générez une nouvelle clé.";
+    case 'none':
+      return "Aucune clé : l'API de l'application de bureau est désactivée.";
+  }
+}
+
 function text(body: unknown, field: string): string {
   const value = (body as Record<string, unknown> | null)?.[field];
   return typeof value === 'string' ? value : '';
@@ -65,6 +84,7 @@ export class AdminAccountsController {
   constructor(
     private readonly auth: AdminAuthService,
     private readonly profiles: AccountProfiles,
+    private readonly apiKey: ContentApiKey,
     @Inject(MAILER) private readonly mailer: Mailer,
   ) {}
 
@@ -173,6 +193,31 @@ export class AdminAccountsController {
     );
   }
 
+  /**
+   * Nouvelle clé de l'application de bureau : l'ancienne cesse aussitôt de
+   * fonctionner. Affichée une seule fois, dans la réponse (jamais dans une
+   * adresse ni dans les journaux) et sans mise en cache.
+   */
+  @Post('cle-api')
+  async regenerateApiKey(@Res() response: Response): Promise<void> {
+    const key = await this.apiKey.generate();
+    this.logger.log(
+      `Clé de l'API de contenu régénérée par ${currentAdmin(response).email}`,
+    );
+    response
+      .status(HttpStatus.OK)
+      .set('Cache-Control', 'no-store')
+      .render(
+        'admin/accounts',
+        await this.view(
+          "Nouvelle clé générée : l'ancienne ne fonctionne plus.",
+          null,
+          EMPTY_FORM,
+          key,
+        ),
+      );
+  }
+
   /** E-mail d'invitation : le nouvel administrateur définit son mot de passe. */
   private async invite(email: string, request: Request): Promise<boolean> {
     // Adresse du site telle que le super admin l'utilise (requête authentifiée).
@@ -210,6 +255,7 @@ export class AdminAccountsController {
     notice: string | null,
     error: string | null,
     form: AddForm = EMPTY_FORM,
+    newApiKey: string | null = null,
   ) {
     const members = await this.profiles.members();
     const accounts = await Promise.all(
@@ -230,6 +276,10 @@ export class AdminAccountsController {
         error,
         form,
         accounts,
+        apiKey: {
+          description: describeApiKey(await this.apiKey.status()),
+          newKey: newApiKey,
+        },
         minLength: PASSWORD_MIN_LENGTH,
         routes: ADMIN_ROUTES,
       },

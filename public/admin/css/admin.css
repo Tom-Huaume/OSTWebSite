@@ -875,6 +875,20 @@ input:-webkit-autofill:focus {
   padding: 0.45rem 0.65rem;
 }
 
+/* Clé d'API affichée une seule fois : lisible caractère par caractère. */
+.admin-api-key {
+  margin-bottom: 1rem;
+}
+
+.admin-api-key .admin-inline-form {
+  margin: 0.35rem 0 0.35rem !important;
+}
+
+.admin-api-key__value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+}
+
 /* ---------- Disposition : une ligne = un réglage − / + ---------- */
 .admin-hint--top {
   margin: -0.5rem 0 1rem;
